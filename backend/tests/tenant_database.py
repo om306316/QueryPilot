@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from backend.app.models import AuthSession, Membership, Organization, User
+from backend.app.models import AuditEvent, AuthSession, Membership, Organization, User
 from backend.app.security.authorization import VerifiedIdentity
 
 DATABASE_URL = os.environ.get("QUERYPILOT_TEST_DATABASE_URL")
@@ -83,13 +83,19 @@ async def database() -> AsyncIterator[Fixture]:
     finally:
         if created:
             async with sessions.begin() as session:
-                # All audit-writing test transactions roll back; no audit history is deleted.
                 await session.execute(delete(AuthSession).where(AuthSession.user_id.in_(users)))
-                await session.execute(delete(Membership).where(Membership.id.in_(memberships)))
-                await session.execute(
-                    delete(Organization).where(Organization.id.in_(organizations))
+                retained_audit = await session.scalar(
+                    select(AuditEvent.id)
+                    .where(AuditEvent.organization_id.in_(organizations))
+                    .limit(1)
                 )
-                await session.execute(delete(User).where(User.id.in_(users)))
+                if retained_audit is None:
+                    await session.execute(delete(Membership).where(Membership.id.in_(memberships)))
+                    await session.execute(
+                        delete(Organization).where(Organization.id.in_(organizations))
+                    )
+                    await session.execute(delete(User).where(User.id.in_(users)))
+                # Committed audit actors survive until the disposable test database is removed.
                 await session.execute(text(f"DROP OWNED BY {quoted_role}"))
                 await session.execute(text(f"DROP ROLE {quoted_role}"))
         await engine.dispose()

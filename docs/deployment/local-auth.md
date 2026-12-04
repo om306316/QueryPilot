@@ -104,8 +104,18 @@ runtime availability from `/platform`, not a frontend feature-flag guess.
 Browser secrets never enter localStorage/sessionStorage. Refresh is manual,
 single-flight per tab and has no automatic retry.
 
-A real Chromium Compose test is authored for registration, HttpOnly cookie
-metadata, renewal, logout and login under the restricted API role. Its actual
-cloud execution is pending. Authentication audit wiring, password reset/verification,
+The [actual Chromium Compose gate](https://github.com/om306316/QueryPilot/actions/runs/47336104867)
+passed registration, HttpOnly cookie metadata, renewal, logout and login under
+the restricted API role. The same run passed 46 backend and 8 frontend tests.
+
+A subsequent increment adds transactional session action audit and
+`GET /api/v1/organizations/current`, `/current/members/preview` and
+`/current/audit/recent` under `/api/v1/organizations`. Members/audit are admin-only
+bounded previews of at most 25 records with an explicit `has_more`, not full
+pagination or member management. Request tenant headers are ignored; identity
+comes from the current cookie and is reauthorized in the tenant transaction.
+Its actual audit/organization gate is pending.
+
+Password reset/verification,
 session cleanup, invitations, API keys, production runtime-role automation and
 production abuse/ingress policy remain separate work.

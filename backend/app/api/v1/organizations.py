@@ -1,0 +1,94 @@
+from fastapi import APIRouter, HTTPException, Request
+
+from backend.app.api.v1.auth import Resources
+from backend.app.repositories.audit import AuditRepository
+from backend.app.repositories.organizations import OrganizationRepository
+from backend.app.schemas.common import Envelope, ErrorEnvelope, Meta
+from backend.app.schemas.organization import (
+    AuditData,
+    AuditPreview,
+    MemberData,
+    MembersPreview,
+    OrganizationData,
+)
+from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
+from backend.app.security.tenant_scope import load_tenant_access
+
+router = APIRouter(
+    prefix="/api/v1/organizations/current",
+    tags=["organization"],
+    responses={
+        401: {"model": ErrorEnvelope},
+        403: {"model": ErrorEnvelope},
+        404: {"model": ErrorEnvelope},
+    },
+)
+
+
+async def authenticated_identity(request: Request, auth: Resources) -> VerifiedIdentity:
+    try:
+        return await auth.service.sessions.authenticate(
+            request.cookies.get(auth.cookie("access"), "")
+        )
+    except AccessDenied:
+        raise HTTPException(401) from None
+
+
+@router.get("", response_model=Envelope[OrganizationData])
+async def current(request: Request, auth: Resources) -> Envelope[OrganizationData]:
+    identity = await authenticated_identity(request, auth)
+    async with auth.database.begin() as session:
+        try:
+            access = await load_tenant_access(session, identity)
+            organization = await OrganizationRepository(session, access).current()
+        except AccessDenied:
+            raise HTTPException(403) from None
+        data = OrganizationData(
+            id=organization.id, name=organization.name, created_at=organization.created_at
+        )
+    return Envelope(data=data, meta=Meta(request_id=request.state.request_id))
+
+
+@router.get("/members/preview", response_model=Envelope[MembersPreview])
+async def members(request: Request, auth: Resources) -> Envelope[MembersPreview]:
+    identity = await authenticated_identity(request, auth)
+    async with auth.database.begin() as session:
+        try:
+            access = await load_tenant_access(session, identity)
+            rows = await OrganizationRepository(session, access).members(limit=26)
+        except AccessDenied:
+            raise HTTPException(403) from None
+        data = MembersPreview(
+            items=[
+                MemberData(id=row.id, user_id=row.user_id, role=Role(row.role), enabled=row.enabled)
+                for row in rows[:25]
+            ],
+            has_more=len(rows) > 25,
+        )
+    return Envelope(data=data, meta=Meta(request_id=request.state.request_id))
+
+
+@router.get("/audit/recent", response_model=Envelope[AuditPreview])
+async def audit(request: Request, auth: Resources) -> Envelope[AuditPreview]:
+    identity = await authenticated_identity(request, auth)
+    async with auth.database.begin() as session:
+        try:
+            access = await load_tenant_access(session, identity)
+            rows = await AuditRepository(session, access).recent(limit=26)
+        except AccessDenied:
+            raise HTTPException(403) from None
+        data = AuditPreview(
+            items=[
+                AuditData(
+                    id=row.id,
+                    actor_membership_id=row.actor_membership_id,
+                    action=row.action,
+                    outcome=row.outcome,
+                    resource_id=row.resource_id,
+                    created_at=row.created_at,
+                )
+                for row in rows[:25]
+            ],
+            has_more=len(rows) > 25,
+        )
+    return Envelope(data=data, meta=Meta(request_id=request.state.request_id))

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from backend.app.api.v1.auth import AuthResources, resources
 from backend.app.main import create_app
-from backend.app.models import AuthSession, LocalCredential, Membership, Organization, User
+from backend.app.models import AuditEvent, AuthSession, LocalCredential, Membership, User
 from backend.app.security.authorization import AccessDenied, VerifiedIdentity
 from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.runtime_role import require_restricted_auth_role
@@ -83,6 +83,59 @@ def test_registration_login_cookies_refresh_and_cross_tenant_denial() -> None:
                         assert (
                             await client.post("/api/v1/auth/login", json=login, headers=headers)
                         ).status_code == 200
+                        current = await client.get(
+                            "/api/v1/organizations/current",
+                            headers={"X-Organization-ID": str(fixture.organizations[0])},
+                        )
+                        assert current.json()["data"]["id"] == data["organization_id"]
+                        preview = await client.get("/api/v1/organizations/current/members/preview")
+                        assert preview.status_code == 200
+                        assert [row["user_id"] for row in preview.json()["data"]["items"]] == [
+                            data["user_id"]
+                        ]
+                        recent = await client.get("/api/v1/organizations/current/audit/recent")
+                        assert recent.status_code == 200
+                        assert {"auth.register", "auth.login"} <= {
+                            row["action"] for row in recent.json()["data"]["items"]
+                        }
+                        async with async_sessionmaker(fixture.engine).begin() as session:
+                            session.add_all(
+                                AuditEvent(
+                                    organization_id=UUID(data["organization_id"]),
+                                    actor_membership_id=UUID(
+                                        preview.json()["data"]["items"][0]["id"]
+                                    ),
+                                    action="test.preview",
+                                    outcome="allowed",
+                                )
+                                for _ in range(26)
+                            )
+                            await session.execute(
+                                update(Membership)
+                                .where(Membership.user_id == UUID(data["user_id"]))
+                                .values(role="VIEWER")
+                            )
+                        assert (await client.get("/api/v1/auth/me")).json()["data"][
+                            "role"
+                        ] == "VIEWER"
+                        assert (
+                            await client.get("/api/v1/organizations/current/members/preview")
+                        ).status_code == 403
+                        assert (
+                            await client.get("/api/v1/organizations/current/audit/recent")
+                        ).status_code == 403
+                        assert (
+                            await client.get("/api/v1/organizations/current")
+                        ).status_code == 200
+                        async with async_sessionmaker(fixture.engine).begin() as session:
+                            await session.execute(
+                                update(Membership)
+                                .where(Membership.user_id == UUID(data["user_id"]))
+                                .values(role="ADMIN")
+                            )
+                        bounded = await client.get("/api/v1/organizations/current/audit/recent")
+                        assert len(bounded.json()["data"]["items"]) == 25
+                        assert bounded.json()["data"]["has_more"] is True
                         for changes in (
                             {"password": "an incorrect long password"},
                             {"email": f"missing-{uuid4().hex}@example.com"},
@@ -136,22 +189,30 @@ def test_registration_login_cookies_refresh_and_cross_tenant_denial() -> None:
                             await service.login(
                                 email, registration["password"], UUID(data["organization_id"])
                             )
+                        async with admin() as session:
+                            actions = set(
+                                await session.scalars(
+                                    select(AuditEvent.action)
+                                    .join(
+                                        Membership, Membership.id == AuditEvent.actor_membership_id
+                                    )
+                                    .where(Membership.user_id == UUID(data["user_id"]))
+                                )
+                            )
+                            assert {
+                                "auth.register",
+                                "auth.login",
+                                "auth.refresh",
+                                "auth.logout",
+                            } <= actions
             finally:
                 await engine.dispose()
                 async with async_sessionmaker(fixture.engine).begin() as session:
                     user = await session.scalar(select(User).where(User.email == email))
                     if user is not None:
-                        organization_ids = select(Membership.organization_id).where(
-                            Membership.user_id == user.id
-                        )
-                        ids = list(await session.scalars(organization_ids))
                         await session.execute(
                             delete(AuthSession).where(AuthSession.user_id == user.id)
                         )
-                        await session.execute(
-                            delete(Membership).where(Membership.user_id == user.id)
-                        )
-                        await session.execute(delete(Organization).where(Organization.id.in_(ids)))
-                        await session.delete(user)
+                        # Keep committed immutable audit and synthetic actors until DB disposal.
 
     asyncio.run(run())

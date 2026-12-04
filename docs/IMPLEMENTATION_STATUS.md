@@ -268,7 +268,35 @@ integration skips**. CI now provisions a separate synthetic non-owner API role,
 starts the real Compose API with development auth enabled, installs Chromium
 and exercises registration/cookie metadata/renewal/logout/login without public
 ports, caches or artifact uploads. Actual execution of this new browser gate is
-pending; do not infer real cookie acceptance from jsdom tests.
+no longer pending:
+[actual Chromium acceptance](https://github.com/om306316/QueryPilot/actions/runs/47336104867)
+at `1cdcc641f71c5fa3c0baaeb59bfe82f9d0696c9f` passed the real browser flow, all
+**46 backend tests** and **8 frontend tests**, migration/drift, worker delivery,
+Compose and dependency audits. No public application ports were exposed.
+
+## Phase 2 authentication audit and organization previews
+
+Added [transactional authentication audit](../backend/app/security/auth_audit.py)
+for registration/login/session creation, refresh, replay denial, known-session
+denial and logout. Audit stores fixed action/outcome plus principal/resource IDs;
+it has no freeform password/token/email payload. The audit insert shares the
+session transaction; insert failure rolls back issuance. Unknown-account failures
+cannot be attributed to an organization actor; global abuse/security-event
+telemetry and internal bulk-user-revocation audit remain follow-up work.
+
+Added [organization routes](../backend/app/api/v1/organizations.py) and
+[typed response schemas](../backend/app/schemas/organization.py). The current
+organization is derived only from the verified cookie. Member/audit previews are
+admin-only, capped at 25 and carry `has_more`; they are not complete pagination
+or management APIs. Tests cover ignored tenant headers, live role changes,
+admin/viewer denial, bounded audit shape and transactional audit failure.
+
+Immutable audit is never deleted by test cleanup. Its synthetic actor identities
+remain in the explicitly disposable PostgreSQL test database until container
+disposal; sessions and temporary role grants are cleaned up. This is intentional,
+not a blanket audit-trigger bypass. Local checks pass: strict typing/lint,
+**36 backend tests passed / 11 integration skips**. Real audit/organization
+integration acceptance is pending.
 
 ## Feature tracker
 
@@ -290,12 +318,12 @@ additional blocking dependencies are called out where material.
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal and HTTP lifecycle passed PostgreSQL/Redis tests; actual browser gate pending |
-| 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal/HTTP/Chromium lifecycle verified; verification/recovery/retention hardening outstanding |
+| 2 | Organizations, invitations and memberships | Partially implemented | Scoped current/member/audit HTTP previews authored; actual gate pending; invitations/management absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
-| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Safe headers/CORS/internal audit exist; auth throttling authored; auth-action audit wiring absent |
+| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling verified; transactional auth action audit authored, gate pending; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Not implemented | Production KMS/egress choices remain open |
@@ -315,7 +343,7 @@ additional blocking dependencies are called out where material.
 | 5 | Persistent conversations and analytical follow-ups | Not implemented | Reauthorize on resume; handle concurrent revisions |
 | 5 | Result validation and deterministic numerical analysis | Not implemented | Verify grain, nulls, fan-out, refund allocation and truncation |
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
-| 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI/8 frontend tests pass; actual browser gate pending; broader onboarding absent |
+| 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI and real Chromium flow pass; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
 | 6 | Database/schema browser and semantic management | Not implemented | Permission-filter metadata and write-only credentials |
 | 6 | Analyst workspace, plan, SQL, results and progress | Not implemented | Real backend E2E including clarification/cancel/approval |

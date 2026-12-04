@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from backend.app.models import AuthSession, Membership, SessionToken
+from backend.app.models import AuditEvent, AuthSession, Membership, SessionToken
 from backend.app.models.system import utcnow
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.sessions import InvalidSession, RefreshStatus, SessionService
@@ -64,6 +65,16 @@ def test_rotation_storage_and_replay_revocation_persist() -> None:
                 await sessions.refresh(rotated.secrets.refresh_token)
             ).status == RefreshStatus.INVALID
             assert await sessions.authenticate(other.access_token) == fixture.identity(1)
+            async with async_sessionmaker(fixture.engine)() as session:
+                replay = await session.scalar(
+                    select(AuditEvent).where(
+                        AuditEvent.organization_id == fixture.organizations[0],
+                        AuditEvent.action == "auth.refresh.replay",
+                    )
+                )
+                assert replay is not None and replay.outcome == "denied"
+                assert replay.actor_membership_id == fixture.memberships[0]
+                assert replay.resource_id == first.session_id
 
     asyncio.run(run())
 
@@ -83,6 +94,27 @@ def test_concurrent_refresh_has_one_winner_and_revokes_family() -> None:
             assert winner is not None
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(winner.access_token)
+
+    asyncio.run(run())
+
+
+def test_missing_audit_permission_rolls_back_session_issue() -> None:
+    async def run() -> None:
+        async with database() as fixture, service(fixture) as sessions:
+            admin = async_sessionmaker(fixture.engine)
+            async with admin.begin() as session:
+                await session.execute(
+                    text(f"REVOKE INSERT ON audit_events FROM {fixture.quoted_role}")
+                )
+            with pytest.raises(DBAPIError):
+                await sessions.issue(fixture.identity())
+            async with admin() as session:
+                assert (
+                    await session.scalar(
+                        select(AuthSession.id).where(AuthSession.user_id == fixture.users[0])
+                    )
+                    is None
+                )
 
     asyncio.run(run())
 

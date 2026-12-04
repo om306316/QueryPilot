@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.app.models.authentication import AuthSession, SessionToken
 from backend.app.models.system import utcnow
+from backend.app.security.auth_audit import AuthAction, record_auth_event
 from backend.app.security.authorization import AccessDenied, VerifiedIdentity
 from backend.app.security.tenant_scope import load_tenant_access
 
@@ -75,14 +76,20 @@ class SessionService:
         if not isinstance(bind, AsyncEngine) or bind.dialect.name != "postgresql":
             raise RuntimeError("Session lifecycle requires PostgreSQL row locking")
 
-    async def issue(self, identity: VerifiedIdentity) -> SessionSecrets:
+    async def issue(
+        self, identity: VerifiedIdentity, *, action: AuthAction = AuthAction.SESSION_CREATED
+    ) -> SessionSecrets:
         # The caller must be a trusted authentication adapter, never a request tenant selector.
         async with self._sessions.begin() as session:
-            result = await self.issue_in_transaction(session, identity)
+            result = await self.issue_in_transaction(session, identity, action=action)
         return result
 
     async def issue_in_transaction(
-        self, session: AsyncSession, identity: VerifiedIdentity
+        self,
+        session: AsyncSession,
+        identity: VerifiedIdentity,
+        *,
+        action: AuthAction = AuthAction.SESSION_CREATED,
     ) -> SessionSecrets:
         await load_tenant_access(session, identity)
         now = utcnow()
@@ -94,7 +101,9 @@ class SessionService:
         )
         session.add(family)
         await session.flush()
-        return _new_tokens(session, family, now)
+        tokens = _new_tokens(session, family, now)
+        await record_auth_event(session, identity, action, "allowed", family.id)
+        return tokens
 
     async def authenticate(self, access_token: str) -> VerifiedIdentity:
         digest = _digest(access_token)
@@ -122,6 +131,9 @@ class SessionService:
                     await load_tenant_access(session, candidate)
                 except AccessDenied:
                     family.revoked_at = utcnow()
+                    await record_auth_event(
+                        session, candidate, AuthAction.SESSION_DENIED, "denied", family.id
+                    )
                 else:
                     identity = candidate
         if identity is None:
@@ -152,6 +164,13 @@ class SessionService:
                 return RefreshResult(RefreshStatus.INVALID)
             if token.consumed_at is not None:
                 family.revoked_at = now
+                await record_auth_event(
+                    session,
+                    VerifiedIdentity(family.user_id, family.organization_id, family.user_revision),
+                    AuthAction.REFRESH_REPLAY,
+                    "denied",
+                    family.id,
+                )
                 result = RefreshResult(RefreshStatus.REUSED)
             else:
                 try:
@@ -163,10 +182,28 @@ class SessionService:
                     )
                 except AccessDenied:
                     family.revoked_at = now
+                    await record_auth_event(
+                        session,
+                        VerifiedIdentity(
+                            family.user_id, family.organization_id, family.user_revision
+                        ),
+                        AuthAction.SESSION_DENIED,
+                        "denied",
+                        family.id,
+                    )
                     result = RefreshResult(RefreshStatus.INVALID)
                 else:
                     token.consumed_at = now
                     result = RefreshResult(RefreshStatus.ROTATED, _new_tokens(session, family, now))
+                    await record_auth_event(
+                        session,
+                        VerifiedIdentity(
+                            family.user_id, family.organization_id, family.user_revision
+                        ),
+                        AuthAction.REFRESH,
+                        "allowed",
+                        family.id,
+                    )
         return result
 
     async def logout(self, refresh_token: str) -> None:
@@ -174,16 +211,25 @@ class SessionService:
         if digest is None:
             return
         async with self._sessions.begin() as session:
-            await session.execute(
-                update(AuthSession)
+            family = await session.scalar(
+                select(AuthSession)
                 .where(
                     AuthSession.id.in_(
                         select(SessionToken.session_id).where(SessionToken.refresh_digest == digest)
                     ),
                     AuthSession.revoked_at.is_(None),
                 )
-                .values(revoked_at=utcnow())
+                .with_for_update()
             )
+            if family is not None:
+                family.revoked_at = utcnow()
+                await record_auth_event(
+                    session,
+                    VerifiedIdentity(family.user_id, family.organization_id, family.user_revision),
+                    AuthAction.LOGOUT,
+                    "allowed",
+                    family.id,
+                )
 
     async def revoke_user(self, user_id: UUID) -> None:
         async with self._sessions.begin() as session:

@@ -1,6 +1,76 @@
 {
   "components": {
     "schemas": {
+      "AuditData": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_membership_id": {
+            "format": "uuid",
+            "title": "Actor Membership Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          }
+        },
+        "required": [
+          "id",
+          "actor_membership_id",
+          "action",
+          "outcome",
+          "resource_id",
+          "created_at"
+        ],
+        "title": "AuditData",
+        "type": "object"
+      },
+      "AuditPreview": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditData"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "AuditPreview",
+        "type": "object"
+      },
       "CsrfData": {
         "properties": {
           "csrf_token": {
@@ -12,6 +82,22 @@
           "csrf_token"
         ],
         "title": "CsrfData",
+        "type": "object"
+      },
+      "Envelope_AuditPreview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuditPreview"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[AuditPreview]",
         "type": "object"
       },
       "Envelope_CsrfData_": {
@@ -60,6 +146,38 @@
           "meta"
         ],
         "title": "Envelope[IdentityData]",
+        "type": "object"
+      },
+      "Envelope_MembersPreview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MembersPreview"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[MembersPreview]",
+        "type": "object"
+      },
+      "Envelope_OrganizationData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrganizationData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[OrganizationData]",
         "type": "object"
       },
       "Envelope_PlatformData_": {
@@ -190,6 +308,56 @@
         "title": "LoginInput",
         "type": "object"
       },
+      "MemberData": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "role",
+          "enabled"
+        ],
+        "title": "MemberData",
+        "type": "object"
+      },
+      "MembersPreview": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberData"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "MembersPreview",
+        "type": "object"
+      },
       "Meta": {
         "properties": {
           "next_cursor": {
@@ -212,6 +380,31 @@
           "request_id"
         ],
         "title": "Meta",
+        "type": "object"
+      },
+      "OrganizationData": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "OrganizationData",
         "type": "object"
       },
       "PlatformData": {
@@ -855,6 +1048,159 @@
         "summary": "Register",
         "tags": [
           "authentication"
+        ]
+      }
+    },
+    "/api/v1/organizations/current": {
+      "get": {
+        "operationId": "current_api_v1_organizations_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OrganizationData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Current",
+        "tags": [
+          "organization"
+        ]
+      }
+    },
+    "/api/v1/organizations/current/audit/recent": {
+      "get": {
+        "operationId": "audit_api_v1_organizations_current_audit_recent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuditPreview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Audit",
+        "tags": [
+          "organization"
+        ]
+      }
+    },
+    "/api/v1/organizations/current/members/preview": {
+      "get": {
+        "operationId": "members_api_v1_organizations_current_members_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MembersPreview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Members",
+        "tags": [
+          "organization"
         ]
       }
     },

@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 
 from backend.app.api.v1.auth import AuthResources
 from backend.app.api.v1.auth import router as auth_router
+from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.database import create_database
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.add_middleware(RequestContextMiddleware)
     app.include_router(router)
     app.include_router(auth_router)
+    app.include_router(organizations_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

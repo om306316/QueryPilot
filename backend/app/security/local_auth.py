@@ -3,14 +3,16 @@ import secrets
 from uuid import UUID, uuid4
 
 from email_validator import EmailNotValidError, validate_email
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.app.models import LocalCredential, Membership, Organization, User
+from backend.app.security.auth_audit import AuthAction
 from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
 from backend.app.security.passwords import InvalidPassword, hash_password, verify_password
 from backend.app.security.sessions import SessionSecrets, SessionService
+from backend.app.security.tenant_scope import set_tenant_context
 
 
 class InvalidCredentials(AccessDenied):
@@ -52,10 +54,7 @@ class LocalAuthService:
                 session.add(User(id=user_id, email=canonical))
                 await session.flush()
                 # Set scope before inserting tenant-owned rows, including under non-owner RLS.
-                await session.execute(
-                    text("SELECT set_config('querypilot.organization_id', :organization_id, true)"),
-                    {"organization_id": str(organization_id)},
-                )
+                await set_tenant_context(session, organization_id)
                 session.add(Organization(id=organization_id, name=name))
                 session.add(LocalCredential(user_id=user_id, password_hash=encoded))
                 await session.flush()
@@ -66,7 +65,7 @@ class LocalAuthService:
                 )
                 await session.flush()
                 result = await self.sessions.issue_in_transaction(
-                    session, VerifiedIdentity(user_id, organization_id)
+                    session, VerifiedIdentity(user_id, organization_id), action=AuthAction.REGISTER
                 )
         except IntegrityError as error:
             if getattr(error.orig, "sqlstate", None) != "23505":
@@ -97,7 +96,8 @@ class LocalAuthService:
             raise InvalidCredentials()
         try:
             return await self.sessions.issue(
-                VerifiedIdentity(row.id, organization_id, row.auth_revision)
+                VerifiedIdentity(row.id, organization_id, row.auth_revision),
+                action=AuthAction.LOGIN,
             )
         except AccessDenied:
             raise InvalidCredentials() from None

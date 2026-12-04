@@ -40,7 +40,9 @@ proceeds incrementally with verification gates, not repeated approval gates.
   passed actual PostgreSQL and Redis checks.
 - The `/account` screen connects real registration/login/session/logout APIs,
   using React Hook Form and Zod. Runtime-disabled and service-error states do not
-  show a fake signed-in workspace. Actual Chromium Compose acceptance is pending.
+  show a fake signed-in workspace. The
+  [actual Chromium Compose gate](https://github.com/om306316/QueryPilot/actions/runs/47336104867)
+  passed registration, HttpOnly cookie metadata, renewal, logout and login.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
