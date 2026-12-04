@@ -5,10 +5,12 @@ import { fetchPlatform } from "../services/platform";
 import { authMessage, fetchIdentity } from "../services/auth";
 import { fetchSources, revokeSource, sourceMessage, type SourceMetadata } from "../services/sources";
 import { SourceCredentialForm } from "./SourceCredentialForm";
+import { SourceGrants } from "./SourceGrants";
 import { Button } from "./ui/button";
 
-function SourceCard({ source, onSaved }: { source: SourceMetadata; onSaved: () => void }) {
+function SourceCard({ source, onSaved, queryScope }: { source: SourceMetadata; onSaved: () => void; queryScope: readonly string[] }) {
   const [editing, setEditing] = useState(false);
+  const [grantsOpen, setGrantsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -33,9 +35,11 @@ function SourceCard({ source, onSaved }: { source: SourceMetadata; onSaved: () =
     <p>{source.revoked_at ? "Revoked" : "Unverified - no connection tested"}</p>
     <p>Source UUID: <code>{source.id}</code> / revision {source.revision}</p>
     {!source.revoked_at && <>
-      <Button variant="outline" disabled={busy || editing} onClick={() => { setEditing(true); }}>Rotate {source.name} credentials</Button>
-      <Button variant="outline" disabled={busy || editing} onClick={() => { void revoke(); }}>Revoke {source.name}</Button>
+      <Button variant="outline" disabled={busy || editing || grantsOpen} onClick={() => { setEditing(true); }}>Rotate {source.name} credentials</Button>
+      <Button variant="outline" disabled={busy || editing || grantsOpen} onClick={() => { void revoke(); }}>Revoke {source.name}</Button>
+      <Button variant="outline" disabled={busy || editing} onClick={() => { setGrantsOpen(!grantsOpen); }}>{grantsOpen ? "Close source eligibility" : `Manage ${source.name} eligibility`}</Button>
       {editing && <SourceCredentialForm source={source} onSaved={() => { setEditing(false); onSaved(); }} onCancel={() => { setEditing(false); }} />}
+      {grantsOpen && <SourceGrants source={source} queryScope={queryScope} />}
     </>}
     {error && <p role="alert">{error}</p>}
   </article>;
@@ -74,7 +78,7 @@ function SourceContent() {
       {inventory.isPending ? <p role="status">Loading sources...</p>
         : inventory.isError ? <p role="alert">{sourceMessage(inventory.error)}</p>
         : inventory.data.length === 0 ? <p>No registered sources.</p>
-        : inventory.data.map((source) => <SourceCard key={`${source.id}:${source.revision}`} source={source} onSaved={saved} />)}
+        : inventory.data.map((source) => <SourceCard key={`${source.id}:${source.revision}`} source={source} onSaved={saved} queryScope={["tenant", current.user_id, current.organization_id]} />)}
     </section>
   </>;
 }

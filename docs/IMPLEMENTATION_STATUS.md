@@ -6,9 +6,10 @@ Updated: 2026-12-04
 
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
-actual GitHub Actions. Phase 2 remains incomplete.** An independent offline
-Phase 3 credential/network foundations and a narrow offline Phase 4 SQL gate have
-started; live connectors and SQL execution are not enabled. There are no benchmark
+actual GitHub Actions. Phase 2 remains incomplete.** Independent Phase 3
+credential/network foundations, gated development source management and a narrow
+offline Phase 4 SQL gate have started; live connectors and SQL execution are not
+enabled. There are no benchmark
 runs, customer data or production measurements. The README now documents actual
 foundation setup and limitations.
 
@@ -629,13 +630,13 @@ additional blocking dependencies are called out where material.
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
 | 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Lifecycle, password replacement, global revocation and maintenance verified; recovery/retention scheduling outstanding |
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
-| 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
+| 2 | RBAC and explicit source/report grants | Partially implemented | Organization/member/audit checks verified; revision-fenced source grants added with full rerun pending; report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle, live capability ceiling and connected UI passed real PostgreSQL/Chromium; source/query scopes await those APIs |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
-| 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
+| 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS primitive passed its actual engine case; runtime connector, role/isolation verification, discovery and pooling absent |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
-| 3 | Credential encryption, rotation and network policy | Partially implemented | Tenant-bound encryption and internal versioned storage/rotation passed PostgreSQL; runtime/KMS wiring, resolver/driver pinning, TLS and egress remain open |
+| 3 | Credential encryption, rotation and network policy | Partially implemented | Encrypted development HTTP/UI passed PostgreSQL/Chromium; internal pinned TLS case passed, production KMS/IAM, runner wiring and egress remain open |
 | 3 | Connection testing and atomic schema discovery | Not implemented | Publish only complete versioned snapshots |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
@@ -654,7 +655,7 @@ additional blocking dependencies are called out where material.
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
 | 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI and real Chromium flow pass; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
-| 6 | Database/schema browser and semantic management | Not implemented | Permission-filter metadata and write-only credentials |
+| 6 | Database/schema browser and semantic management | Partially implemented | Synthetic credential administration passed; eligibility UI acceptance pending, discovery/catalog/semantic browser absent |
 | 6 | Analyst workspace, plan, SQL, results and progress | Not implemented | Real backend E2E including clarification/cancel/approval |
 | 6 | Recharts visualizations and data inspection | Not implemented | Compatible types only; actual results and units |
 | 6 | CSV/HTML report export and report sharing | Not implemented | Formula-safe exports, authorization and expiry tests |
@@ -753,12 +754,31 @@ Added five actual-PostgreSQL cases covering lifecycle, revision invalidation,
 tenant/FK/RLS/key ceilings, audit rollback, concurrent issuance and the exact
 1,000-record bound, plus expanded source HTTP acceptance. These integration
 cases are skipped locally until a real migrated PostgreSQL environment is
-available; cloud acceptance is pending. No grant-management UI, report grants,
-catalog access or query execution is implemented by this increment.
+available; cloud acceptance is pending. No report grants, catalog access or query
+execution is implemented by this backend increment.
 Local Ruff format/check and mypy (65 files) passed; backend/AI **244 passed,
 35 integration skips**. OpenAPI/TypeScript regeneration and frontend typecheck
 passed. The corrected synthetic negative-trust fixture also awaits this run.
 See [grant semantics and limitations](architecture/source-grants.md).
+Actual run `47404591031` passed the corrected real TLS test, migration/drift,
+Compose and existing Chromium gates, but overall acceptance failed two test
+integration mistakes: the new key-ceiling case called the wrong existing method
+name, and a prior credential-store assertion enumerated all source actions after
+the grant action was added. Both test call sites were corrected without weakening
+authorization. The grant increment remains pending full rerun.
+
+Connected grant administration now adds `SourceGrants.tsx`, typed/runtime-validated
+source client methods, six focused component cases and an expanded Chromium flow.
+It uses actual bounded member previews and observed revision triples, distinguishes
+stored/stale/disabled flags from effective authorization, and never retries
+mutations automatically. Browser acceptance includes a real grant, invalidation
+after credential replacement and explicit revocation. These new UI/browser
+checks remain pending execution at this point.
+Initial local UI run passed typecheck/lint/build and 30/31 component cases; an
+existing multi-step source test hit its five-second deadline under shared-host
+load. Replaced character-by-character fixture typing with real paste input
+events rather than increasing global deadlines. Added disabled-setting
+preservation coverage; focused rerun is pending.
 
 ## Immediate next milestone and verification gate
 

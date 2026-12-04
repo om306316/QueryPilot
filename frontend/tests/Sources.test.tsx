@@ -46,11 +46,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function fillRegistration() {
   const user = userEvent.setup();
-  await user.type(await screen.findByLabelText("Source name", {}, { timeout: 5000 }), "Synthetic source");
-  await user.type(screen.getByLabelText("Database hostname"), "db.example.com");
-  await user.type(screen.getByLabelText("Database name"), "synthetic");
-  await user.type(screen.getByLabelText("Source username"), "synthetic_reader");
-  await user.type(screen.getByLabelText("Source password"), "synthetic_secret");
+  await user.click(await screen.findByLabelText("Source name", {}, { timeout: 5000 }));
+  await user.paste("Synthetic source");
+  await user.click(screen.getByLabelText("Database hostname"));
+  await user.paste("db.example.com");
+  await user.click(screen.getByLabelText("Database name"));
+  await user.paste("synthetic");
+  await user.click(screen.getByLabelText("Source username"));
+  await user.paste("synthetic_reader");
+  await user.click(screen.getByLabelText("Source password"));
+  await user.paste("synthetic_secret");
   return user;
 }
 
@@ -90,8 +95,10 @@ it("uses the current revision for rotation/revocation and never presents the sou
   await user.click(screen.getByRole("button", { name: "Register unverified source" }));
   await user.click(await screen.findByRole("button", { name: "Rotate Synthetic source credentials" }));
   const card = within(screen.getByRole("article"));
-  await user.type(card.getByLabelText("Source username"), "replacement_reader");
-  await user.type(card.getByLabelText("Source password"), "replacement_secret");
+  await user.click(card.getByLabelText("Source username"));
+  await user.paste("replacement_reader");
+  await user.click(card.getByLabelText("Source password"));
+  await user.paste("replacement_secret");
   await user.click(card.getByRole("button", { name: "Replace source credentials" }));
   await waitFor(() => expect(within(screen.getByRole("article")).getByText(/revision 2/)).toBeVisible());
   const rotated = fetch.mock.calls.find(([url]) => url.endsWith("/credentials"));

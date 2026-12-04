@@ -152,6 +152,18 @@ test("real organization registration, cookie session, refresh, logout and login"
   await expect(page.getByLabel("Source password")).toBeEmpty();
   const sourceCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Browser synthetic source" }) });
   await expect(sourceCard.getByText("Unverified - no connection tested")).toBeVisible();
+  await sourceCard.getByRole("button", { name: "Manage Browser synthetic source eligibility" }).click();
+  await sourceCard.getByLabel("Source member").selectOption({ index: 1 });
+  const sourceGrant = page.waitForResponse((response) =>
+    response.url().endsWith("/grants") && response.request().method() === "POST");
+  await sourceCard.getByRole("button", { name: "Save source eligibility" }).click();
+  const grantedSource = await sourceGrant;
+  expect(grantedSource.status()).toBe(200);
+  expect(grantedSource.request().postDataJSON()).toMatchObject({
+    expected_revision: 0, expected_source_revision: 1, scope: "catalog.read", enabled: true,
+  });
+  await expect(sourceCard.getByText(/Stored enabled - effective access rechecked by server/)).toBeVisible();
+  await sourceCard.getByRole("button", { name: "Close source eligibility" }).click();
   await sourceCard.getByRole("button", { name: "Rotate Browser synthetic source credentials" }).click();
   await sourceCard.getByLabel("Source username").fill("synthetic_replacement");
   await sourceCard.getByLabel("Source password").fill("replacement synthetic credential");
@@ -160,6 +172,20 @@ test("real organization registration, cookie session, refresh, logout and login"
   await sourceCard.getByRole("button", { name: "Replace source credentials" }).click();
   expect((await sourceRotation).status()).toBe(200);
   await expect(sourceCard.getByText(/revision 2/)).toBeVisible();
+  await sourceCard.getByRole("button", { name: "Manage Browser synthetic source eligibility" }).click();
+  await expect(sourceCard.getByText(/Stale - reapproval required/)).toBeVisible();
+  await sourceCard.getByLabel("Source member").selectOption({ index: 1 });
+  await sourceCard.getByLabel("Stored enabled setting").uncheck();
+  const disabledGrant = page.waitForResponse((response) =>
+    response.url().endsWith("/grants") && response.request().method() === "POST");
+  await sourceCard.getByRole("button", { name: "Save source eligibility" }).click();
+  const disabledSourceGrant = await disabledGrant;
+  expect(disabledSourceGrant.status()).toBe(200);
+  expect(disabledSourceGrant.request().postDataJSON()).toMatchObject({
+    expected_revision: 1, expected_source_revision: 2, scope: "catalog.read", enabled: false,
+  });
+  await expect(sourceCard.getByText(/Stored disabled/)).toBeVisible();
+  await sourceCard.getByRole("button", { name: "Close source eligibility" }).click();
   const sourceRevocation = page.waitForResponse((response) =>
     response.url().includes("/data-sources/") && response.request().method() === "DELETE");
   await sourceCard.getByRole("button", { name: "Revoke Browser synthetic source" }).click();

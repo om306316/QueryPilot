@@ -47,8 +47,14 @@ claim**: a grant may be stale or its target user disabled. The internal returned
 Any future catalog/query action must reauthorize at its actual use boundary and
 enforce its own object/column/row policy, versions and resource ceilings.
 
-This increment provides HTTP/backend administration only; a grant-management UI
-and report-specific grants are not implemented. PostgreSQL acceptance tests cover
+The development `/sources` screen provides grant administration for members in
+the actual bounded organization preview; it explicitly warns when that preview
+is incomplete. It displays stored disabled/stale/enabled settings without claiming
+effective access. Requests use the observed source/member/grant revisions and
+never automatically retry an uncertain change. Report-specific grants are not
+implemented. PostgreSQL acceptance tests cover
 tenant/FK/RLS enforcement, explicit scopes, revision invalidation, disabled-member
 revocation, administrator/key ceilings, audit rollback, concurrent creation and
-the exact record quota. Record real acceptance only after observing CI.
+the exact record quota. Component/browser cases cover revision requests, stale
+display, revocation and failure handling. Record real acceptance only after
+observing CI.

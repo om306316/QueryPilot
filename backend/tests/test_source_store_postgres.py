@@ -199,7 +199,14 @@ def test_source_registration_rotation_and_revocation_are_atomic_and_secret_free(
                         )
                     )
                 )
-                assert sorted(actions) == sorted(action.value for action in SourceAction)
+                assert sorted(actions) == sorted(
+                    action.value
+                    for action in (
+                        SourceAction.REGISTERED,
+                        SourceAction.CREDENTIAL_ROTATED,
+                        SourceAction.REVOKED,
+                    )
+                )
 
     asyncio.run(run())
 

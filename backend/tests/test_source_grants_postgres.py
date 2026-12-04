@@ -204,8 +204,7 @@ def test_source_grants_enforce_tenant_fks_rls_live_identity_and_key_capability_c
                 "Synthetic source ceiling",
                 frozenset({Permission.READ_ORGANIZATION}),
             )
-            limited = await APIKeyService(services.sessions).resolve(key.secret)
-            assert limited is not None
+            limited = await APIKeyService(services.sessions).authenticate(key.secret)
             with pytest.raises(AccessDenied):
                 await change(limited)
             with pytest.raises(AccessDenied):
