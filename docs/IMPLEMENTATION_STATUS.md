@@ -651,7 +651,7 @@ additional blocking dependencies are called out where material.
 | 5 | LangGraph nodes, checkpointing and bounded repair | Not implemented | Test every conditional and terminal transition |
 | 5 | Clarification, confidence review and unsupported paths | Not implemented | No invented metric definitions or model confidence guarantees |
 | 5 | Persistent conversations and analytical follow-ups | Not implemented | Reauthorize on resume; handle concurrent revisions |
-| 5 | Result validation and deterministic numerical analysis | Not implemented | Verify grain, nulls, fan-out, refund allocation and truncation |
+| 5 | Result validation and deterministic numerical analysis | Partially implemented | Offline approved demo ledger/allocation primitives added; actual result provenance/completeness/claim gates absent |
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
 | 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI and real Chromium flow pass; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
@@ -796,6 +796,23 @@ unchanged and no PR/paid resource/public application port was created.
 The latest billing snapshot reported Actions compute fully discounted/net zero,
 not an unlimited allowance. No runtime source connection, catalog, analytical
 query or model call was enabled.
+
+## Approved demo ledger calculations: local increment
+
+Added `ai_engine/analytics/allocation.py` and `ledger.py` plus 44 focused cases.
+Discounted historical line values round half-up; payment/refund magnitudes use
+exact largest-remainder cent allocation with item-ID ties. Recognition uses
+aware half-open periods, capture/refund status, distinct captured-order AOV and
+an undefined zero denominator. Integer/rational calculations avoid float and
+ambient Decimal-context drift; duplicate IDs and unsupported/bounded inputs deny.
+
+Focused local cases passed (**44**); mypy covered **70 files**. Final Ruff
+format/check and full backend/AI regression passed (**288 passed, 35 integration
+skips**). This is offline approved demo
+semantics only, not a seed, metric registry, result provenance/completeness proof,
+SQL/agent execution, customer metric interpretation or causal analysis.
+See [supported subset and evidence boundary](architecture/demo-ledger.md).
+Actual all-job CI acceptance remains pending.
 
 ## Immediate next milestone and verification gate
 
