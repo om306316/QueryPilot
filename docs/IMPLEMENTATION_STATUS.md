@@ -526,10 +526,41 @@ committed. Raised the manifest floor and resolved **50.0.2**, regenerated both
 locks including hash-pinned Docker requirements, and reran `pip-audit` with
 **no known vulnerabilities**.
 
-Actual cross-platform/container acceptance for this increment is pending.
-No credential HTTP endpoint, persistence, runtime provider, KMS authorization,
+At `697517ca87759f7761ef91897beb1cd01eb55760`,
+[actual cloud acceptance](https://github.com/om306316/QueryPilot/actions/runs/47388185404)
+passed all jobs: **123 backend tests**, **20 frontend tests**, actual
+migration/drift/Redis/worker/Compose and expanded Chromium lifecycle.
+No credential HTTP endpoint, runtime provider, KMS authorization,
 pool rotation or source connection is enabled; no production at-rest encryption
 claim is made. Phase 2's remaining identity/grant work also remains incomplete.
+
+## Phase 3 internal source credential persistence
+
+Added [source/credential models](../backend/app/models/sources.py),
+[migration 0007](../backend/migrations/versions/0007_source_credentials.py),
+[internal service](../backend/app/services/source_credentials.py),
+[typed input tests](../backend/tests/test_source_registration.py) and
+[PostgreSQL acceptance tests](../backend/tests/test_source_store_postgres.py).
+The service registers explicitly unverified PostgreSQL metadata, encrypts secret
+username/password payloads, and atomically rotates credential versions or
+tombstones a source with expected revisions and audit. Registration/rotation
+requires current administrator authority; scoped read keys cannot escalate.
+
+Forced RLS, same-tenant creator/source/version FKs and a mandatory deferred
+current-version pointer enforce ownership. Encrypted versions are immutable,
+including against owner UPDATE/DELETE/TRUNCATE. Quotas bound total sources
+(including revoked) to 50 per organization and versions to 20 per source.
+The wrapping writer can insert but cannot SELECT ciphertext; API/browser roles
+receive no new source grants. No HTTP, decrypt, DNS or connection path is enabled.
+Registration only canonicalizes/allowlists configuration, not current DNS.
+The [source credential boundary notes](deployment/source-credentials.md) document
+this distinction and remaining KMS, runner, retention and pool-fencing work.
+
+Local format/lint/mypy, generated OpenAPI consistency and **118 backend tests**
+pass, with **27 explicit service-integration skips**. Four new PostgreSQL tests
+cover actual encrypted storage, write-only writer grants, tenant/composite/RLS
+boundaries, immutability, atomic audit/provider rollback, concurrent rotation,
+exact quotas and revocation. They remain pending actual cloud execution.
 
 ## Feature tracker
 

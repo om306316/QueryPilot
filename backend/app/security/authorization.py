@@ -15,6 +15,7 @@ class Permission(StrEnum):
     UPDATE_MEMBERS = "members.update"
     READ_AUDIT = "audit.read"
     MANAGE_API_KEYS = "api_keys.manage"
+    MANAGE_SOURCES = "sources.manage"
 
 
 class AccessDenied(Exception):

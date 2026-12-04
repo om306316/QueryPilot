@@ -76,12 +76,7 @@ def admit_endpoint(
     allowed_endpoints: frozenset[tuple[str, int]],
 ) -> AdmittedEndpoint:
     """Validate a trusted resolver snapshot; drivers must still pin these exact addresses."""
-    endpoint = _endpoint(host, port)
-    if len(allowed_endpoints) > 100:
-        raise ValueError("Source endpoint allowlist exceeds 100 entries")
-    allowed = {_endpoint(name, number) for name, number in allowed_endpoints}
-    if endpoint not in allowed:
-        raise SourceNetworkDenied()
+    endpoint = configured_endpoint(host, port, allowed_endpoints=allowed_endpoints)
     values = tuple(islice(resolved_addresses, 17))
     if not 1 <= len(values) <= 16:
         raise SourceNetworkDenied()
@@ -93,3 +88,22 @@ def admit_endpoint(
     if literal is not None and addresses != (str(literal),):
         raise SourceNetworkDenied()
     return AdmittedEndpoint(endpoint[0], endpoint[1], addresses)
+
+
+def configured_endpoint(
+    host: str, port: int, *, allowed_endpoints: frozenset[tuple[str, int]]
+) -> tuple[str, int]:
+    """Validate stored configuration only; this does not authorize a connection."""
+    endpoint = _endpoint(host, port)
+    if len(allowed_endpoints) > 100:
+        raise ValueError("Source endpoint allowlist exceeds 100 entries")
+    allowed = {_endpoint(name, number) for name, number in allowed_endpoints}
+    if endpoint not in allowed:
+        raise SourceNetworkDenied()
+    try:
+        literal = ipaddress.ip_address(endpoint[0])
+    except ValueError:
+        literal = None
+    if literal is not None:
+        _address(endpoint[0])
+    return endpoint

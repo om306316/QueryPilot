@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.tenancy import AuditEvent
 from backend.app.security.authorization import Permission, TenantAccess, require_permission
 from backend.app.security.key_policy import KeyAction
+from backend.app.security.source_policy import SourceAction
 
 
 class AuditRepository:
@@ -16,7 +17,7 @@ class AuditRepository:
 
     async def record(
         self,
-        action: Permission | KeyAction,
+        action: Permission | KeyAction | SourceAction,
         outcome: Literal["allowed", "denied"],
         resource_id: UUID | None = None,
     ) -> UUID:
