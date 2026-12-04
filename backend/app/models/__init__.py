@@ -1,4 +1,5 @@
 from backend.app.models.api_keys import APIKey
+from backend.app.models.column_policy import SourceColumnPolicy
 from backend.app.models.schema_catalog import SchemaVersion, SourceCatalogHead
 from backend.app.models.source_grants import SourceGrant
 from backend.app.models.sources import CredentialVersion, DataSource
@@ -19,6 +20,7 @@ __all__ = [
     "SchemaVersion",
     "SessionToken",
     "SourceCatalogHead",
+    "SourceColumnPolicy",
     "SourceGrant",
     "SystemJob",
     "User",

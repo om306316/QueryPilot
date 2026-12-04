@@ -311,8 +311,8 @@ full analyst UX, evaluation and production hardening. The
 [security model](docs/architecture/security-model.md) is a design, not an audit
 certificate. Verified development authentication/RBAC, encrypted source storage
 and narrow SQL/network admission do not establish production readiness.
-Source-enforced row isolation, production KMS/IAM separation, catalog/column
-authorization and the full analytical execution pipeline remain unimplemented.
+Source-enforced row isolation, production KMS/IAM separation and the full
+source-backed analytical authorization/execution pipeline remain unimplemented.
 
 See [contributing](CONTRIBUTING.md) and
 [deployment limitations](docs/deployment/foundation.md). A project license has

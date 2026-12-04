@@ -9,6 +9,8 @@ class SourceAction(StrEnum):
     REVOKED = "source.revoked"
     GRANT_CHANGED = "source.grant.changed"
     CATALOG_PUBLISHED = "source.catalog.published"
+    COLUMNS_CHANGED = "source.columns.changed"
+    CATALOG_READ = "source.catalog.read"
 
 
 class SourceScope(StrEnum):

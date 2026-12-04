@@ -69,9 +69,11 @@ The returned receipt contains identifiers, revisions and digest, not raw
 metadata. `head_revision` is only an administrator-plus-grant protected CAS
 observation; it may report an old head's revision after credential rotation and
 explicit regrant. It does **not** make that old document current. No method
-retrieves a metadata document for members. Before any future read/admission path,
-the head must match live source/credential revisions and logical object/column
-authorization. Neither a publication receipt nor a content hash authorizes SQL.
+retrieves a metadata document for members. The separate
+[column-policy service](catalog-columns.md) implements a filtered metadata-read
+boundary with live head/source/credential checks and explicit column policy.
+Any future admission path still needs its own complete authorization and source
+proof. Neither a publication receipt nor a content hash authorizes SQL.
 
 ## Verification
 

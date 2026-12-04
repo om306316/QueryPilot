@@ -994,6 +994,29 @@ were exercised against real PostgreSQL. Repository remains private and main
 remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; the pre-push included-usage
 snapshot was net zero. No PR, billing change or paid resource was created.
 
+## Object/column metadata policy: implementation increment
+
+Added `security/catalog_columns.py`, `models/column_policy.py`, migration
+`0010_column_policies` and internal `services/column_policy.py`. A strict bounded
+canonical relation/column selection is bound to the exact current catalog and
+target source-eligibility revision. Policy requires live administrative
+management and explicit actor/target source eligibility; neither administrator
+status, catalog/query scope nor old approval implicitly widens access.
+Composite FKs and forced RLS preserve tenant/source/member/scope ownership.
+
+The metadata reader reauthorizes, rejects stale bindings, filters objects and
+columns, suppresses incomplete keys/relationships and omits FK constraint labels.
+Read and mutation audit failures fail closed. Explicit revocation works even
+when the stored selection is corrupt. Catalog refresh (including identical
+content), credential/member changes and eligibility reenable require explicit
+policy reapproval. No route, API-role grant, connection, SQL-authority conversion,
+row-isolation proof or query runner is introduced.
+
+All **27 offline cases** pass. Full local backend/AI regression passes **432
+cases / 78 integration skips**; Ruff and mypy (85 files) pass and OpenAPI is
+unchanged. Eleven new PostgreSQL cases and full actual cloud acceptance remain
+pending. See [policy semantics and limitations](architecture/catalog-columns.md).
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

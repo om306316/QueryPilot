@@ -3,7 +3,9 @@
 Source grants are a necessary authorization input, **not permission to execute
 arbitrary SQL or connect an unverified source**. No analytical route or runner is
 enabled. Column/object authorization, trusted catalogs, source-enforced row
-isolation and executable artifacts remain separate required gates.
+isolation and executable artifacts remain separate required gates. The separate
+[internal column-policy service](catalog-columns.md) now implements filtered
+metadata authorization, not query execution.
 
 The gated development source API provides administrator-only
 `GET/POST /api/v1/data-sources/{source_id}/grants`. Grants bind one same-tenant
