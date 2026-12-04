@@ -30,8 +30,9 @@ proceeds incrementally with verification gates, not repeated approval gates.
   Its [acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47330006091)
   passed all 30 backend tests, including non-owner RLS/pool-reuse cases.
 - Internal Argon2id password primitives and opaque access/refresh session storage
-  with rotation, replay revocation, expiry and live membership checks are being
-  verified. These are not registration/login endpoints or a complete login system.
+  with rotation, replay revocation, expiry and live membership checks passed
+  [session acceptance](https://github.com/om306316/QueryPilot/actions/runs/47331194003).
+  These are not registration/login endpoints or a complete login system.
   No HTTP identity resolver or authenticated tenant API exists yet.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise

@@ -203,7 +203,14 @@ revocation, expiry, logout, disabled memberships and cross-family separation.
 Shared synthetic database setup lives in
 [tenant_database.py](../backend/tests/tenant_database.py). Local checks pass:
 **29 tests passed, 8 PostgreSQL tests skipped**; typing/lint pass and dependency
-audit is clean. Actual cloud verification of the new session increment is pending.
+audit is clean. Actual
+[session-lifecycle acceptance](https://github.com/om306316/QueryPilot/actions/runs/47331194003)
+passed at `dda5553999a79f4891cafbb405aaff50f50e1221`: **37 backend tests passed**
+without skips, including restricted-role concurrent replay and durable
+revocation. Migration/drift, Redis/Celery delivery, frontend and full Compose
+startup all passed; dependency audits were clean. The repository remained
+private, `main` stayed at its initial revision, and the post-run billing API
+reported zero net Actions charges. No Codespace or paid service was provisioned.
 Credential persistence, credential-to-identity adapter, registration/login,
 cookies/CSRF, anti-enumeration/abuse controls and verification/recovery remain
 unimplemented; this is not a publicly usable authentication system.
@@ -228,7 +235,7 @@ additional blocking dependencies are called out where material.
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Not implemented | Credential hashing, abuse controls and token lifecycle tests |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal session lifecycle authored; real session run pending; HTTP cookies/CSRF absent |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal lifecycle passed real concurrent PostgreSQL tests; HTTP cookies/CSRF absent |
 | 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
@@ -278,8 +285,10 @@ additional blocking dependencies are called out where material.
 
 ## Immediate next milestone and verification gate
 
-All phases are approved; do not ask for routine repeated approval. Complete
-Phase 2 session-lifecycle PostgreSQL acceptance in the bounded private Actions
-workflow, then continue authentication/tenancy increments. Phase 1's environment
+All phases are approved; do not ask for routine repeated approval. Continue
+Phase 2 with credential persistence/identity adapter, fail-closed abuse controls,
+cookies/CSRF and authenticated tenant HTTP APIs; do not expose partial primitives
+as a usable login system. The tenant/session PostgreSQL gates passed in the
+bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.
