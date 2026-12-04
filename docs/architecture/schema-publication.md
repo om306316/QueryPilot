@@ -82,5 +82,9 @@ admin/grant/key ceilings, audit rollback, concurrent CAS, immutable history,
 monotonic heads and byte/digest/lifetime bounds, including an exact one-MiB
 canonical document round trip. All seven offline cases pass; full local
 backend/AI regression passes 405 cases with 67 integration skips. Ruff and mypy
-(82 files) pass; OpenAPI is unchanged. The 14 new PostgreSQL cases and actual
-cloud acceptance are pending.
+(82 files) pass; OpenAPI is unchanged. Actual private Actions
+[47429073367](https://github.com/om306316/QueryPilot/actions/runs/47429073367)
+passed at `7dbaec7ab9fbcc626ffaace07d2e4bcc652bf6f2`: all 472 backend/AI cases,
+including the 14 new PostgreSQL cases, 32 frontend cases, migration/drift,
+Redis/worker, actual source TLS, Compose and Chromium. This verifies the internal
+storage boundary, not a connected discovery or execution workflow.
