@@ -19,6 +19,10 @@ TLS 1.2+, SCRAM-SHA-256 and TLS channel binding; GSS encryption, TLS compression
 and implicit client-certificate selection are disabled. The locked binary
 psycopg/libpq dependency supports these options. There is no arbitrary DSN,
 driver-option mapping, service profile or source-controlled trust path.
+Any ambient `PG*` environment configuration makes the primitive fail closed
+before the driver is invoked; use a clean, dedicated runner environment.
+An empty libpq `service` option is not a disable switch (it requests an
+empty-named profile), so it is deliberately not supplied.
 
 The connect phase has an eight-second outer deadline and a five-second libpq
 timeout. Options explicitly request read-only transaction defaults, a five-second
@@ -45,7 +49,8 @@ addresses and answer bounds.
 CI provisions a one-day synthetic certificate on its disposable PostgreSQL
 service. The integration case calls only the private driver primitive against
 loopback to exercise real libpq TLS, hostname mismatch, untrusted roots,
-read-only defaults and cleanup, including hostile `PG*` environment defaults.
+read-only defaults and cleanup, including rejection of hostile `PG*` environment
+defaults before connecting in a clean environment.
 This **does not** weaken production loopback admission or claim an approved
 customer-source connection. Actual acceptance is recorded in the implementation
 tracker only after the run is observed.

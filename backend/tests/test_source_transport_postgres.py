@@ -46,6 +46,12 @@ def test_real_transport_pins_ip_checks_tls_hostname_and_enforces_readonly_defaul
             "password": SecretStr("ci-only-password"),
             "trusted_ca": ca,
         }
+        with pytest.raises(SourceTransportUnavailable):
+            async with _pinned_postgres_transport(endpoint, **arguments):
+                pytest.fail("Ambient libpq configuration must fail closed")
+        for name in list(os.environ):
+            if name.upper().startswith("PG"):
+                monkeypatch.delenv(name)
         async with _pinned_postgres_transport(endpoint, **arguments) as connection:
             assert connection.info.hostaddr == "127.0.0.1"
             assert connection.info.host == "source.example.test"

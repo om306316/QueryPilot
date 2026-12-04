@@ -1,4 +1,5 @@
 import asyncio
+import os
 import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -73,6 +74,10 @@ async def _pinned_postgres_transport(
     trusted_ca: Path,
 ) -> AsyncIterator[psycopg.AsyncConnection[TupleRow]]:
     """Internal transport only: does not authorize queries or verify source isolation."""
+    if any(name.upper().startswith("PG") for name in os.environ):
+        raise SourceTransportUnavailable()
+    if not username.get_secret_value() or not password.get_secret_value():
+        raise SourceTransportUnavailable()
     if not trusted_ca.is_absolute():
         raise SourceTransportUnavailable()
     if not endpoint.addresses:
@@ -89,7 +94,6 @@ async def _pinned_postgres_transport(
                 dbname=database,
                 user=username.get_secret_value(),
                 password=password.get_secret_value(),
-                service="",
                 sslmode="verify-full",
                 sslrootcert=str(trusted_ca),
                 sslcertmode="disable",

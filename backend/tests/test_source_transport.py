@@ -98,7 +98,7 @@ def test_transport_pins_one_ip_preserves_hostname_tls_and_closes_on_caller_failu
         assert kwargs["sslmode"] == "verify-full" and kwargs["sslrootcert"] == str(ca)
         assert kwargs["require_auth"] == "scram-sha-256"
         assert kwargs["channel_binding"] == "require"
-        assert kwargs["service"] == "" and kwargs["gssencmode"] == "disable"
+        assert "service" not in kwargs and kwargs["gssencmode"] == "disable"
         assert kwargs["sslcertmode"] == "disable"
         assert "default_transaction_read_only=on" in kwargs["options"]
         assert kwargs["dbname"] == "quoted db"
@@ -169,6 +169,31 @@ def test_combined_transport_never_connects_after_resolution_denial(tmp_path: Pat
                     trusted_ca=tmp_path / "ca.crt",
                 ):
                     pytest.fail("Denied DNS answer must not reach a driver")
+        connect.assert_not_called()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "variable", ["PGSERVICE", "PGSERVICEFILE", "PGOPTIONS", "PGSSLMODE", "PGPASSWORD"]
+)
+def test_ambient_libpq_configuration_is_denied_before_driver(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    monkeypatch.setenv(variable, "synthetic-ambient-value")
+
+    async def run() -> None:
+        connect = AsyncMock()
+        with patch.object(psycopg.AsyncConnection, "connect", connect):
+            with pytest.raises(SourceTransportUnavailable):
+                async with _pinned_postgres_transport(
+                    AdmittedEndpoint("source.example.com", 5432, ("8.8.8.8",)),
+                    database="synthetic",
+                    username=SecretStr("synthetic"),
+                    password=SecretStr("synthetic"),
+                    trusted_ca=tmp_path / "ca.crt",
+                ):
+                    pytest.fail("Ambient libpq configuration must not reach driver")
         connect.assert_not_called()
 
     asyncio.run(run())

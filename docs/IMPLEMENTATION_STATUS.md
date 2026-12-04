@@ -723,6 +723,11 @@ Local Ruff/mypy passed; targeted address/transport tests: **43 passed,
 30 integration skips**. No customer-source or external network was contacted.
 CI now configures only its disposable PostgreSQL TLS fixture; real hostname,
 trust, environment-isolation and read-only-default acceptance is pending.
+Initial real-TLS run `47400764383` exposed that libpq treats `service=""` as
+an empty-named service lookup rather than disabling profiles. Removed that
+invalid option; ambient `PG*` configuration now rejects before invoking the
+driver, without mutating process environment. Added regression cases; a new
+actual acceptance run is required before claiming working TLS transport.
 See [transport limitations](architecture/postgres-transport.md): no runtime
 connector, role/row-isolation verification, pools or query authorization exists.
 
