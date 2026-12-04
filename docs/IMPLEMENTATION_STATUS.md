@@ -296,7 +296,28 @@ remain in the explicitly disposable PostgreSQL test database until container
 disposal; sessions and temporary role grants are cleaned up. This is intentional,
 not a blanket audit-trigger bypass. Local checks pass: strict typing/lint,
 **36 backend tests passed / 11 integration skips**. Real audit/organization
-integration acceptance is pending.
+integration acceptance
+[passed](https://github.com/om306316/QueryPilot/actions/runs/47338065704) at
+`ba97fc1efb4a4a40cffbf1ee978080eed7d5ed02`: **47 backend tests passed** with no
+skips, including persisted audit, audit-failure rollback, role/header boundaries
+and the 25-row preview limit; all jobs and the existing Chromium flow passed.
+
+## Phase 2 connected organization administration previews
+
+Added [organization UI](../frontend/src/components/Organization.tsx),
+[runtime-validated organization client](../frontend/src/services/organization.ts),
+shared response metadata schema and
+[organization tests](../frontend/tests/Organization.test.tsx). Admin member/audit
+requests are gated on current server-derived identity and role; server permission
+denials are displayed as errors, never empty successful lists. Preview warnings
+remain visible when older events/more members exist.
+
+Account identity transitions now cancel and remove all `tenant`-prefixed query
+caches before replacing identity, preventing cross-account cached previews.
+Keys also include user and organization IDs. Account tests verify cache removal.
+The Chromium test now navigates real organization/audit views and checks the
+registration/refresh actions. Local **11 frontend tests**, typing/lint/build
+pass; extended organization browser acceptance is pending.
 
 ## Feature tracker
 
@@ -319,11 +340,11 @@ additional blocking dependencies are called out where material.
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
 | 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal/HTTP/Chromium lifecycle verified; verification/recovery/retention hardening outstanding |
-| 2 | Organizations, invitations and memberships | Partially implemented | Scoped current/member/audit HTTP previews authored; actual gate pending; invitations/management absent |
+| 2 | Organizations, invitations and memberships | Partially implemented | Scoped current/member/audit previews passed actual PostgreSQL; invitations/management absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
-| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling verified; transactional auth action audit authored, gate pending; global security telemetry absent |
+| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Not implemented | Production KMS/egress choices remain open |
@@ -350,7 +371,7 @@ additional blocking dependencies are called out where material.
 | 6 | Recharts visualizations and data inspection | Not implemented | Compatible types only; actual results and units |
 | 6 | CSV/HTML report export and report sharing | Not implemented | Formula-safe exports, authorization and expiry tests |
 | 6 | Searchable query/conversation history and reopen | Not implemented | Show historical freshness and pinned versions |
-| 6 | Users/roles/permissions/audit/settings UI | Not implemented | Verify admin-only actions and last-admin guard |
+| 6 | Users/roles/permissions/audit/settings UI | Partially implemented | Admin member/audit previews connected; UI/browser gate pending; editing/settings/last-admin guard absent |
 | 6 | Evaluation dashboard | Not implemented | Distinguish not run/unavailable from a measured zero |
 | 7 | Deterministic e-commerce seed and anomaly manifest | Not implemented | Synthetic only; implement the approved ledger/time semantics |
 | 7 | >=100 reference-backed benchmark cases | Not implemented | Include ten requested demos, safety and ambiguity cases |

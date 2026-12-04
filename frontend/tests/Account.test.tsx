@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { Account } from "../src/components/Account";
 import { refreshSession } from "../src/services/auth";
@@ -21,7 +22,8 @@ function platform(enabled: boolean) {
 }
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><Account /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter><Account /></MemoryRouter></QueryClientProvider>);
+  return client;
 }
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,7 +46,7 @@ it("registers using CSRF and shows the actual organization, then signs out", asy
     throw new Error("Unexpected request");
   });
   vi.stubGlobal("fetch", fetch);
-  mount();
+  const client = mount();
   await userEvent.click(await screen.findByRole("button", { name: "Create a development account" }));
   await userEvent.type(screen.getByLabelText("Email"), "synthetic@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "a sufficiently long password");
@@ -55,9 +57,11 @@ it("registers using CSRF and shows the actual organization, then signs out", asy
   expect(request?.[1].credentials).toBe("same-origin");
   expect(request?.[1].headers["X-CSRF-Token"]).toBe("c".repeat(43));
   expect(screen.getByText(identity.organization_id)).toBeVisible();
+  client.setQueryData(["tenant", identity.user_id, identity.organization_id, "private"], "synthetic private data");
   await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
   expect(await screen.findByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
   expect(screen.queryByText(identity.organization_id)).not.toBeInTheDocument();
+  expect(client.getQueriesData({ queryKey: ["tenant"] })).toEqual([]);
 });
 
 it("keeps denied credentials signed out and displays the safe failure", async () => {

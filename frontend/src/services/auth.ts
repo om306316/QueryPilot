@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { components } from "./api.generated";
+import { responseMeta } from "./contracts";
 
-const meta = z.object({ request_id: z.uuid(), next_cursor: z.string().nullable() });
 const identity = z.object({
   data: z.object({
     user_id: z.uuid(),
@@ -9,9 +9,9 @@ const identity = z.object({
     organization_name: z.string(),
     role: z.enum(["ADMIN", "ANALYST", "VIEWER"]),
   }),
-  meta,
+  meta: responseMeta,
 });
-const csrf = z.object({ data: z.object({ csrf_token: z.string().length(43) }), meta });
+const csrf = z.object({ data: z.object({ csrf_token: z.string().length(43) }), meta: responseMeta });
 
 export type Identity = components["schemas"]["IdentityData"];
 export const loginSchema = z.object({

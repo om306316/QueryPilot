@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { components } from "./api.generated";
+import { responseMeta } from "./contracts";
 
-const meta = z.object({ request_id: z.string().uuid(), next_cursor: z.string().nullable() });
 const platform = z.object({
   data: z.object({
     name: z.literal("QueryPilot"),
@@ -10,11 +10,11 @@ const platform = z.object({
     analytics_available: z.literal(false),
     authentication_available: z.boolean(),
   }),
-  meta,
+  meta: responseMeta,
 });
 const health = z.object({
   data: z.object({ status: z.enum(["ready", "not_ready"]) }),
-  meta,
+  meta: responseMeta,
 });
 
 export async function fetchPlatform(signal?: AbortSignal): Promise<components["schemas"]["PlatformData"]> {

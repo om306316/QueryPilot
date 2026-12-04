@@ -114,7 +114,15 @@ A subsequent increment adds transactional session action audit and
 bounded previews of at most 25 records with an explicit `has_more`, not full
 pagination or member management. Request tenant headers are ignored; identity
 comes from the current cookie and is reauthorized in the tenant transaction.
-Its actual audit/organization gate is pending.
+The [actual audit/organization gate](https://github.com/om306316/QueryPilot/actions/runs/47338065704)
+passed all 47 backend tests and the existing Chromium account flow. Audit
+insertion failures roll back session issuance; live viewer/admin changes and
+ignored tenant headers were exercised against PostgreSQL.
+
+The connected `/organization` page adds current organization, admin-only member
+and audit previews, explicit permission/transport failures and bounded-history
+warnings. Tenant query caches are cancelled and removed on identity transitions.
+Its extended browser audit-view gate is pending.
 
 Password reset/verification,
 session cleanup, invitations, API keys, production runtime-role automation and

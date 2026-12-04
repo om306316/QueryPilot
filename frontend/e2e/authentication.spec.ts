@@ -17,6 +17,10 @@ test("real organization registration, cookie session, refresh, logout and login"
   expect(JSON.stringify(body)).not.toMatch(/access_token|refresh_token|password_hash/);
   await expect(page.getByRole("heading", { name: "Signed in to Browser-tested synthetic organization" })).toBeVisible();
   const organizationId = await page.locator("dd code").first().innerText();
+  await page.getByRole("link", { name: "View organization and administration" }).click();
+  await expect(page.getByRole("heading", { name: "Browser-tested synthetic organization" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "auth.register", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   const cookies = await context.cookies();
   const sessionCookies = cookies.filter((cookie) => /qp_(access|refresh)$/.test(cookie.name));
   expect(sessionCookies.length).toBe(2);
@@ -26,6 +30,9 @@ test("real organization registration, cookie session, refresh, logout and login"
   const refreshed = page.waitForResponse((response) => response.url().endsWith("/auth/refresh"));
   await page.getByRole("button", { name: "Renew session" }).click();
   expect((await refreshed).status()).toBe(200);
+  await page.getByRole("link", { name: "View organization and administration" }).click();
+  await expect(page.getByRole("cell", { name: "auth.refresh", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeEnabled();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();

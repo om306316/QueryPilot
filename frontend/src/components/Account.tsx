@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router";
 import type { z } from "zod";
 import {
   authMessage, fetchIdentity, loginSchema, refreshSession,
@@ -86,17 +87,24 @@ function Session() {
   const [registering, setRegistering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const replaceIdentity = async (identity: Identity | null) => {
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ["identity"] }),
+      queryClient.cancelQueries({ queryKey: ["tenant"] }),
+    ]);
+    queryClient.removeQueries({ queryKey: ["tenant"] });
+    queryClient.setQueryData(["identity"], identity);
+  };
   const signedIn = async (identity: Identity) => {
-    await queryClient.cancelQueries({ queryKey: ["identity"] });
+    await replaceIdentity(identity);
     setFailure("");
     setRegistering(false);
-    queryClient.setQueryData(["identity"], identity);
   };
   const refresh = async () => {
     setBusy(true); setFailure("");
     try { await signedIn(await refreshSession()); }
     catch (error) {
-      queryClient.setQueryData(["identity"], null);
+      await replaceIdentity(null);
       setFailure(authMessage(error));
     } finally { setBusy(false); }
   };
@@ -104,8 +112,7 @@ function Session() {
     setBusy(true); setFailure("");
     try {
       await signOut();
-      await queryClient.cancelQueries({ queryKey: ["identity"] });
-      queryClient.setQueryData(["identity"], null);
+      await replaceIdentity(null);
     }
     catch (error) { setFailure(authMessage(error)); }
     finally { setBusy(false); }
@@ -124,6 +131,7 @@ function Session() {
         <dt>Organization UUID</dt><dd><code>{session.data.organization_id}</code></dd>
         <dt>User UUID</dt><dd><code>{session.data.user_id}</code></dd>
       </dl>
+      <Link to="/organization">View organization and administration</Link>
       <div className="auth-actions">
         <Button variant="outline" disabled={busy} onClick={() => { void refresh(); }}>Renew session</Button>
         <Button disabled={busy} onClick={() => { void logout(); }}>Sign out</Button>

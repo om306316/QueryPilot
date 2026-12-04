@@ -8,7 +8,7 @@ analysis, independently validate SQL, execute within strict database limits, the
 present only conclusions grounded in actual results.
 
 **Current state: Phase 1 and tenant-kernel integration passed; Phase 2 authentication in progress.**
-This is not yet a working AI analyst. Production authentication, end-to-end tenant APIs, database connectors, SQL generation,
+This is not yet a working AI analyst. Production authentication, tenant management, database connectors, SQL generation,
 charts, conversations and evaluations are **not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
 proceeds incrementally with verification gates, not repeated approval gates.
@@ -43,6 +43,10 @@ proceeds incrementally with verification gates, not repeated approval gates.
   show a fake signed-in workspace. The
   [actual Chromium Compose gate](https://github.com/om306316/QueryPilot/actions/runs/47336104867)
   passed registration, HttpOnly cookie metadata, renewal, logout and login.
+- Transactional authentication audit and scoped organization APIs passed
+  [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47338065704).
+  The `/organization` page connects bounded admin member/audit previews;
+  its extended browser gate is pending. Invitations and editing are not enabled.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
@@ -111,7 +115,7 @@ by committing this configuration.
 In the Codespace terminal (Linux commands):
 
 ```sh
-uv run --no-sync uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log
+uv run --no-sync uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers
 ```
 
 In a second terminal:
@@ -188,7 +192,7 @@ npm --prefix frontend ci --no-fund --no-audit
 $env:QUERYPILOT_DATABASE_URL = 'postgresql+asyncpg://querypilot:YOUR_PASSWORD@localhost:5432/querypilot'
 $env:QUERYPILOT_BROKER_URL = 'redis://localhost:6379/0'
 uv run --no-sync alembic -c backend\alembic.ini upgrade head
-uv run --no-sync uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+uv run --no-sync uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
 In another terminal:

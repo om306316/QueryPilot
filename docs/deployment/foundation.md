@@ -53,7 +53,11 @@ The restricted-role tenant suite passed the
 Internal password/session primitives do not enable public login. The new
 development credential/cookie/CSRF/abuse-control adapter is opt-in and passed its
 [database HTTP gate](https://github.com/om306316/QueryPilot/actions/runs/47334194471).
-Actual connected browser acceptance is pending. Session bootstrap
+The [actual connected browser gate](https://github.com/om306316/QueryPilot/actions/runs/47336104867)
+passed registration/session/renewal/logout/login under a non-owner API role.
+Transactional auth audit and scoped API previews also passed
+[PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47338065704).
+Session bootstrap
 tables are global and require a narrowly privileged authentication runtime role;
 never expose them through tenant CRUD or general worker repositories.
 Do not expose Compose to the internet or connect a customer database.
