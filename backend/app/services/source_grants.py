@@ -9,6 +9,7 @@ from backend.app.repositories.audit import AuditRepository
 from backend.app.security.authorization import (
     Permission,
     Role,
+    TenantAccess,
     VerifiedIdentity,
     require_permission,
 )
@@ -68,6 +69,43 @@ async def _source(session: AsyncSession, organization_id: UUID, source_id: UUID)
     if source is None:
         raise SourceUnavailable()
     return source
+
+
+async def authorize_source_in_transaction(
+    session: AsyncSession,
+    identity: VerifiedIdentity,
+    source_id: UUID,
+    scope: SourceScope,
+) -> tuple[TenantAccess, SourceAccessFence]:
+    if not session.in_transaction():
+        raise RuntimeError("Source authorization requires an explicit transaction")
+    await lock_tenant_organization(session, identity.organization_id)
+    access = await load_tenant_access(session, identity)
+    if access.credential_permissions is not None or (
+        scope == SourceScope.QUERY_EXECUTE and access.role == Role.VIEWER
+    ):
+        raise SourceUnavailable()
+    source = await _source(session, access.organization_id, source_id)
+    grant = await session.scalar(
+        select(SourceGrant).where(
+            SourceGrant.organization_id == access.organization_id,
+            SourceGrant.source_id == source.id,
+            SourceGrant.membership_id == access.membership_id,
+            SourceGrant.scope == scope.value,
+            SourceGrant.enabled.is_(True),
+            SourceGrant.membership_revision == access.membership_revision,
+            SourceGrant.source_revision == source.revision,
+        )
+    )
+    if grant is None:
+        raise SourceUnavailable()
+    return access, SourceAccessFence(
+        access.organization_id,
+        access.user_id,
+        identity.auth_revision,
+        _state(grant),
+        source.current_credential_id,
+    )
 
 
 class SourceGrantService:
@@ -190,30 +228,5 @@ class SourceGrantService:
         scope: SourceScope,
     ) -> SourceAccessFence:
         async with self._sessions.begin() as session:
-            await lock_tenant_organization(session, identity.organization_id)
-            access = await load_tenant_access(session, identity)
-            if access.credential_permissions is not None or (
-                scope == SourceScope.QUERY_EXECUTE and access.role == Role.VIEWER
-            ):
-                raise SourceUnavailable()
-            source = await _source(session, access.organization_id, source_id)
-            grant = await session.scalar(
-                select(SourceGrant).where(
-                    SourceGrant.organization_id == access.organization_id,
-                    SourceGrant.source_id == source.id,
-                    SourceGrant.membership_id == access.membership_id,
-                    SourceGrant.scope == scope.value,
-                    SourceGrant.enabled.is_(True),
-                    SourceGrant.membership_revision == access.membership_revision,
-                    SourceGrant.source_revision == source.revision,
-                )
-            )
-            if grant is None:
-                raise SourceUnavailable()
-            return SourceAccessFence(
-                access.organization_id,
-                access.user_id,
-                identity.auth_revision,
-                _state(grant),
-                source.current_credential_id,
-            )
+            _, fence = await authorize_source_in_transaction(session, identity, source_id, scope)
+            return fence

@@ -1,4 +1,5 @@
 from backend.app.models.api_keys import APIKey
+from backend.app.models.schema_catalog import SchemaVersion, SourceCatalogHead
 from backend.app.models.source_grants import SourceGrant
 from backend.app.models.sources import CredentialVersion, DataSource
 from backend.app.models.system import Base, OutboxEvent, SystemJob
@@ -15,7 +16,9 @@ __all__ = [
     "Membership",
     "Organization",
     "OutboxEvent",
+    "SchemaVersion",
     "SessionToken",
+    "SourceCatalogHead",
     "SourceGrant",
     "SystemJob",
     "User",

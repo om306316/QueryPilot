@@ -34,9 +34,11 @@ Neither it nor frozen Python records authenticates a source, proves real schema
 facts, verifies row isolation or grants access. The future publication boundary
 must bind an authorized producer to the tenant/source/immutable credential and
 current revisions, audit an atomic complete-version/head change and prevent
-mutation. Consumers still need live logical object/column grants before building
-SQL-admission inputs. No persistence, endpoint, worker, unwrap or query path is
-enabled by this codec.
+mutation. The separate [internal publication increment](schema-publication.md)
+implements storage and atomic revision checks; it does not prove producer/source
+truth. Consumers still need live logical object/column grants before building
+SQL-admission inputs. No endpoint, worker, unwrap or query path is enabled by
+this codec.
 
 Focused cases exercise both directions of invalid graph validation, deterministic
 ordering, strict/unknown/corrupt JSON, redacted errors and the exact byte ceiling

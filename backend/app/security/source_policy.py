@@ -8,6 +8,7 @@ class SourceAction(StrEnum):
     CREDENTIAL_ROTATED = "source.credential.rotated"
     REVOKED = "source.revoked"
     GRANT_CHANGED = "source.grant.changed"
+    CATALOG_PUBLISHED = "source.catalog.published"
 
 
 class SourceScope(StrEnum):

@@ -637,7 +637,7 @@ additional blocking dependencies are called out where material.
 | 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS passed actual acceptance; bounded metadata reader added; runtime connector, complete isolation verification and pooling absent |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Partially implemented | Encrypted development HTTP/UI passed PostgreSQL/Chromium; internal pinned TLS case passed, production KMS/IAM, runner wiring and egress remain open |
-| 3 | Connection testing and atomic schema discovery | Partially implemented | Internal bounded metadata inspection passed PostgreSQL acceptance; no runtime connection test or atomic versioned publication |
+| 3 | Connection testing and atomic schema discovery | Partially implemented | Bounded metadata inspection/canonical codec accepted; immutable version/head publication awaits PostgreSQL acceptance; no runtime connection test |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
@@ -963,6 +963,27 @@ Compose and Chromium. Repository visibility remains private and main remains
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. The pre-push Actions usage snapshot
 was net zero within the verified included allowance; no billing or provisioning
 change was made.
+
+## Immutable schema publication: implementation increment
+
+Added `models/schema_catalog.py`, migration `0009_schema_versions`, internal
+`services/schema_catalog.py` and focused offline/actual-PostgreSQL cases. Tenant
+RLS/composite source/credential/member ownership, immutable bytes, database
+SHA-256/byte checks and a monotonic same-source head preserve complete versions.
+A 20-lifetime-version ceiling fails closed without eviction. Publication
+revalidates the full eligibility fence and expected catalog revision, requires
+live administration plus explicit catalog eligibility, and atomically inserts,
+advances and audits. Shared source authorization now supports a caller-owned
+transaction instead of opening a nested competing session.
+
+No source connection, unwrap, job, endpoint, API-role grant or raw metadata read
+is added. Source revision does not change just because metadata is published.
+Storage and an unkeyed digest are not producer proof, row-isolation proof,
+object/column authorization or SQL execution approval. All seven offline cases
+pass; full local backend/AI regression passes **405 cases / 67 integration
+skips**. Ruff and mypy (82 files) pass; OpenAPI is unchanged. Fourteen new actual
+PostgreSQL cases and full cloud acceptance remain pending.
+See [storage boundary and limitations](architecture/schema-publication.md).
 
 ## Immediate next milestone and verification gate
 
