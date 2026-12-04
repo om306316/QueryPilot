@@ -732,8 +732,33 @@ Run `47401946542` then exposed a fixture issue: `docker exec` did not keep stdin
 open, so the SQL heredoc was never applied despite the process exiting zero.
 The fixture now uses `-i` and explicitly waits for and asserts `SHOW ssl = on`.
 No TLS bypass or relaxed source network policy was added.
+Run `47403042809` then passed the actual TLS/IP/hostname/read-only checks but
+failed its negative-trust fixture because the uv-managed interpreter has no
+default CA file path. The negative case now generates a separate synthetic CA
+instead of assuming a platform root-bundle path. Full acceptance remains pending.
 See [transport limitations](architecture/postgres-transport.md): no runtime
 connector, role/row-isolation verification, pools or query authorization exists.
+
+## Explicit source eligibility grants: local increment
+
+Added migration `0008_source_grants`, forced tenant RLS/composite source/member
+ownership, `SourceGrantService`, typed metadata HTTP contracts and gated
+administrator grant endpoints. Catalog/query scopes are independent; even
+administrators need explicit source-use grants, and viewers cannot receive
+query eligibility. Scoped keys remain denied. Mutations pin observed grant,
+membership and source revisions and audit atomically under the organization lock.
+Source/member changes invalidate old grants without revival on reenable.
+
+Added five actual-PostgreSQL cases covering lifecycle, revision invalidation,
+tenant/FK/RLS/key ceilings, audit rollback, concurrent issuance and the exact
+1,000-record bound, plus expanded source HTTP acceptance. These integration
+cases are skipped locally until a real migrated PostgreSQL environment is
+available; cloud acceptance is pending. No grant-management UI, report grants,
+catalog access or query execution is implemented by this increment.
+Local Ruff format/check and mypy (65 files) passed; backend/AI **244 passed,
+35 integration skips**. OpenAPI/TypeScript regeneration and frontend typecheck
+passed. The corrected synthetic negative-trust fixture also awaits this run.
+See [grant semantics and limitations](architecture/source-grants.md).
 
 ## Immediate next milestone and verification gate
 

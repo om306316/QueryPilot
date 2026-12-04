@@ -244,6 +244,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-sources/{source_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Grants */
+        get: operations["list_grants_api_v1_data_sources__source_id__grants_get"];
+        put?: never;
+        /** Change Grant */
+        post: operations["change_grant_api_v1_data_sources__source_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/current": {
         parameters: {
             query?: never;
@@ -456,6 +474,16 @@ export interface components {
         /** Envelope[SourceData] */
         Envelope_SourceData_: {
             data: components["schemas"]["SourceData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[SourceGrantData] */
+        Envelope_SourceGrantData_: {
+            data: components["schemas"]["SourceGrantData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[SourceGrantList] */
+        Envelope_SourceGrantList_: {
+            data: components["schemas"]["SourceGrantList"];
             meta: components["schemas"]["Meta"];
         };
         /** Envelope[SourceList] */
@@ -753,6 +781,55 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** SourceGrantData */
+        SourceGrantData: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Membership Revision */
+            membership_revision: number;
+            /** Revision */
+            revision: number;
+            scope: components["schemas"]["SourceScope"];
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Revision */
+            source_revision: number;
+        };
+        /** SourceGrantInput */
+        SourceGrantInput: {
+            /** Enabled */
+            enabled: boolean;
+            /** Expected Membership Revision */
+            expected_membership_revision: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Expected Source Revision */
+            expected_source_revision: number;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            scope: components["schemas"]["SourceScope"];
+        };
+        /** SourceGrantList */
+        SourceGrantList: {
+            /** Items */
+            items: components["schemas"]["SourceGrantData"][];
+        };
         /** SourceList */
         SourceList: {
             /** Items */
@@ -764,6 +841,11 @@ export interface components {
             /** Expected Revision */
             expected_revision: number;
         };
+        /**
+         * SourceScope
+         * @enum {string}
+         */
+        SourceScope: "catalog.read" | "query.execute";
     };
     responses: never;
     parameters: never;
@@ -2028,6 +2110,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_SourceData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_grants_api_v1_data_sources__source_id__grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SourceGrantList_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_grant_api_v1_data_sources__source_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SourceGrantData_"];
                 };
             };
             /** @description Unauthorized */

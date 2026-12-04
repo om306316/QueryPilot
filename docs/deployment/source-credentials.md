@@ -106,6 +106,10 @@ key: this is **not** a production runner-only decryption boundary. A future runn
 needs separately scoped decrypt and database permissions, source grants and
 live-revision fencing.
 
+The optional [source eligibility grant API](../architecture/source-grants.md)
+also requires its documented `source_grants` writer privileges. These do not
+permit credential reads or make a source ready for execution.
+
 The HTTP routes require live administrator authorization; scoped read-only API
 keys cannot manage sources. Mutations also require Origin, CSRF and rate-limit
 checks. Replacement/revocation require the observed revision and return conflicts

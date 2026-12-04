@@ -7,6 +7,12 @@ class SourceAction(StrEnum):
     REGISTERED = "source.registered"
     CREDENTIAL_ROTATED = "source.credential.rotated"
     REVOKED = "source.revoked"
+    GRANT_CHANGED = "source.grant.changed"
+
+
+class SourceScope(StrEnum):
+    CATALOG_READ = "catalog.read"
+    QUERY_EXECUTE = "query.execute"
 
 
 class SourceUnavailable(AccessDenied):

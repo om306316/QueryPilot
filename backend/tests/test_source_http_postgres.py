@@ -83,6 +83,30 @@ def test_real_source_http_is_revision_checked_tenant_scoped_and_never_echoes_cre
                         & source.keys()
                     )
                     path = f"/api/v1/data-sources/{source['id']}"
+                    grant_payload = {
+                        "membership_id": str(fixture.memberships[0]),
+                        "scope": "catalog.read",
+                        "enabled": True,
+                        "expected_revision": 0,
+                        "expected_membership_revision": 1,
+                        "expected_source_revision": 1,
+                    }
+                    assert (
+                        await admin.post(path + "/grants", json=grant_payload)
+                    ).status_code == 403
+                    granted = await admin.post(
+                        path + "/grants",
+                        json=grant_payload,
+                        headers=headers,
+                    )
+                    assert granted.status_code == 200 and secret not in granted.text
+                    assert granted.json()["data"]["scope"] == "catalog.read"
+                    assert (await admin.get(path + "/grants")).json()["data"]["items"] == [
+                        granted.json()["data"],
+                    ]
+                    assert (
+                        await admin.post(path + "/grants", json=grant_payload, headers=headers)
+                    ).status_code == 409
                     listing = await admin.get("/api/v1/data-sources")
                     assert listing.json()["data"]["items"] == [source]
                     assert (
@@ -92,6 +116,7 @@ def test_real_source_http_is_revision_checked_tenant_scoped_and_never_echoes_cre
                         )
                     ).status_code == 403
                     bearer = {"Authorization": f"Bearer {limited.secret}"}
+                    assert (await reader.get(path + "/grants", headers=bearer)).status_code == 403
                     assert (
                         await reader.get("/api/v1/data-sources", headers=bearer)
                     ).status_code == 403

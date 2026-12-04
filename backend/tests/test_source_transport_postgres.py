@@ -1,9 +1,13 @@
 import asyncio
 import os
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import psycopg
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from pydantic import SecretStr
 
 from backend.app.connectors.network import AdmittedEndpoint
@@ -20,6 +24,7 @@ pytestmark = pytest.mark.skipif(
 
 def test_real_transport_pins_ip_checks_tls_hostname_and_enforces_readonly_defaults(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     assert CA_PATH is not None
     ca = Path(CA_PATH)
@@ -71,12 +76,25 @@ def test_real_transport_pins_ip_checks_tls_hostname_and_enforces_readonly_defaul
                 AdmittedEndpoint("wrong-name.example.test", 5432, ("127.0.0.1",)), **arguments
             ):
                 pytest.fail("A valid CA cannot authorize a different server hostname")
-        # A supplied root bundle without the synthetic fixture CA must fail.
-        import ssl
-
-        roots = ssl.get_default_verify_paths().cafile
-        assert roots is not None
-        arguments["trusted_ca"] = Path(roots)
+        key = ec.generate_private_key(ec.SECP256R1())
+        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Unrelated synthetic CA")])
+        certificate = (
+            x509.CertificateBuilder()
+            .subject_name(name)
+            .issuer_name(name)
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(datetime.now(UTC) - timedelta(days=1))
+            .not_valid_after(datetime.now(UTC) + timedelta(days=1))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+            .sign(key, hashes.SHA256())
+        )
+        unrelated = tmp_path / "unrelated.crt"
+        await asyncio.to_thread(
+            unrelated.write_bytes,
+            certificate.public_bytes(serialization.Encoding.PEM),
+        )
+        arguments["trusted_ca"] = unrelated
         with pytest.raises(SourceTransportUnavailable):
             async with _pinned_postgres_transport(endpoint, **arguments):
                 pytest.fail("Untrusted server certificate must not connect")

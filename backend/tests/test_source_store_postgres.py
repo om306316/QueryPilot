@@ -63,6 +63,16 @@ async def store(fixture: Fixture):
     owners = async_sessionmaker(fixture.engine)
     async with owners.begin() as session:
         await session.execute(
+            text(f"GRANT SELECT, INSERT ON source_grants TO {fixture.quoted_role}")
+        )
+        await session.execute(
+            text(
+                "GRANT UPDATE (enabled, revision, membership_revision, source_revision) "
+                "ON source_grants "
+                f"TO {fixture.quoted_role}"
+            )
+        )
+        await session.execute(
             text(f"GRANT SELECT, INSERT ON data_sources TO {fixture.quoted_role}")
         )
         await session.execute(

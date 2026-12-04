@@ -130,6 +130,8 @@ jobs:
           GRANT UPDATE (current_credential_id, revision, revoked_at) ON data_sources TO querypilot_browser;
           GRANT INSERT ON credential_versions TO querypilot_browser;
           GRANT SELECT (id, organization_id, source_id) ON credential_versions TO querypilot_browser;
+          GRANT SELECT, INSERT ON source_grants TO querypilot_browser;
+          GRANT UPDATE (enabled, revision, membership_revision, source_revision) ON source_grants TO querypilot_browser;
           SQL
       - name: Enable gated authentication for browser acceptance
         env:
