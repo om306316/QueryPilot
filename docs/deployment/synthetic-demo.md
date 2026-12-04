@@ -111,3 +111,8 @@ ungranted/SELECT-only role's writes/DDL/temp access, preserve occupied databases
 exercise rollback/concurrent initialization, and execute the operator command.
 These fixtures enable later reference SQL/evaluation work; a 100-case benchmark,
 source catalog, runtime runner and grounded user-facing analytics remain absent.
+
+All eight PostgreSQL cases and the complete regression gate passed in
+[actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47417982643)
+at `e2ab99eb2b0a3de1a4b3e675d9747c76653fa7cb`; the run passed 346 backend/AI
+cases plus frontend/Compose/Chromium checks. The local host did not run PostgreSQL.

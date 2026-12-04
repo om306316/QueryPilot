@@ -662,7 +662,7 @@ additional blocking dependencies are called out where material.
 | 6 | Searchable query/conversation history and reopen | Not implemented | Show historical freshness and pinned versions |
 | 6 | Users/roles/permissions/audit/settings UI | Partially implemented | Member/audit previews and revision-checked access editing verified; broader settings/grants absent |
 | 6 | Evaluation dashboard | Not implemented | Distinguish not run/unavailable from a measured zero |
-| 7 | Deterministic e-commerce seed and anomaly manifest | Partially implemented | Versioned synthetic rows, anomaly manifest and isolated operator initializer added; actual PostgreSQL acceptance pending |
+| 7 | Deterministic e-commerce seed and anomaly manifest | Implemented (development fixture) | Versioned synthetic rows/manifest and isolated operator initialization passed actual PostgreSQL acceptance; no runtime connection |
 | 7 | >=100 reference-backed benchmark cases | Not implemented | Include ten requested demos, safety and ambiguity cases |
 | 7 | Evaluation runner and prompt/model comparisons | Not implemented | Pin manifests; independent references; no sole LLM judge |
 | 7 | Retrieval/SQL/answer quality and cost metrics | Not implemented | Define denominators; preserve unknown measurements |
@@ -853,6 +853,24 @@ insert placeholders with the driver's identifier/placeholder composition,
 deriving both explicit column names and parameter count from the same immutable
 record fields. This removes the duplicated source of arity drift for every
 business table; acceptance remains pending.
+
+### Actual fixture acceptance
+
+Commit `e2ab99eb2b0a3de1a4b3e675d9747c76653fa7cb` passed all jobs in
+[47417982643](https://github.com/om306316/QueryPilot/actions/runs/47417982643).
+Observed results: **346 backend/AI cases**, **32 frontend cases**, migrations/
+drift, Redis/worker, dependency audits, real TLS, Compose and Chromium. The eight
+new PostgreSQL cases passed, including every loaded row, independent capture/net/
+region references, join fan-out, ungranted/SELECT-only permission denials, refusal
+to replace existing data, rollback of schema/data/ACL changes, concurrent
+initialization and the real CLI with a non-default seed.
+
+This supersedes the pending gates/failures above. The default fixture hash and
+documented anomaly goldens were not changed to make the tests pass. Verification
+also confirmed the repository is private and main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. Included compute was net zero at
+each push. No PR, production/customer source, model egress, paid provision or
+public application port was created.
 
 ## Immediate next milestone and verification gate
 
