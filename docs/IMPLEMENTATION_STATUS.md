@@ -637,7 +637,7 @@ additional blocking dependencies are called out where material.
 | 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS passed actual acceptance; bounded metadata reader added; runtime connector, complete isolation verification and pooling absent |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Partially implemented | Encrypted development HTTP/UI passed PostgreSQL/Chromium; internal pinned TLS case passed, production KMS/IAM, runner wiring and egress remain open |
-| 3 | Connection testing and atomic schema discovery | Partially implemented | Bounded inspection, canonical codec and internal immutable publication accepted; no connected discovery workflow or runtime connection test |
+| 3 | Connection testing and atomic schema discovery | Partially implemented | Bounded inspection, immutable publication and explicit filtered metadata policy accepted; no connected discovery workflow or runtime connection test |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
@@ -1014,8 +1014,7 @@ row-isolation proof or query runner is introduced.
 
 All **27 offline cases** pass. Full local backend/AI regression passes **432
 cases / 78 integration skips**; Ruff and mypy (85 files) pass and OpenAPI is
-unchanged. Eleven new PostgreSQL cases and full actual cloud acceptance remain
-pending. See [policy semantics and limitations](architecture/catalog-columns.md).
+unchanged. See [policy semantics and limitations](architecture/catalog-columns.md).
 
 Initial actual run
 [47432279673](https://github.com/om306316/QueryPilot/actions/runs/47432279673)
@@ -1025,6 +1024,17 @@ blocked PostgreSQL's preflight before the expected immutable trigger. The test
 now explicitly includes the dependent policy table and its test-only TRUNCATE
 privilege so it still proves the trigger, not merely an FK/permission error.
 No production constraint or immutability guard was relaxed. Full rerun pending.
+
+The corrected actual private Actions
+[47433046845](https://github.com/om306316/QueryPilot/actions/runs/47433046845)
+passed every job at `e7181c84f77dfea91108d0f19a7c207a94ab1b38`: **510 backend/AI
+cases**, including the eleven new PostgreSQL policy cases, **32 frontend cases**,
+migration/drift, Redis/worker, actual source TLS, Compose and Chromium. The
+immutability test now reaches and verifies the trigger despite the new FK.
+Repository remains private and main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; each pre-push usage snapshot was
+net zero within the verified included allowance. No billing, paid provisioning,
+PR or public application exposure was introduced.
 
 ## Immediate next milestone and verification gate
 

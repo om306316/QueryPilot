@@ -60,11 +60,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),
-  [immutable internal publication](docs/architecture/schema-publication.md) and a
+  [immutable internal publication](docs/architecture/schema-publication.md),
+  [explicit object/column metadata policy](docs/architecture/catalog-columns.md) and a
   [narrow offline SQL admission gate](docs/architecture/sql-admission.md) are
   implemented but not wired into an analytical runner.
-  [Latest accepted source/authorization/TLS/catalog run](https://github.com/om306316/QueryPilot/actions/runs/47429073367)
-  passed 472 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
+  [Latest accepted source/authorization/TLS/catalog run](https://github.com/om306316/QueryPilot/actions/runs/47433046845)
+  passed 510 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
   Compose and the connected Chromium flow.
 - Exact offline [demo ledger calculations](docs/architecture/demo-ledger.md)
   cover cent allocation, recognition, distinct-order AOV and explicit

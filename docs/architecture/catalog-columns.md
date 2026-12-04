@@ -82,4 +82,11 @@ revocation, catalog/credential/member/eligibility invalidation, one-winner CAS,
 atomic auditing, corrupt-policy revocation, RLS/composite ownership and byte caps.
 All 27 offline cases pass. Full local backend/AI regression passes 432 cases
 with 78 integration skips; Ruff and mypy (85 files) pass and OpenAPI is unchanged.
-The eleven new PostgreSQL cases and full actual cloud acceptance remain pending.
+Initial actual acceptance found an older immutability test's FK-dependent
+TRUNCATE setup, not a policy failure. The test was corrected to reach the
+unchanged immutable trigger. Actual private Actions
+[47433046845](https://github.com/om306316/QueryPilot/actions/runs/47433046845)
+passed at `e7181c84f77dfea91108d0f19a7c207a94ab1b38`: all 510 backend/AI cases,
+including eleven new PostgreSQL policy cases, 32 frontend cases, migration/drift,
+Redis/worker, actual source TLS, Compose and Chromium. No analytical execution
+or new connected-source workflow was tested or enabled.
