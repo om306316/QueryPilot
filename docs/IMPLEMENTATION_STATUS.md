@@ -728,6 +728,10 @@ an empty-named service lookup rather than disabling profiles. Removed that
 invalid option; ambient `PG*` configuration now rejects before invoking the
 driver, without mutating process environment. Added regression cases; a new
 actual acceptance run is required before claiming working TLS transport.
+Run `47401946542` then exposed a fixture issue: `docker exec` did not keep stdin
+open, so the SQL heredoc was never applied despite the process exiting zero.
+The fixture now uses `-i` and explicitly waits for and asserts `SHOW ssl = on`.
+No TLS bypass or relaxed source network policy was added.
 See [transport limitations](architecture/postgres-transport.md): no runtime
 connector, role/row-isolation verification, pools or query authorization exists.
 

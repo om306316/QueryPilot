@@ -61,12 +61,19 @@ jobs:
           docker cp "$RUNNER_TEMP/source.key" "$POSTGRES_CONTAINER:/tmp/querypilot-source.key"
           docker exec -u 0 "$POSTGRES_CONTAINER" chown postgres:postgres /tmp/querypilot-source.key
           docker exec -u 0 "$POSTGRES_CONTAINER" chmod 600 /tmp/querypilot-source.key
-          docker exec "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U querypilot -d querypilot_test <<'SQL'
+          docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U querypilot -d querypilot_test <<'SQL'
           ALTER SYSTEM SET ssl_cert_file = '/tmp/querypilot-source.crt';
           ALTER SYSTEM SET ssl_key_file = '/tmp/querypilot-source.key';
           ALTER SYSTEM SET ssl = 'on';
           SELECT pg_reload_conf();
           SQL
+          for attempt in $(seq 1 20); do
+            if [ "$(docker exec "$POSTGRES_CONTAINER" psql -U querypilot -d querypilot_test -Atc 'SHOW ssl')" = "on" ]; then
+              break
+            fi
+            sleep 1
+          done
+          test "$(docker exec "$POSTGRES_CONTAINER" psql -U querypilot -d querypilot_test -Atc 'SHOW ssl')" = "on"
           echo "QUERYPILOT_TEST_SOURCE_CA=$RUNNER_TEMP/source.crt" >> "$GITHUB_ENV"
       - run: uv run --no-sync pytest -q
       - run: uv run --no-sync python -m infrastructure.scripts.prune_sessions --batch-size 1 --max-batches 1
