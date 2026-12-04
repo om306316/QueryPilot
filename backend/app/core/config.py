@@ -1,9 +1,13 @@
+import base64
+import binascii
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, StrictInt, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from backend.app.connectors.network import SourceNetworkDenied, configured_endpoint
 
 
 class Settings(BaseSettings):
@@ -19,6 +23,39 @@ class Settings(BaseSettings):
     dependency_timeout_seconds: float = Field(default=3, gt=0, le=10)
     local_auth_enabled: bool = False
     auth_origin: str | None = None
+    source_registration_enabled: bool = False
+    source_wrapping_key: SecretStr | None = None
+    source_allowed_endpoints: list[tuple[str, StrictInt]] = Field(
+        default_factory=list, max_length=100
+    )
+
+    @field_validator("source_wrapping_key")
+    @classmethod
+    def validate_source_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            try:
+                decoded = base64.b64decode(value.get_secret_value(), validate=True)
+            except (ValueError, binascii.Error):
+                raise ValueError(
+                    "Source wrapping key must be base64-encoded 256-bit material"
+                ) from None
+            if len(decoded) != 32:
+                raise ValueError("Source wrapping key must be base64-encoded 256-bit material")
+        return value
+
+    @field_validator("source_allowed_endpoints")
+    @classmethod
+    def validate_source_endpoints(cls, value: list[tuple[str, int]]) -> list[tuple[str, int]]:
+        endpoints = frozenset(value)
+        try:
+            return sorted(
+                {
+                    configured_endpoint(host, port, allowed_endpoints=endpoints)
+                    for host, port in endpoints
+                }
+            )
+        except SourceNetworkDenied:
+            raise ValueError("Source endpoint allowlist is invalid") from None
 
     @field_validator("database_url")
     @classmethod
@@ -59,6 +96,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.source_registration_enabled and (
+            self.environment == "production"
+            or not self.local_auth_enabled
+            or self.source_wrapping_key is None
+            or not self.source_allowed_endpoints
+        ):
+            raise ValueError(
+                "Source registration requires development authentication, "
+                "an explicit key and endpoint allowlist"
+            )
         if self.local_auth_enabled:
             if self.environment == "production":
                 raise ValueError(

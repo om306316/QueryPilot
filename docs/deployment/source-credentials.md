@@ -1,10 +1,10 @@
-# Offline source credential protection
+# Source credential protection and gated development registration
 
 The [credential module](../../backend/app/connectors/credentials.py) is an
-offline cryptographic foundation. The internal registration service now persists
-encrypted credential versions in PostgreSQL, but no source credentials are
-accepted over HTTP and no runtime key provider is configured. Source connections
-remain disabled.
+offline cryptographic foundation. A default-off development HTTP adapter and
+the `/sources` screen now register encrypted credentials, list safe metadata,
+replace credentials and revoke sources. Source connections remain disabled:
+registration always reports **unverified**, not connected or ready for queries.
 
 ## Envelope contract
 
@@ -32,9 +32,26 @@ process/IAM isolation.
 `DevelopmentKeyManager` requires an explicit environment, an explicit active
 key identifier and one to four supplied 256-bit secret keys. It has no default
 key, key derivation or automatic key generation. Production mode is rejected.
-When eventually wired to runtime settings, the operator must inject keys from
-outside the database/repository; the adapter is not currently bound to application
-startup and does not establish a production policy.
+The operator must inject keys from outside the database/repository. Startup uses
+one explicit key under the fixed identifier `development-v1`; it does not
+establish a production policy or implement operational wrapping-key rotation.
+Changing that configured key makes existing versions unreadable. Preserve it
+outside the database for the lifetime of those synthetic records; do not generate
+a fresh key at every development restart.
+
+After completing [restricted local authentication setup](local-auth.md), set:
+
+```text
+QUERYPILOT_SOURCE_REGISTRATION_ENABLED=true
+QUERYPILOT_SOURCE_ALLOWED_ENDPOINTS=[["db.example.com",5432]]
+```
+
+Separately inject `QUERYPILOT_SOURCE_WRAPPING_KEY` as base64-encoded random
+32-byte material into the backend environment. There is deliberately no example
+key or default. Docker Compose passes this variable through without supplying an
+empty fallback. Never commit it, print it, or put it in a frontend variable.
+The gate requires local authentication, development/test mode, a valid key and
+a nonempty exact endpoint allowlist; production activation fails startup.
 
 It uses authenticated encryption to wrap each data key, binding the context and
 key identifier. Rotation selects a new active wrapping key while retaining old
@@ -50,7 +67,8 @@ PostgreSQL registration. The organization row lock serializes registration,
 rotation and revocation with membership changes. Metadata holds only explicitly
 unverified source information; username/password are encoded into secret bytes
 and encrypted before insertion. It receives **wrap only**, never unwrap.
-Provider work has a five-second timeout. No service is wired to HTTP or workers.
+Provider work has a five-second timeout. Only the gated HTTP service is wired;
+workers have no wrapping key or source execution path.
 
 `data_sources` and `credential_versions` both force tenant RLS. Composite FKs
 bind creator, source and current credential version to the same organization.
@@ -72,9 +90,30 @@ The source writer needs SELECT/INSERT on `data_sources`, UPDATE only on its
 `credential_versions`, and SELECT only on its `id`, `organization_id`, `source_id`
 for inventory counting. It does **not** need SELECT on ciphertext or wrapped
 keys. The disposable acceptance identity receives precisely these additional
-grants. Existing API/browser roles receive none because source HTTP/runtime
-entry points do not exist yet. A future runner needs separately scoped decrypt
-and database permissions, source grants and live-revision fencing.
+grants, as does the gated browser-acceptance API identity. Development operators
+must provision these explicitly for their restricted API role before activation:
+
+```sql
+GRANT SELECT, INSERT ON data_sources TO querypilot_api;
+GRANT UPDATE (current_credential_id, revision, revoked_at) ON data_sources TO querypilot_api;
+GRANT INSERT ON credential_versions TO querypilot_api;
+GRANT SELECT (id, organization_id, source_id) ON credential_versions TO querypilot_api;
+```
+
+Use your actual restricted role name, not a database owner. The service receives
+only the wrapping interface, but the development API process holds the wrapping
+key: this is **not** a production runner-only decryption boundary. A future runner
+needs separately scoped decrypt and database permissions, source grants and
+live-revision fencing.
+
+The HTTP routes require live administrator authorization; scoped read-only API
+keys cannot manage sources. Mutations also require Origin, CSRF and rate-limit
+checks. Replacement/revocation require the observed revision and return conflicts
+instead of silently overwriting. Responses contain metadata only, never source
+username/password, connection settings or envelope bytes. The browser clears
+credentials at submission and bypasses query/mutation caches for secret-bearing
+requests; errors do not trigger automatic mutation retries. A lost response can
+have an uncertain outcome: refresh metadata before entering credentials again.
 
 Stored endpoints require an operator-owned exact host/port allowlist; canonical
 hostnames are not proof of safe current DNS. No resolution occurs at registration.

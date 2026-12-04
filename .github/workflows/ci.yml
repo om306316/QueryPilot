@@ -101,13 +101,21 @@ jobs:
           GRANT UPDATE (password_hash, changed_at) ON local_credentials TO querypilot_browser;
           GRANT SELECT, INSERT ON api_keys TO querypilot_browser;
           GRANT UPDATE (digest, revision, user_revision, revoked_at) ON api_keys TO querypilot_browser;
+          GRANT SELECT, INSERT ON data_sources TO querypilot_browser;
+          GRANT UPDATE (current_credential_id, revision, revoked_at) ON data_sources TO querypilot_browser;
+          GRANT INSERT ON credential_versions TO querypilot_browser;
+          GRANT SELECT (id, organization_id, source_id) ON credential_versions TO querypilot_browser;
           SQL
       - name: Enable gated authentication for browser acceptance
         env:
           QUERYPILOT_RUNTIME_DATABASE_URL: postgresql+asyncpg://querypilot_browser:ci-browser-only-password@postgres:5432/querypilot
           QUERYPILOT_LOCAL_AUTH_ENABLED: "true"
           QUERYPILOT_AUTH_ORIGIN: http://localhost:8080
+          QUERYPILOT_SOURCE_REGISTRATION_ENABLED: "true"
+          QUERYPILOT_SOURCE_ALLOWED_ENDPOINTS: '[["db.example.com",5432]]'
         run: |
+          export QUERYPILOT_SOURCE_WRAPPING_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$QUERYPILOT_SOURCE_WRAPPING_KEY"
           docker compose up --wait --wait-timeout 120 backend
           docker compose restart frontend
           docker compose up --no-deps --wait --wait-timeout 60 frontend

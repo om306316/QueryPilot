@@ -1,3 +1,4 @@
+import base64
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Protocol
@@ -8,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import SecretBytes
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.exceptions import HTTPException
@@ -17,6 +19,8 @@ from backend.app.api.v1.auth import AuthResources
 from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
+from backend.app.api.v1.sources import router as sources_router
+from backend.app.connectors.credentials import CredentialEncryptor, DevelopmentKeyManager
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.database import create_database
 from backend.app.middleware.request_context import RequestContextMiddleware
@@ -32,6 +36,7 @@ from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.rate_limits import RedisRateLimiter
 from backend.app.security.runtime_role import require_restricted_auth_role
 from backend.app.services.health import HealthService
+from backend.app.services.source_credentials import SourceCredentialService
 
 logger = structlog.get_logger()
 
@@ -76,6 +81,25 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
                 app.state.auth = AuthResources(
                     config, LocalAuthService(sessions), RedisRateLimiter(broker), sessions
                 )
+                if config.source_registration_enabled:
+                    if config.source_wrapping_key is None:
+                        raise RuntimeError("Source wrapping key is unavailable")
+                    keys = DevelopmentKeyManager(
+                        {
+                            "development-v1": SecretBytes(
+                                base64.b64decode(
+                                    config.source_wrapping_key.get_secret_value(), validate=True
+                                )
+                            )
+                        },
+                        "development-v1",
+                        environment=config.environment,
+                    )
+                    app.state.sources = SourceCredentialService(
+                        sessions,
+                        CredentialEncryptor(keys),
+                        allowed_endpoints=frozenset(config.source_allowed_endpoints),
+                    )
             yield
         finally:
             await broker.aclose()
@@ -102,6 +126,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(auth_router)
     app.include_router(organizations_router)
     app.include_router(api_keys_router)
+    app.include_router(sources_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

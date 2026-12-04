@@ -24,6 +24,7 @@ function mount(role: "ADMIN" | "VIEWER", denied = false, mutationStatus = 200) {
     if (url.endsWith("/platform")) return Promise.resolve(response({
       name: "QueryPilot", version: "0.1.0", milestone: "foundation",
       analytics_available: false, authentication_available: true,
+      source_registration_available: false,
     }));
     if (url.endsWith("/me")) return Promise.resolve(response({
       user_id: userId, organization_id: organizationId, organization_name: "Synthetic workspace", role,

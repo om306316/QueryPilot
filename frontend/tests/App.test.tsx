@@ -17,7 +17,7 @@ describe("foundation overview", () => {
   it("uses real service responses and rechecks on request", async () => {
     const fetch = vi.fn().mockImplementation((url: string) => Promise.resolve(new Response(
       JSON.stringify(url.includes("platform") ? {
-        data: { name: "QueryPilot", version: "0.1.0", milestone: "foundation", analytics_available: false, authentication_available: false }, meta,
+        data: { name: "QueryPilot", version: "0.1.0", milestone: "foundation", analytics_available: false, authentication_available: false, source_registration_available: false }, meta,
       } : { data: { status: "ready" }, meta }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     )));

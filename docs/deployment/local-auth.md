@@ -224,6 +224,11 @@ each tenant authorization transaction.
 
 ## Expired-session maintenance
 
+Optional synthetic source credential management has its own default-off gate,
+key injection, exact endpoint allowlist and additional restricted writer grants.
+Follow [source credential setup](source-credentials.md) before enabling it.
+It does not enable source connections or analytical queries.
+
 Use the control-plane maintenance identity, never an API or customer-source
 connection, to run:
 

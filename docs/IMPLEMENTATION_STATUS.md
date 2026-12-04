@@ -675,6 +675,33 @@ additional blocking dependencies are called out where material.
 | Later | Forecasting and causal inference | Not implemented | Initially classified as unsupported; separate method/evaluation approval |
 | Later | Enterprise SSO/OIDC provider integration | Not implemented | Interface planned; deployment/provider selection pending |
 
+## Connected source-management increment: local acceptance
+
+Added `backend/app/api/v1/sources.py`, `backend/app/schemas/sources.py`,
+explicit settings/startup gates and safe platform availability. Registration,
+inventory, revision-checked replacement and revocation reuse the encrypted
+transactional service with live administrator authorization and mutation
+safeguards. Production/default-off activation fails closed; no source is connected.
+Updated generated OpenAPI/TypeScript contracts.
+
+Added `frontend/src/services/sources.ts`, `Sources.tsx` and
+`SourceCredentialForm.tsx`, navigation and six focused component cases.
+Secret-bearing requests bypass QueryCache/MutationCache; inputs clear on
+submission, failures remain failures and uncertain mutations never auto-retry.
+Source states remain explicitly unverified/revoked.
+
+Local checks: Ruff format/check, mypy (62 files), pytest (**232 passed,
+29 integration skips**), frontend typecheck/lint (**26 tests passed**) and
+production build passed. Existing upstream annotation/chunk-size advisories
+remain; no performance claim. PostgreSQL HTTP tests and extended Chromium
+registration/replacement/revocation await actual private Actions acceptance.
+CI provisions only synthetic wrapping material and writer-only source grants;
+Compose default-off key pass-through still requires that real gate.
+
+Runtime key handling is synthetic development only, not KMS/IAM separation.
+Source grants, DNS/driver pinning, TLS, read-only/row-isolation verification,
+discovery and analytical execution are still absent.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

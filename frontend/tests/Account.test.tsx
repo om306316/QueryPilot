@@ -18,7 +18,7 @@ function response(data: unknown, status = 200) {
 }
 function platform(enabled: boolean) {
   return response({ name: "QueryPilot", version: "0.1.0", milestone: "foundation",
-    analytics_available: false, authentication_available: enabled });
+    analytics_available: false, authentication_available: enabled, source_registration_available: false });
 }
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

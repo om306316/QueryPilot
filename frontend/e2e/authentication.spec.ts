@@ -136,4 +136,35 @@ test("real organization registration, cookie session, refresh, logout and login"
   } finally {
     await reader.dispose();
   }
+  await page.getByRole("link", { name: "Sources", exact: true }).click();
+  await page.getByLabel("Source name").fill("Browser synthetic source");
+  await page.getByLabel("Database hostname").fill("db.example.com");
+  await page.getByLabel("Database name").fill("synthetic");
+  await page.getByLabel("Source username").fill("synthetic_reader");
+  const sourcePassword = "synthetic browser source password";
+  await page.getByLabel("Source password").fill(sourcePassword);
+  const registeredSource = page.waitForResponse((response) =>
+    response.url().endsWith("/data-sources") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Register unverified source" }).click();
+  const sourceResponse = await registeredSource;
+  expect(sourceResponse.status()).toBe(201);
+  expect((await sourceResponse.text()).includes(sourcePassword)).toBe(false);
+  await expect(page.getByLabel("Source password")).toBeEmpty();
+  const sourceCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Browser synthetic source" }) });
+  await expect(sourceCard.getByText("Unverified - no connection tested")).toBeVisible();
+  await sourceCard.getByRole("button", { name: "Rotate Browser synthetic source credentials" }).click();
+  await sourceCard.getByLabel("Source username").fill("synthetic_replacement");
+  await sourceCard.getByLabel("Source password").fill("replacement synthetic credential");
+  const sourceRotation = page.waitForResponse((response) =>
+    response.url().endsWith("/credentials") && response.request().method() === "POST");
+  await sourceCard.getByRole("button", { name: "Replace source credentials" }).click();
+  expect((await sourceRotation).status()).toBe(200);
+  await expect(sourceCard.getByText(/revision 2/)).toBeVisible();
+  const sourceRevocation = page.waitForResponse((response) =>
+    response.url().includes("/data-sources/") && response.request().method() === "DELETE");
+  await sourceCard.getByRole("button", { name: "Revoke Browser synthetic source" }).click();
+  expect((await sourceRevocation).status()).toBe(200);
+  await expect(sourceCard.getByText("Revoked", { exact: true })).toBeVisible();
+  expect(await page.evaluate((value) =>
+    JSON.stringify(localStorage).includes(value) || JSON.stringify(sessionStorage).includes(value), sourcePassword)).toBe(false);
 });
