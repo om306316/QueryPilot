@@ -662,7 +662,7 @@ additional blocking dependencies are called out where material.
 | 6 | Searchable query/conversation history and reopen | Not implemented | Show historical freshness and pinned versions |
 | 6 | Users/roles/permissions/audit/settings UI | Partially implemented | Member/audit previews and revision-checked access editing verified; broader settings/grants absent |
 | 6 | Evaluation dashboard | Not implemented | Distinguish not run/unavailable from a measured zero |
-| 7 | Deterministic e-commerce seed and anomaly manifest | Not implemented | Synthetic only; implement the approved ledger/time semantics |
+| 7 | Deterministic e-commerce seed and anomaly manifest | Partially implemented | Versioned synthetic rows, anomaly manifest and isolated operator initializer added; actual PostgreSQL acceptance pending |
 | 7 | >=100 reference-backed benchmark cases | Not implemented | Include ten requested demos, safety and ambiguity cases |
 | 7 | Evaluation runner and prompt/model comparisons | Not implemented | Pin manifests; independent references; no sole LLM judge |
 | 7 | Retrieval/SQL/answer quality and cost metrics | Not implemented | Define denominators; preserve unknown measurements |
@@ -797,7 +797,7 @@ The latest billing snapshot reported Actions compute fully discounted/net zero,
 not an unlimited allowance. No runtime source connection, catalog, analytical
 query or model call was enabled.
 
-## Approved demo ledger calculations: local increment
+## Approved demo ledger calculations: accepted increment
 
 Added `ai_engine/analytics/allocation.py` and `ledger.py` plus 44 focused cases.
 Discounted historical line values round half-up; payment/refund magnitudes use
@@ -812,7 +812,33 @@ skips**). This is offline approved demo
 semantics only, not a seed, metric registry, result provenance/completeness proof,
 SQL/agent execution, customer metric interpretation or causal analysis.
 See [supported subset and evidence boundary](architecture/demo-ledger.md).
-Actual all-job CI acceptance remains pending.
+Commit `40a932f0724151739c2e13b92599ead6a7301c34` passed actual private Actions
+[47413577222](https://github.com/om306316/QueryPilot/actions/runs/47413577222):
+**323 backend/AI cases**, **32 frontend cases**, migrations/drift, Redis/worker,
+real TLS transport, Compose and Chromium. This supersedes the pending local
+gate. The pre-push billing snapshot showed included compute fully discounted,
+net zero; no billing/visibility/main/PR change was made.
+
+## Synthetic commerce fixture: implementation increment
+
+Added versioned, frozen-clock synthetic commerce generation and a canonical
+content hash/anomaly manifest in `ai_engine/demo/commerce.py`. Five business
+tables cover seasonal volumes, a precisely decomposable March capture decline,
+multiple captures and line items, discounts, free/canceled/failed/pending orders,
+cross-period capture/refund recognition, nullable segments and acquisition/
+non-purchasing customers. All identities are synthetic.
+
+`ai_engine/demo/postgres.py` and the explicit `infrastructure/scripts/seed_demo.py`
+operator command initialize only a new empty `querypilot_demo_*` database in
+development/test. There is no control-URL fallback, automatic seed, overwrite,
+role credential provisioning, source connection or application execution path.
+Atomic schema/data/manifest creation, concurrency serialization, safe errors and
+PUBLIC permission revocation are covered by focused cases, including independent
+PostgreSQL reference SQL. Ruff and mypy (**76 files**) pass; full local backend/AI
+regression passes **303 cases**, with **43 integration skips**. Fifteen new
+offline/CLI cases pass; the eight new PostgreSQL cases require the actual
+disposable Actions service. Actual all-job cloud acceptance is still pending.
+See [setup, exact goldens and limitations](deployment/synthetic-demo.md).
 
 ## Immediate next milestone and verification gate
 

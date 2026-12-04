@@ -63,6 +63,13 @@ proceeds incrementally with verification gates, not repeated approval gates.
   [Latest accepted source/authorization/TLS run](https://github.com/om306316/QueryPilot/actions/runs/47407816056)
   passed 279 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
   Compose and the connected Chromium flow.
+- Exact offline [demo ledger calculations](docs/architecture/demo-ledger.md)
+  cover cent allocation, recognition and distinct-order AOV; their
+  [acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47413577222)
+  passed all 323 backend/AI cases. A separate
+  [versioned synthetic commerce fixture](docs/deployment/synthetic-demo.md)
+  supports explicit initialization of a fresh, isolated development database;
+  it does not enable analytical source execution or model access.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

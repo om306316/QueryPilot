@@ -3,7 +3,7 @@
 The approved [demo business definitions](system-design.md#demonstration-business-schema-and-semantics) are
 implemented in `ai_engine/analytics/allocation.py` and `ledger.py`. These are
 offline calculation primitives, not an analytical API, a customer metric
-registry, a seeded database or evidence that an agent can answer questions.
+registry or evidence that an agent can answer questions.
 They do not infer definitions for another organization's data.
 
 ## Money and allocation
@@ -62,5 +62,7 @@ Inputs must be complete, authorized and bound to actual source/result evidence
 before these functions can support a user-visible claim. The functions alone
 cannot detect truncated pages, missing events, wrong currencies, unapproved
 source semantics or forged records. Frozen-clock calendar planning, cohort refund
-rates, customer metrics, the deterministic commerce seed, benchmark references,
+rates, customer metrics, benchmark references,
 claim verification and causal methods remain separate unimplemented work.
+The [versioned synthetic fixture](../deployment/synthetic-demo.md) is a separate
+operator-only development/test source and does not change this evidence boundary.
