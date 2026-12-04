@@ -630,7 +630,7 @@ additional blocking dependencies are called out where material.
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
 | 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Lifecycle, password replacement, global revocation and maintenance verified; recovery/retention scheduling outstanding |
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
-| 2 | RBAC and explicit source/report grants | Partially implemented | Organization/member/audit checks verified; revision-fenced source grants added with full rerun pending; report grants absent |
+| 2 | RBAC and explicit source/report grants | Partially implemented | Organization/member/audit checks and explicit revision-fenced source grants passed PostgreSQL/Chromium; report/object/column grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle, live capability ceiling and connected UI passed real PostgreSQL/Chromium; source/query scopes await those APIs |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
@@ -655,7 +655,7 @@ additional blocking dependencies are called out where material.
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
 | 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI and real Chromium flow pass; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
-| 6 | Database/schema browser and semantic management | Partially implemented | Synthetic credential administration passed; eligibility UI acceptance pending, discovery/catalog/semantic browser absent |
+| 6 | Database/schema browser and semantic management | Partially implemented | Synthetic credential and eligibility administration passed PostgreSQL/Chromium; discovery/catalog/semantic browser absent |
 | 6 | Analyst workspace, plan, SQL, results and progress | Not implemented | Real backend E2E including clarification/cancel/approval |
 | 6 | Recharts visualizations and data inspection | Not implemented | Compatible types only; actual results and units |
 | 6 | CSV/HTML report export and report sharing | Not implemented | Formula-safe exports, authorization and expiry tests |
@@ -779,6 +779,23 @@ existing multi-step source test hit its five-second deadline under shared-host
 load. Replaced character-by-character fixture typing with real paste input
 events rather than increasing global deadlines. Added disabled-setting
 preservation coverage; focused rerun is pending.
+
+## Verified source-grant and pinned-TLS acceptance
+
+Commit `4791fa0338056a58c113e649143c4c6c4fdea3e1` passed every job in
+[run 47407816056](https://github.com/om306316/QueryPilot/actions/runs/47407816056):
+**279 backend/AI tests**, **32 frontend tests**, migration/drift, Redis/worker,
+dependency audits, real disposable PostgreSQL TLS and Compose/Chromium.
+The browser created a grant, observed stale eligibility after credential
+replacement and disabled it using the actual revision triple.
+
+This supersedes the pending checks above. Local focused source/eligibility UI
+rerun passed all **12 cases** after using paste input events; no deadline or
+authorization check was relaxed. The repository remains private, main/history
+unchanged and no PR/paid resource/public application port was created.
+The latest billing snapshot reported Actions compute fully discounted/net zero,
+not an unlimited allowance. No runtime source connection, catalog, analytical
+query or model call was enabled.
 
 ## Immediate next milestone and verification gate
 

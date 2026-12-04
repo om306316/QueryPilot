@@ -58,3 +58,8 @@ revocation, administrator/key ceilings, audit rollback, concurrent creation and
 the exact record quota. Component/browser cases cover revision requests, stale
 display, revocation and failure handling. Record real acceptance only after
 observing CI.
+
+Actual PostgreSQL, metadata HTTP and connected Chromium acceptance passed in
+[run 47407816056](https://github.com/om306316/QueryPilot/actions/runs/47407816056).
+The browser created eligibility, observed it become stale after credential
+replacement and explicitly disabled it; no query or source connection ran.

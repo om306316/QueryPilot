@@ -54,3 +54,7 @@ defaults before connecting in a clean environment.
 This **does not** weaken production loopback admission or claim an approved
 customer-source connection. Actual acceptance is recorded in the implementation
 tracker only after the run is observed.
+
+The corrected real TLS case and all other jobs passed in
+[run 47407816056](https://github.com/om306316/QueryPilot/actions/runs/47407816056).
+This verifies the internal primitive, not a runtime source connector.

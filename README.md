@@ -7,9 +7,10 @@ question, retrieve authorized schema and approved business definitions, plan an
 analysis, independently validate SQL, execute within strict database limits, then
 present only conclusions grounded in actual results.
 
-**Current state: Phase 1 and tenant-kernel integration passed; Phase 2 authentication in progress.**
-This is not yet a working AI analyst. Production authentication, tenant management, database connectors, SQL generation,
-charts, conversations and evaluations are **not implemented**. No customer data
+**Current state: verified development identity, tenant administration and source credential/eligibility management.**
+This is not yet a working AI analyst. Production identity, source discovery,
+analytical execution, SQL generation, charts, conversations and evaluations are
+**not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
 proceeds incrementally with verification gates, not repeated approval gates.
 
@@ -50,6 +51,18 @@ proceeds incrementally with verification gates, not repeated approval gates.
   Revision-checked access editing and concurrent last-admin protection also
   [passed PostgreSQL/Chromium acceptance](https://github.com/om306316/QueryPilot/actions/runs/47341620845).
   Invitations remain unavailable.
+- Password replacement/global sign-out, scoped API-key lifecycle and connected
+  key administration are implemented for the gated development identity adapter.
+- The default-off `/sources` screen registers encrypted synthetic credentials,
+  replaces/revokes them and manages explicit, revision-fenced source eligibility.
+  Sources remain unverified; eligibility is not query-execution approval.
+  [Setup and production limitations](docs/deployment/source-credentials.md).
+- Internal hostname-verified, IP-pinned TLS transport and a
+  [narrow offline SQL admission gate](docs/architecture/sql-admission.md) are
+  implemented but not wired into an analytical runner.
+  [Latest accepted source/authorization/TLS run](https://github.com/om306316/QueryPilot/actions/runs/47407816056)
+  passed 279 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
+  Compose and the connected Chromium flow.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
@@ -67,7 +80,8 @@ trade-offs, risks and the full roadmap. Related references:
 
 The approved stack is React, TypeScript, Vite, Tailwind/shadcn patterns, TanStack
 Query, Zustand, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL, Redis and
-Celery. LangGraph, SQLGlot, additional UI libraries and connectors will be
+Celery. SQLGlot is used by the narrow offline admission gate. LangGraph,
+additional UI libraries and runtime connectors will be
 introduced when their phases are implemented, not installed merely for a feature
 list. OpenTelemetry/Prometheus integration is planned.
 
@@ -237,7 +251,10 @@ access to the selected package sources is still necessary.
 | `QUERYPILOT_DEPENDENCY_TIMEOUT_SECONDS` | Dependency check timeout, greater than 0 and at most 10; default 3 |
 | `QUERYPILOT_TEST_DATABASE_URL` | Optional disposable migrated PostgreSQL DB for integration tests |
 
-No source credentials, encryption keys or LLM API keys are needed yet. `.env` is
+No source credentials, encryption keys or LLM API keys are needed for default
+foundation startup. Optional synthetic source registration requires the explicit
+key, endpoint allowlist and restricted grants in
+[source setup](docs/deployment/source-credentials.md). `.env` is
 ignored by git and excluded from Docker build context. Never use real credentials
 or customer data in foundation smoke checks.
 
@@ -281,9 +298,10 @@ reports unavailable dependencies and disables source execution. Future phases
 cover auth/tenancy, connectors/catalog, SQL governance, controlled agents,
 full analyst UX, evaluation and production hardening. The
 [security model](docs/architecture/security-model.md) is a design, not an audit
-certificate; database source isolation, encryption, authenticated authorization
-and SQL safety are not implemented. Internal tenant/RBAC primitives are a partial
-Phase 2 increment, not a production authentication/tenancy claim.
+certificate. Verified development authentication/RBAC, encrypted source storage
+and narrow SQL/network admission do not establish production readiness.
+Source-enforced row isolation, production KMS/IAM separation, catalog/column
+authorization and the full analytical execution pipeline remain unimplemented.
 
 See [contributing](CONTRIBUTING.md) and
 [deployment limitations](docs/deployment/foundation.md). A project license has
