@@ -1,0 +1,101 @@
+# Development-only local authentication
+
+The local identity adapter exposes registration, login, current identity,
+refresh and logout under `/api/v1/auth`. It is **disabled by default** and
+configuration rejects enabling it in production. Verification, recovery,
+invitation workflows and production authentication review remain incomplete.
+Use synthetic accounts only, on loopback or private forwarded ports.
+
+## Database identity
+
+Run migrations with the existing migration owner first. Authentication startup
+rejects superusers, BYPASSRLS, CREATEROLE, CREATEDB and accounts that own or can
+assume an owner role for public application tables. Do not solve a startup
+failure by disabling the guard or granting the API owner privileges.
+
+For a dedicated local Compose database, connect as the migration owner:
+
+```powershell
+docker compose exec postgres psql -U querypilot -d querypilot
+```
+
+In psql, create a separate development API role. `\password` prompts without
+putting a password in SQL history. These statements deliberately fail if a role
+already exists; inspect existing grants instead of blindly replacing a role.
+
+```sql
+CREATE ROLE querypilot_api LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+\password querypilot_api
+GRANT CONNECT ON DATABASE querypilot TO querypilot_api;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO querypilot_api;
+GRANT SELECT ON alembic_version, system_jobs, outbox_events, users TO querypilot_api;
+GRANT INSERT ON users TO querypilot_api;
+GRANT SELECT, INSERT ON local_credentials, organizations, memberships, audit_events TO querypilot_api;
+GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_api;
+```
+
+Set `QUERYPILOT_RUNTIME_DATABASE_URL` in the local `.env` to a
+`postgresql+asyncpg` URL using this API role and its URL-encoded password.
+Leave `QUERYPILOT_DATABASE_URL` on the owner for migrations/internal smoke
+workers. Set `QUERYPILOT_LOCAL_AUTH_ENABLED=true` and set
+`QUERYPILOT_AUTH_ORIGIN` to the browser's exact origin, without a trailing slash.
+For local Compose this is `http://localhost:8080`. Restart the backend:
+
+```powershell
+docker compose up --build --wait --wait-timeout 240
+```
+
+Host-side uvicorn commands do not interpret the Compose-specific runtime URL
+override: explicitly set `QUERYPILOT_DATABASE_URL` to the API URL in that
+process's environment. Keep proxy-header interpretation disabled unless an
+ingress-specific trusted-proxy policy has been implemented.
+
+## HTTP contract
+
+First request `GET /api/v1/auth/csrf`, retaining its HttpOnly cookie and the
+returned `data.csrf_token` in memory. Every mutation requires the configured
+`Origin` and an `X-CSRF-Token` header matching that cookie.
+
+`POST /register` accepts `email`, `password` and `organization_name`; it
+atomically creates a global identity, Argon2id credential, organization, admin
+membership and session. Email identity is normalized and case-insensitive.
+Passwords are never trimmed or normalized. Duplicate registration returns 409
+in this explicitly development-only flow.
+
+`POST /login` accepts `email`, `password` and `organization_id`. The organization
+is a selector, not trusted identity: current membership and user revision must
+match. Unknown accounts, wrong passwords, disabled users and another tenant's
+organization all return the same generic 401. The selected organization UUID is
+returned during registration and `/me`; organization switching is not implemented.
+
+`GET /me` returns user/organization IDs, current role and organization name.
+`POST /refresh` rotates the HttpOnly tokens. A replay revokes the family, even
+when two refreshes race. Clients must serialize refresh and must not
+automatically retry a refresh whose outcome is unknown. `POST /logout` revokes
+the current family and clears access/refresh/CSRF cookies; obtain a new CSRF
+token before another mutation.
+
+No bearer secrets appear in JSON, logs or browser storage. HTTPS origins use
+Secure, HttpOnly, SameSite=Strict `__Host-` cookies with path `/` and no Domain.
+Only loopback development origins may use non-Secure cookies. Mutations are
+throttled atomically in Redis by peer and, for registration/login, normalized
+account. Limits are currently ten per minute; an unavailable limiter returns
+503 rather than allowing authentication. Redis keys contain SHA-256 pseudonyms,
+not plaintext IP/email values, and expire after a minute. Pseudonyms are not
+anonymous data. Uvicorn ignores forwarded peer headers by default in the image;
+without a reviewed ingress policy, proxied clients share the proxy's limit.
+
+## Verification and remaining boundaries
+
+Guard tests cover Origin/CSRF rejection, limiter failure, disabled defaults and
+cookie-secret handling. Disposable PostgreSQL tests cover registration/login,
+non-owner RLS, cross-tenant selectors, hash storage, revision changes, disabled
+users and logout; a disposable Redis test races requests against the exact
+threshold. Set `QUERYPILOT_TEST_REDIS_URL` explicitly to run the latter.
+
+New HTTP/database integration acceptance is pending. Previous tenant/session
+kernel acceptance does not prove this increment. Full browser UI, real browser
+cookie behavior, authentication audit wiring, password reset/verification,
+session cleanup, invitations, API keys, production runtime-role automation and
+production abuse/ingress policy remain separate work.

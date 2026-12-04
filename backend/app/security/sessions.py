@@ -78,17 +78,23 @@ class SessionService:
     async def issue(self, identity: VerifiedIdentity) -> SessionSecrets:
         # The caller must be a trusted authentication adapter, never a request tenant selector.
         async with self._sessions.begin() as session:
-            await load_tenant_access(session, identity)
-            now = utcnow()
-            family = AuthSession(
-                user_id=identity.user_id,
-                organization_id=identity.organization_id,
-                expires_at=now + _SESSION_LIFETIME,
-            )
-            session.add(family)
-            await session.flush()
-            result = _new_tokens(session, family, now)
+            result = await self.issue_in_transaction(session, identity)
         return result
+
+    async def issue_in_transaction(
+        self, session: AsyncSession, identity: VerifiedIdentity
+    ) -> SessionSecrets:
+        await load_tenant_access(session, identity)
+        now = utcnow()
+        family = AuthSession(
+            user_id=identity.user_id,
+            organization_id=identity.organization_id,
+            user_revision=identity.auth_revision,
+            expires_at=now + _SESSION_LIFETIME,
+        )
+        session.add(family)
+        await session.flush()
+        return _new_tokens(session, family, now)
 
     async def authenticate(self, access_token: str) -> VerifiedIdentity:
         digest = _digest(access_token)
@@ -109,7 +115,9 @@ class SessionService:
                 )
             )
             if family is not None:
-                candidate = VerifiedIdentity(family.user_id, family.organization_id)
+                candidate = VerifiedIdentity(
+                    family.user_id, family.organization_id, family.user_revision
+                )
                 try:
                     await load_tenant_access(session, candidate)
                 except AccessDenied:
@@ -148,7 +156,10 @@ class SessionService:
             else:
                 try:
                     await load_tenant_access(
-                        session, VerifiedIdentity(family.user_id, family.organization_id)
+                        session,
+                        VerifiedIdentity(
+                            family.user_id, family.organization_id, family.user_revision
+                        ),
                     )
                 except AccessDenied:
                     family.revoked_at = now

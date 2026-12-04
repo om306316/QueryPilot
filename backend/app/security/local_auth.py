@@ -1,0 +1,103 @@
+import asyncio
+import secrets
+from uuid import UUID, uuid4
+
+from email_validator import EmailNotValidError, validate_email
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from backend.app.models import LocalCredential, Membership, Organization, User
+from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
+from backend.app.security.passwords import InvalidPassword, hash_password, verify_password
+from backend.app.security.sessions import SessionSecrets, SessionService
+
+
+class InvalidCredentials(AccessDenied):
+    def __init__(self) -> None:
+        super().__init__("Credentials are unavailable.")
+
+
+class RegistrationConflict(Exception):
+    pass
+
+
+class InvalidOrganizationName(ValueError):
+    pass
+
+
+def normalize_email(email: str) -> str:
+    return validate_email(email, check_deliverability=False).normalized.casefold()
+
+
+class LocalAuthService:
+    """Local identity adapter; HTTP abuse/CSRF controls must wrap this service."""
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self._sessions = sessions
+        self.sessions = SessionService(sessions)
+        self._password_capacity = asyncio.Semaphore(2)
+        self._dummy_hash = hash_password(secrets.token_urlsafe(32))
+
+    async def register(self, email: str, password: str, organization_name: str) -> SessionSecrets:
+        canonical = normalize_email(email)
+        name = organization_name.strip()
+        if not 1 <= len(name) <= 120:
+            raise InvalidOrganizationName("Organization names must contain 1 to 120 characters.")
+        async with self._password_capacity:
+            encoded = await asyncio.to_thread(hash_password, password)
+        user_id, organization_id = uuid4(), uuid4()
+        try:
+            async with self._sessions.begin() as session:
+                session.add(User(id=user_id, email=canonical))
+                await session.flush()
+                # Set scope before inserting tenant-owned rows, including under non-owner RLS.
+                await session.execute(
+                    text("SELECT set_config('querypilot.organization_id', :organization_id, true)"),
+                    {"organization_id": str(organization_id)},
+                )
+                session.add(Organization(id=organization_id, name=name))
+                session.add(LocalCredential(user_id=user_id, password_hash=encoded))
+                await session.flush()
+                session.add(
+                    Membership(
+                        organization_id=organization_id, user_id=user_id, role=Role.ADMIN.value
+                    )
+                )
+                await session.flush()
+                result = await self.sessions.issue_in_transaction(
+                    session, VerifiedIdentity(user_id, organization_id)
+                )
+        except IntegrityError as error:
+            if getattr(error.orig, "sqlstate", None) != "23505":
+                raise
+            raise RegistrationConflict("Account could not be created.") from None
+        return result
+
+    async def login(self, email: str, password: str, organization_id: UUID) -> SessionSecrets:
+        try:
+            canonical = normalize_email(email)
+        except EmailNotValidError:
+            canonical = ""
+        async with self._sessions() as session:
+            row = (
+                await session.execute(
+                    select(User.id, User.auth_revision, User.enabled, LocalCredential.password_hash)
+                    .join(LocalCredential, LocalCredential.user_id == User.id)
+                    .where(User.email == canonical)
+                )
+            ).one_or_none()
+        encoded = self._dummy_hash if row is None else row.password_hash
+        try:
+            async with self._password_capacity:
+                valid = await asyncio.to_thread(verify_password, encoded, password)
+        except InvalidPassword:
+            valid = False
+        if row is None or not valid or not row.enabled:
+            raise InvalidCredentials()
+        try:
+            return await self.sessions.issue(
+                VerifiedIdentity(row.id, organization_id, row.auth_revision)
+            )
+        except AccessDenied:
+            raise InvalidCredentials() from None

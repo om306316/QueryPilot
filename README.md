@@ -8,7 +8,7 @@ analysis, independently validate SQL, execute within strict database limits, the
 present only conclusions grounded in actual results.
 
 **Current state: Phase 1 and tenant-kernel integration passed; Phase 2 authentication in progress.**
-This is not yet a working AI analyst. Authentication, end-to-end tenant APIs, database connectors, SQL generation,
+This is not yet a working AI analyst. Production authentication, end-to-end tenant APIs, database connectors, SQL generation,
 charts, conversations and evaluations are **not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
 proceeds incrementally with verification gates, not repeated approval gates.
@@ -32,8 +32,10 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - Internal Argon2id password primitives and opaque access/refresh session storage
   with rotation, replay revocation, expiry and live membership checks passed
   [session acceptance](https://github.com/om306316/QueryPilot/actions/runs/47331194003).
-  These are not registration/login endpoints or a complete login system.
-  No HTTP identity resolver or authenticated tenant API exists yet.
+  A subsequent [development-only authentication API](docs/deployment/local-auth.md)
+  adds credential-backed registration/login/me/refresh/logout, Origin/CSRF checks,
+  Redis throttling and a non-owner runtime-role startup guard. It is off by default
+  and rejected in production; its new database/HTTP integration gate is pending.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

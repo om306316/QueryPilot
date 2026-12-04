@@ -87,6 +87,14 @@ async def test_correlation_and_error_response_do_not_echo_inputs() -> None:
         {"cors_origins": ["https://example.com/path"]},
         {"environment": "production", "log_level": "DEBUG"},
         {"environment": "production", "cors_origins": ["http://example.com"]},
+        {"local_auth_enabled": True},
+        {"local_auth_enabled": True, "auth_origin": "http://example.com"},
+        {"local_auth_enabled": True, "auth_origin": "https://example.com/path"},
+        {
+            "environment": "production",
+            "local_auth_enabled": True,
+            "auth_origin": "https://example.com",
+        },
     ],
 )
 def test_configuration_rejects_unsafe_values(overrides: dict[str, object]) -> None:

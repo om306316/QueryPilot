@@ -215,6 +215,38 @@ Credential persistence, credential-to-identity adapter, registration/login,
 cookies/CSRF, anti-enumeration/abuse controls and verification/recovery remain
 unimplemented; this is not a publicly usable authentication system.
 
+## Phase 2 third increment: development-only credential HTTP adapter
+
+Added [local credentials](../backend/app/security/local_auth.py),
+[auth routes](../backend/app/api/v1/auth.py),
+[schemas](../backend/app/schemas/auth.py),
+[runtime-role guard](../backend/app/security/runtime_role.py),
+[Redis throttling](../backend/app/security/rate_limits.py) and
+[credential migration](../backend/migrations/versions/0004_local_credentials.py).
+Registration atomically creates identity/credential/organization/admin/session.
+Login does not accept a user identity or trust an organization selector;
+membership and user authentication revision are rechecked. Disabling a global
+identity also blocks tenant access. Short-lived access and rotating refresh
+secrets are delivered only through HttpOnly cookies.
+
+Authentication defaults off, rejects production enablement, requires exact
+Origin plus CSRF for mutations, and fails closed if Redis throttling fails.
+HTTPS uses Secure `__Host-` cookies; non-Secure development is loopback-only.
+Startup rejects owner/owner-member, superuser, BYPASSRLS, CREATEROLE and CREATEDB
+roles. Compose can use a separate runtime URL while retaining the migration
+owner for migration/smoke work. See the [development setup](deployment/local-auth.md).
+This is manual development provisioning, not production identity automation.
+
+Updated generated OpenAPI/TypeScript contracts and hash-pinned image requirements.
+[Guard tests](../backend/tests/test_auth_guards.py), configuration tests and local
+checks pass: **36 tests passed, 10 integration tests skipped**, strict typing and
+dependency audit clean. New
+[PostgreSQL HTTP tests](../backend/tests/test_local_auth_postgres.py) and
+[Redis concurrency test](../backend/tests/test_rate_limit_redis.py) are authored;
+their actual cloud acceptance is pending. No UI, public registration,
+verification/recovery, invitations, auth-action audit wiring or API keys are
+claimed implemented.
+
 ## Feature tracker
 
 For rows marked **Not implemented**: **Files changed: none for the feature; tests added:
@@ -234,13 +266,13 @@ additional blocking dependencies are called out where material.
 | 1 | Structured logs, correlation and health/readiness | Implemented | Typed API tests and live dependency-failure 503; worker readiness separate |
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
-| 2 | Registration, login, verification and recovery | Not implemented | Credential hashing, abuse controls and token lifecycle tests |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal lifecycle passed real concurrent PostgreSQL tests; HTTP cookies/CSRF absent |
+| 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter authored; actual gate pending; verification/recovery/public onboarding absent |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal lifecycle verified; new HTTP cookies/CSRF authored and awaiting integration |
 | 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
-| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Safe headers/CORS and internal append-only audit exist; auth/action audit wiring and rate limits absent |
+| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Safe headers/CORS/internal audit exist; auth throttling authored; auth-action audit wiring absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Not implemented | Production KMS/egress choices remain open |
@@ -286,9 +318,9 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 with credential persistence/identity adapter, fail-closed abuse controls,
-cookies/CSRF and authenticated tenant HTTP APIs; do not expose partial primitives
-as a usable login system. The tenant/session PostgreSQL gates passed in the
+Phase 2 by verifying the new development-only credential/cookie/CSRF/Redis HTTP
+gate, then integrating the authentication UI and scoped tenant APIs. Do not expose
+this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.

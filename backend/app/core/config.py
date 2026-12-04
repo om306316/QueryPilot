@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     broker_url: SecretStr
     cors_origins: list[str] = Field(default_factory=list)
     dependency_timeout_seconds: float = Field(default=3, gt=0, le=10)
+    local_auth_enabled: bool = False
+    auth_origin: str | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -57,6 +59,17 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.local_auth_enabled:
+            if self.environment == "production":
+                raise ValueError(
+                    "Local authentication is not yet approved for production onboarding"
+                )
+            if self.auth_origin is None:
+                raise ValueError("An exact auth origin is required for local authentication")
+            self.validate_cors_origins([self.auth_origin])
+            origin = urlsplit(self.auth_origin)
+            if origin.scheme == "http" and origin.hostname not in {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError("Non-loopback authentication origins require HTTPS")
         if self.environment == "production":
             if self.log_level == "DEBUG":
                 raise ValueError("Production debug logging is not permitted")

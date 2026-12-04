@@ -11,4 +11,4 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.lock \
     && chown -R querypilot:querypilot /app
 USER querypilot
 EXPOSE 8000
-CMD ["uvicorn", "backend.app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+CMD ["uvicorn", "backend.app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

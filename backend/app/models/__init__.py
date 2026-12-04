@@ -5,6 +5,7 @@ __all__ = [
     "AuditEvent",
     "AuthSession",
     "Base",
+    "LocalCredential",
     "Membership",
     "Organization",
     "OutboxEvent",
@@ -12,4 +13,4 @@ __all__ = [
     "SystemJob",
     "User",
 ]
-from backend.app.models.authentication import AuthSession, SessionToken
+from backend.app.models.authentication import AuthSession, LocalCredential, SessionToken

@@ -2,7 +2,9 @@
 
 This milestone supplies a **local development** Compose stack. Production
 deployment is not supported or certified. Only platform/health endpoints and
-internal smoke jobs exist; source execution and user onboarding are disabled.
+internal smoke jobs are enabled by default; source execution is disabled.
+An opt-in [development authentication adapter](local-auth.md) is being verified;
+it requires a restricted API role and cannot be enabled in production.
 
 The user-selected cloud-development path is a Codespaces devcontainer with
 PostgreSQL/Redis Compose sidecars, plus push-time GitHub Actions.
@@ -48,8 +50,9 @@ non-BYPASSRLS role. Runtime role provisioning and authenticated tenant API wirin
 remain prerequisites; table policies alone do not complete tenant isolation.
 The restricted-role tenant suite passed the
 [tenant acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47330006091).
-Internal password/session primitives do not enable public login: credential
-onboarding, cookies/CSRF and abuse controls are still absent. Session bootstrap
+Internal password/session primitives do not enable public login. The new
+development credential/cookie/CSRF/abuse-control adapter is opt-in and its
+integration gate is pending. Session bootstrap
 tables are global and require a narrowly privileged authentication runtime role;
 never expose them through tenant CRUD or general worker repositories.
 Do not expose Compose to the internet or connect a customer database.

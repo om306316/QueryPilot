@@ -49,6 +49,9 @@ async def database() -> AsyncIterator[Fixture]:
             )
             await session.execute(text(f"GRANT USAGE ON SCHEMA public TO {quoted_role}"))
             await session.execute(
+                text(f"GRANT SELECT, INSERT ON users, local_credentials TO {quoted_role}")
+            )
+            await session.execute(
                 text(
                     "GRANT SELECT, INSERT ON organizations, memberships, audit_events "
                     f"TO {quoted_role}"

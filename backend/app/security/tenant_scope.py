@@ -1,7 +1,7 @@
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.models.tenancy import Membership
+from backend.app.models.tenancy import Membership, User
 from backend.app.security.authorization import AccessDenied, Role, TenantAccess, VerifiedIdentity
 
 
@@ -15,10 +15,14 @@ async def load_tenant_access(session: AsyncSession, identity: VerifiedIdentity) 
         {"organization_id": str(identity.organization_id)},
     )
     result = await session.execute(
-        select(Membership).where(
+        select(Membership)
+        .join(User, User.id == Membership.user_id)
+        .where(
             Membership.organization_id == identity.organization_id,
             Membership.user_id == identity.user_id,
             Membership.enabled.is_(True),
+            User.enabled.is_(True),
+            User.auth_revision == identity.auth_revision,
         )
     )
     membership = result.scalar_one_or_none()

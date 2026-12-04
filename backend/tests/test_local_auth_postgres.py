@@ -1,0 +1,157 @@
+import asyncio
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from backend.app.api.v1.auth import AuthResources, resources
+from backend.app.main import create_app
+from backend.app.models import AuthSession, LocalCredential, Membership, Organization, User
+from backend.app.security.authorization import AccessDenied, VerifiedIdentity
+from backend.app.security.local_auth import LocalAuthService
+from backend.app.security.runtime_role import require_restricted_auth_role
+from backend.app.security.sessions import InvalidSession
+from backend.tests.tenant_database import DATABASE_URL, database
+from backend.tests.test_foundation import Readiness, settings
+
+pytestmark = pytest.mark.skipif(
+    not DATABASE_URL, reason="Requires a migrated, disposable PostgreSQL database with CREATEROLE"
+)
+
+
+class Allow:
+    async def consume(self, subject: str) -> int:
+        return 0
+
+
+def test_registration_login_cookies_refresh_and_cross_tenant_denial() -> None:
+    async def run() -> None:
+        assert DATABASE_URL is not None
+        async with database() as fixture:
+            engine = create_async_engine(
+                DATABASE_URL,
+                hide_parameters=True,
+                connect_args={"server_settings": {"role": fixture.role}},
+            )
+            sessions = async_sessionmaker(engine, expire_on_commit=False)
+            service = LocalAuthService(sessions)
+            config = settings(local_auth_enabled=True, auth_origin="https://test")
+            app = create_app(config, Readiness(True))
+            auth = AuthResources(config, service, Allow(), sessions)
+            app.dependency_overrides[resources] = lambda: auth
+            email = f"synthetic-{uuid4().hex}@example.com"
+            try:
+                await require_restricted_auth_role(engine)
+                with pytest.raises(RuntimeError):
+                    await require_restricted_auth_role(fixture.engine)
+                async with app.router.lifespan_context(app):
+                    async with httpx.AsyncClient(
+                        transport=httpx.ASGITransport(app=app), base_url="https://test"
+                    ) as client:
+                        csrf = (await client.get("/api/v1/auth/csrf")).json()["data"]["csrf_token"]
+                        headers = {"Origin": "https://test", "X-CSRF-Token": csrf}
+                        registration = {
+                            "email": email.upper(),
+                            "password": "a long synthetic password",
+                            "organization_name": "Synthetic local authentication",
+                        }
+                        response = await client.post(
+                            "/api/v1/auth/register", json=registration, headers=headers
+                        )
+                        assert response.status_code == 201
+                        data = response.json()["data"]
+                        assert data["role"] == "ADMIN"
+                        assert registration["password"] not in response.text
+                        for cookie in response.headers.get_list("set-cookie"):
+                            assert "HttpOnly" in cookie and "Secure" in cookie
+                            assert "SameSite=strict" in cookie and "Domain=" not in cookie
+                            assert cookie.startswith("__Host-")
+                        access = client.cookies.get("__Host-qp_access")
+                        first_refresh = client.cookies.get("__Host-qp_refresh")
+                        assert (await client.get("/api/v1/auth/me")).json()["data"] == data
+                        duplicate = await client.post(
+                            "/api/v1/auth/register", json=registration, headers=headers
+                        )
+                        assert duplicate.status_code == 409
+                        login = {
+                            "email": email,
+                            "password": registration["password"],
+                            "organization_id": data["organization_id"],
+                        }
+                        assert (
+                            await client.post("/api/v1/auth/login", json=login, headers=headers)
+                        ).status_code == 200
+                        for changes in (
+                            {"password": "an incorrect long password"},
+                            {"email": f"missing-{uuid4().hex}@example.com"},
+                            {"organization_id": str(fixture.organizations[0])},
+                        ):
+                            denied = await client.post(
+                                "/api/v1/auth/login", json={**login, **changes}, headers=headers
+                            )
+                            assert denied.status_code == 401
+                            assert denied.json()["error"]["code"] == "HTTP_401"
+                        refreshed = await client.post("/api/v1/auth/refresh", headers=headers)
+                        assert refreshed.status_code == 200
+                        assert (
+                            await client.post("/api/v1/auth/logout", headers=headers)
+                        ).status_code == 204
+                        assert (await client.get("/api/v1/auth/me")).status_code == 401
+                        assert client.cookies.get("__Host-qp_access") is None
+                        assert client.cookies.get("__Host-qp_refresh") is None
+                        assert access is not None and first_refresh is not None
+                        # Registration issued an independent session family.
+                        await service.sessions.logout(first_refresh)
+                        with pytest.raises(InvalidSession):
+                            await service.sessions.authenticate(access)
+                        admin = async_sessionmaker(fixture.engine)
+                        async with admin.begin() as session:
+                            user = await session.scalar(select(User).where(User.email == email))
+                            assert user is not None
+                            credential = await session.get(LocalCredential, user.id)
+                            assert credential is not None
+                            assert credential.password_hash.startswith("$argon2id$")
+                            assert registration["password"] not in credential.password_hash
+                            identity = VerifiedIdentity(user.id, UUID(data["organization_id"]))
+                            await session.execute(
+                                update(User).where(User.id == user.id).values(auth_revision=2)
+                            )
+                        with pytest.raises(AccessDenied):
+                            await service.sessions.issue(identity)
+                        fresh = await service.login(
+                            email, registration["password"], UUID(data["organization_id"])
+                        )
+                        assert (
+                            await service.sessions.authenticate(fresh.access_token)
+                        ).auth_revision == 2
+                        async with admin.begin() as session:
+                            await session.execute(
+                                update(User).where(User.email == email).values(enabled=False)
+                            )
+                        with pytest.raises(InvalidSession):
+                            await service.sessions.authenticate(fresh.access_token)
+                        with pytest.raises(AccessDenied):
+                            await service.login(
+                                email, registration["password"], UUID(data["organization_id"])
+                            )
+            finally:
+                await engine.dispose()
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    user = await session.scalar(select(User).where(User.email == email))
+                    if user is not None:
+                        organization_ids = select(Membership.organization_id).where(
+                            Membership.user_id == user.id
+                        )
+                        ids = list(await session.scalars(organization_ids))
+                        await session.execute(
+                            delete(AuthSession).where(AuthSession.user_id == user.id)
+                        )
+                        await session.execute(
+                            delete(Membership).where(Membership.user_id == user.id)
+                        )
+                        await session.execute(delete(Organization).where(Organization.id.in_(ids)))
+                        await session.delete(user)
+
+    asyncio.run(run())

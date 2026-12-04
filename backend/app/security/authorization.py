@@ -25,6 +25,7 @@ class VerifiedIdentity:
 
     user_id: UUID
     organization_id: UUID
+    auth_revision: int = 1
 
 
 @dataclass(frozen=True)

@@ -9,8 +9,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.exceptions import HTTPException
 
+from backend.app.api.v1.auth import AuthResources
+from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.platform import router
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.database import create_database
@@ -23,6 +26,9 @@ from backend.app.schemas.common import (
     HealthData,
     Meta,
 )
+from backend.app.security.local_auth import LocalAuthService
+from backend.app.security.rate_limits import RedisRateLimiter
+from backend.app.security.runtime_role import require_restricted_auth_role
 from backend.app.services.health import HealthService
 
 logger = structlog.get_logger()
@@ -62,6 +68,12 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
         )
         app.state.readiness = HealthService(engine, broker, config.dependency_timeout_seconds)
         try:
+            if config.local_auth_enabled:
+                await require_restricted_auth_role(engine)
+                sessions = async_sessionmaker(engine, expire_on_commit=False)
+                app.state.auth = AuthResources(
+                    config, LocalAuthService(sessions), RedisRateLimiter(broker), sessions
+                )
             yield
         finally:
             await broker.aclose()
@@ -79,12 +91,13 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_methods=["GET", "POST"] if config.local_auth_enabled else ["GET"],
+        allow_headers=["Content-Type", "X-Request-ID", "X-CSRF-Token"],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestContextMiddleware)
     app.include_router(router)
+    app.include_router(auth_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:
@@ -110,12 +123,17 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, error: HTTPException) -> JSONResponse:
         messages = {404: "Resource not found.", 405: "Method not allowed."}
-        return error_response(
+        response = error_response(
             request,
             error.status_code,
             f"HTTP_{error.status_code}",
             messages.get(error.status_code, "Request rejected."),
         )
+        if error.status_code == 429 and error.headers is not None:
+            retry = error.headers.get("Retry-After", "")
+            if retry.isascii() and retry.isdigit() and 0 < int(retry) <= 86400:
+                response.headers["Retry-After"] = retry
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
