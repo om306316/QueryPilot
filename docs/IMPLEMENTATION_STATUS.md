@@ -1100,7 +1100,17 @@ All **41 focused cases** pass, including the actual adapter/mocked-wire
 composition. Full local regression passes **526 cases / 78 integration skips**;
 Ruff formatting/checks and mypy (95 files) pass, dependency audit reports no
 known vulnerabilities, OpenAPI is unchanged and the hash-pinned Docker runtime
-export is regenerated. Actual private Actions acceptance is pending.
+export is regenerated.
+
+Actual private Actions
+[47439859790](https://github.com/om306316/QueryPilot/actions/runs/47439859790)
+passed every job at `f70b2d80dab9e81820cc2070bde5e649541ec1d5`: **604 backend/AI
+cases**, **32 frontend cases**, migrations/drift, Redis/worker, actual source TLS,
+hash-pinned Docker installation with `pip check`, Compose and Chromium. The
+pre-push Linux-usage snapshot was gross=discount 6.582 and net zero inside the
+verified included allowance. Repository remains private and main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. No hosted tracing client, live model,
+analytical endpoint or new paid resource was enabled.
 
 ## Immediate next milestone and verification gate
 

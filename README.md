@@ -87,6 +87,8 @@ proceeds incrementally with verification gates, not repeated approval gates.
   metric revisions, dimensions, currency and frozen calendar periods.
   Clarification/rejection, shared budgets and tracing isolation are tested with
   synthetic fixtures. It has no durable job, runtime endpoint or SQL authority.
+  Its [actual integration gate](https://github.com/om306316/QueryPilot/actions/runs/47439859790)
+  passed 604 backend/AI cases, 32 frontend cases and Compose/Chromium.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
