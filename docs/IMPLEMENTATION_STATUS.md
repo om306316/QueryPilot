@@ -1062,7 +1062,17 @@ See [contract and remaining prerequisites](architecture/model-providers.md).
 All **53 mocked cases** pass. Full local regression passes **485 cases / 78
 integration skips**, Ruff formatting/checks and mypy (90 files) pass, dependency
 audit reports no known vulnerabilities, and OpenAPI is unchanged. Actual private
-Actions acceptance is pending; no live OpenAI/Azure compatibility is claimed.
+Actions acceptance is recorded below; no live OpenAI/Azure compatibility is claimed.
+
+Actual private Actions
+[47437067379](https://github.com/om306316/QueryPilot/actions/runs/47437067379)
+passed every job at `9644b8ec511d0b3fdc2783b8dfa50b1febdf7358`: **563 backend/AI
+cases**, **32 frontend cases**, migrations/drift, Redis/worker, actual source TLS,
+hash-pinned Docker installation with `pip check`, Compose and Chromium. Model
+tests remain entirely mocked. The pre-push usage snapshot was net zero with
+gross standard-Linux usage 6.54 inside the verified included allowance.
+Repository remains private and main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; no PR or paid model call was made.
 
 ## Immediate next milestone and verification gate
 

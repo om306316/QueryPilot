@@ -80,6 +80,8 @@ proceeds incrementally with verification gates, not repeated approval gates.
   bounded strict JSON requests/replies, sanitized failures and cancellation.
   Only synthetic mocked wire checks have run; no live provider, agent graph or
   application model egress is enabled.
+  Its [actual foundation gate](https://github.com/om306316/QueryPilot/actions/runs/47437067379)
+  passed 563 backend/AI cases, 32 frontend cases and the Compose/Chromium flow.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
