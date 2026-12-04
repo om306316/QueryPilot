@@ -89,3 +89,22 @@ it("serializes concurrent refresh calls instead of replaying the refresh cookie"
   expect(second).toEqual(identity);
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
 });
+
+it("signs out all devices through the protected endpoint and removes tenant caches", async () => {
+  const fetch = vi.fn().mockImplementation((url: string) => {
+    if (url.endsWith("/platform")) return Promise.resolve(platform(true));
+    if (url.endsWith("/csrf")) return Promise.resolve(response({ csrf_token: "c".repeat(43) }));
+    if (url.endsWith("/logout-all")) return Promise.resolve(new Response(null, { status: 204 }));
+    if (url.endsWith("/me")) return Promise.resolve(response(identity));
+    throw new Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", fetch);
+  const client = mount();
+  client.setQueryData(["tenant", identity.user_id, identity.organization_id, "private"], "private");
+  await userEvent.click(await screen.findByRole("button", { name: "Sign out all devices" }));
+  expect(await screen.findByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+  const request = fetch.mock.calls.find(([url]) => url.endsWith("/logout-all"));
+  expect(request?.[1].method).toBe("POST");
+  expect(request?.[1].headers["X-CSRF-Token"]).toBe("c".repeat(43));
+  expect(client.getQueriesData({ queryKey: ["tenant"] })).toEqual([]);
+});

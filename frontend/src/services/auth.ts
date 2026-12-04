@@ -83,6 +83,10 @@ export async function signOut(): Promise<void> {
   await mutate("logout");
 }
 
+export async function signOutEverywhere(): Promise<void> {
+  await mutate("logout-all");
+}
+
 export function authMessage(error: unknown): string {
   return error instanceof AuthApiError ? error.message
     : "Cannot reach authentication or validate its response. Check your session before continuing.";

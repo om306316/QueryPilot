@@ -6,11 +6,12 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.app.models.authentication import AuthSession, SessionToken
 from backend.app.models.system import utcnow
+from backend.app.models.tenancy import User
 from backend.app.security.auth_audit import AuthAction, record_auth_event
 from backend.app.security.authorization import AccessDenied, VerifiedIdentity
 from backend.app.security.tenant_scope import load_tenant_access, lock_tenant_organization
@@ -232,10 +233,24 @@ class SessionService:
                     family.id,
                 )
 
-    async def revoke_user(self, user_id: UUID) -> None:
+    async def revoke_user(self, identity: VerifiedIdentity) -> None:
         async with self._sessions.begin() as session:
+            await session.execute(text("SET LOCAL statement_timeout = '15s'"))
+            user = await session.scalar(
+                select(User).where(User.id == identity.user_id).with_for_update()
+            )
+            if user is None:
+                raise InvalidSession()
+            await load_tenant_access(session, identity)
+            user.auth_revision += 1
             await session.execute(
                 update(AuthSession)
-                .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+                .where(
+                    AuthSession.user_id == identity.user_id,
+                    AuthSession.revoked_at.is_(None),
+                )
                 .values(revoked_at=utcnow())
+            )
+            await record_auth_event(
+                session, identity, AuthAction.USER_SESSIONS_REVOKED, "allowed", identity.user_id
             )

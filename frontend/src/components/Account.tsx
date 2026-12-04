@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import type { z } from "zod";
 import {
   authMessage, fetchIdentity, loginSchema, refreshSession,
-  registerAccount, registrationSchema, signIn, signOut,
+  registerAccount, registrationSchema, signIn, signOut, signOutEverywhere,
 } from "../services/auth";
 import type { Identity } from "../services/auth";
 import { fetchPlatform } from "../services/platform";
@@ -108,10 +108,11 @@ function Session() {
       setFailure(authMessage(error));
     } finally { setBusy(false); }
   };
-  const logout = async () => {
+  const logout = async (everywhere = false) => {
     setBusy(true); setFailure("");
     try {
-      await signOut();
+      if (everywhere) await signOutEverywhere();
+      else await signOut();
       await replaceIdentity(null);
     }
     catch (error) { setFailure(authMessage(error)); }
@@ -135,6 +136,7 @@ function Session() {
       <div className="auth-actions">
         <Button variant="outline" disabled={busy} onClick={() => { void refresh(); }}>Renew session</Button>
         <Button disabled={busy} onClick={() => { void logout(); }}>Sign out</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { void logout(true); }}>Sign out all devices</Button>
       </div>
     </div> : <>
       <h2>{registering ? "Create a synthetic development workspace" : "Sign in to your workspace"}</h2>

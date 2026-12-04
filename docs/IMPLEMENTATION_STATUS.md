@@ -282,7 +282,8 @@ denial and logout. Audit stores fixed action/outcome plus principal/resource IDs
 it has no freeform password/token/email payload. The audit insert shares the
 session transaction; insert failure rolls back issuance. Unknown-account failures
 cannot be attributed to an organization actor; global abuse/security-event
-telemetry and internal bulk-user-revocation audit remain follow-up work.
+telemetry remains follow-up work. Account-wide self-revocation audit is added
+in the later increment below; delegated/global-admin revocation is not exposed.
 
 Added [organization routes](../backend/app/api/v1/organizations.py) and
 [typed response schemas](../backend/app/schemas/organization.py). The current
@@ -363,7 +364,34 @@ not identities or digests. No scheduler is installed; operator retention policy
 and dedicated production maintenance provisioning remain pending.
 Local checks pass: strict typing/lint, **39 backend tests / 16 integration skips**,
 and CLI help. Actual migration/drift, retention integration and CLI acceptance
-are pending in the existing private Actions gate.
+[passed in Actions](https://github.com/om306316/QueryPilot/actions/runs/47342669052)
+at `e4587ebeb13fb8eb6fe37b1b8093f28f7025614c`: **55 backend tests**,
+migration/drift, indexed skip-locked deletion/replay/audit preservation, and the
+actual CLI invocation passed. The CLI found zero expired families after test
+cleanup; the integration test exercised actual deletion. Frontend and Chromium
+also passed.
+
+## Phase 2 audited account-wide self-revocation
+
+Added `POST /api/v1/auth/logout-all` and an account UI action using the existing
+Origin/CSRF/throttle contract. The target user comes only from the verified
+access cookie; no user or tenant selector is accepted. A user-row lock precedes
+reauthorization, revision increment, family revocation and an
+`auth.sessions.revoked` audit event. The revision invalidates stale identities
+and closes concurrent-issuance races even if an old-revision family escapes the
+bulk update. The transaction has a 15-second statement deadline; audit failure
+rolls back both invalidation and family changes.
+
+The audit event identifies the actual requesting user's membership in the
+requesting organization and targets that user's UUID. It represents the global
+self-service action; it does not fabricate an event under each other
+organization's actor context. This is not an administrator API for another user.
+Only the auth-revision column receives new runtime UPDATE privileges.
+The browser action clears cookies and tenant caches after confirmed success,
+has no automatic retry and exposes failures explicitly. New tests cover
+cross-organization invalidation, unrelated-user survival, audit rollback and
+concurrent issuance. The extended Chromium flow replays the old synthetic
+cookie after account-wide sign-out. Actual acceptance is pending.
 
 ## Feature tracker
 
@@ -385,7 +413,7 @@ additional blocking dependencies are called out where material.
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal/HTTP/Chromium lifecycle verified; verification/recovery/retention hardening outstanding |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Lifecycle and bounded maintenance verified; global self-revocation gate pending; recovery/retention scheduling outstanding |
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
@@ -436,7 +464,7 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 by verifying bounded session maintenance in real PostgreSQL, then
+Phase 2 by verifying account-wide self-revocation in real PostgreSQL/Chromium, then
 implementing invitations and remaining identity lifecycle work. Do not expose
 this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment

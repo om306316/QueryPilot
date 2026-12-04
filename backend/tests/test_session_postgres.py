@@ -8,10 +8,15 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from backend.app.models import AuditEvent, AuthSession, Membership, SessionToken
+from backend.app.models import AuditEvent, AuthSession, Membership, SessionToken, User
 from backend.app.models.system import utcnow
-from backend.app.security.authorization import AccessDenied
-from backend.app.security.sessions import InvalidSession, RefreshStatus, SessionService
+from backend.app.security.authorization import AccessDenied, VerifiedIdentity
+from backend.app.security.sessions import (
+    InvalidSession,
+    RefreshStatus,
+    SessionSecrets,
+    SessionService,
+)
 from backend.tests.tenant_database import DATABASE_URL, Fixture, database
 
 pytestmark = pytest.mark.skipif(
@@ -130,11 +135,12 @@ def test_expiry_logout_user_revocation_and_disabled_membership() -> None:
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(first.access_token)
             assert (await sessions.refresh(first.refresh_token)).status == RefreshStatus.INVALID
-            await sessions.revoke_user(fixture.users[0])
+            await sessions.revoke_user(fixture.identity())
+            identity = VerifiedIdentity(fixture.users[0], fixture.organizations[0], 2)
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(second.access_token)
             assert await sessions.authenticate(other.access_token) == fixture.identity(1)
-            disabled = await sessions.issue(fixture.identity())
+            disabled = await sessions.issue(identity)
             admin = async_sessionmaker(fixture.engine)
             async with admin.begin() as session:
                 await session.execute(
@@ -145,7 +151,7 @@ def test_expiry_logout_user_revocation_and_disabled_membership() -> None:
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(disabled.access_token)
             with pytest.raises(AccessDenied):
-                await sessions.issue(fixture.identity())
+                await sessions.issue(identity)
             async with admin.begin() as session:
                 await session.execute(
                     update(Membership)
@@ -153,7 +159,7 @@ def test_expiry_logout_user_revocation_and_disabled_membership() -> None:
                     .values(enabled=True)
                 )
             assert (await sessions.refresh(disabled.refresh_token)).status == RefreshStatus.INVALID
-            expired = await sessions.issue(fixture.identity())
+            expired = await sessions.issue(identity)
             async with admin.begin() as session:
                 await session.execute(
                     update(SessionToken)
@@ -175,7 +181,7 @@ def test_expiry_logout_user_revocation_and_disabled_membership() -> None:
             ).status == RefreshStatus.INVALID
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(rotated.secrets.access_token)
-            refresh_only = await sessions.issue(fixture.identity())
+            refresh_only = await sessions.issue(identity)
             async with admin.begin() as session:
                 await session.execute(
                     update(Membership)
@@ -197,5 +203,73 @@ def test_expiry_logout_user_revocation_and_disabled_membership() -> None:
                 assert (await sessions.refresh(invalid)).status == RefreshStatus.INVALID
             with pytest.raises(InvalidSession):
                 await sessions.authenticate(other.refresh_token)
+
+    asyncio.run(run())
+
+
+def test_user_wide_revocation_audit_rollback_and_concurrent_issuance() -> None:
+    async def run() -> None:
+        async with database() as fixture, service(fixture) as sessions:
+            owner = async_sessionmaker(fixture.engine)
+            async with owner.begin() as session:
+                session.add(
+                    Membership(
+                        user_id=fixture.users[0],
+                        organization_id=fixture.organizations[1],
+                        role="VIEWER",
+                    )
+                )
+            first = await sessions.issue(fixture.identity())
+            across_org = await sessions.issue(
+                VerifiedIdentity(fixture.users[0], fixture.organizations[1])
+            )
+            unrelated = await sessions.issue(fixture.identity(1))
+            async with owner.begin() as session:
+                await session.execute(
+                    text(f"REVOKE INSERT ON audit_events FROM {fixture.quoted_role}")
+                )
+            with pytest.raises(DBAPIError):
+                await sessions.revoke_user(fixture.identity())
+            assert await sessions.authenticate(first.access_token) == fixture.identity()
+            async with owner.begin() as session:
+                user = await session.get(User, fixture.users[0])
+                assert user is not None and user.auth_revision == 1
+                await session.execute(
+                    text(f"GRANT INSERT ON audit_events TO {fixture.quoted_role}")
+                )
+            outcomes = await asyncio.wait_for(
+                asyncio.gather(
+                    sessions.issue(fixture.identity()),
+                    sessions.revoke_user(fixture.identity()),
+                    return_exceptions=True,
+                ),
+                timeout=15,
+            )
+            assert outcomes[1] is None
+            assert isinstance(outcomes[0], SessionSecrets | AccessDenied)
+            for token in (first.access_token, across_org.access_token):
+                with pytest.raises(InvalidSession):
+                    await sessions.authenticate(token)
+            if isinstance(outcomes[0], SessionSecrets):
+                with pytest.raises(InvalidSession):
+                    await sessions.authenticate(outcomes[0].access_token)
+            assert await sessions.authenticate(unrelated.access_token) == fixture.identity(1)
+            with pytest.raises(AccessDenied):
+                await sessions.issue(fixture.identity())
+            fresh_identity = VerifiedIdentity(fixture.users[0], fixture.organizations[0], 2)
+            fresh = await sessions.issue(fresh_identity)
+            assert await sessions.authenticate(fresh.access_token) == fresh_identity
+            async with owner() as session:
+                events = list(
+                    await session.scalars(
+                        select(AuditEvent).where(
+                            AuditEvent.action == "auth.sessions.revoked",
+                            AuditEvent.resource_id == fixture.users[0],
+                        )
+                    )
+                )
+                assert len(events) == 1
+                assert events[0].actor_membership_id == fixture.memberships[0]
+                assert events[0].organization_id == fixture.organizations[0]
 
     asyncio.run(run())

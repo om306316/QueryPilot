@@ -18,6 +18,7 @@ class AuthAction(StrEnum):
     REFRESH_REPLAY = "auth.refresh.replay"
     LOGOUT = "auth.logout"
     SESSION_DENIED = "auth.session.denied"
+    USER_SESSIONS_REVOKED = "auth.sessions.revoked"
 
 
 async def record_auth_event(
@@ -25,7 +26,7 @@ async def record_auth_event(
     identity: VerifiedIdentity,
     action: AuthAction,
     outcome: Literal["allowed", "denied"],
-    session_id: UUID,
+    resource_id: UUID,
 ) -> None:
     await set_tenant_context(session, identity.organization_id)
     # A disabled historical actor can still be audited, never authorized by this lookup.
@@ -43,7 +44,7 @@ async def record_auth_event(
             actor_membership_id=actor,
             action=action.value,
             outcome=outcome,
-            resource_id=session_id,
+            resource_id=resource_id,
         )
     )
     await session.flush()

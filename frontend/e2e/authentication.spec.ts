@@ -48,4 +48,15 @@ test("real organization registration, cookie session, refresh, logout and login"
   await page.getByLabel("Organization UUID").fill(organizationId);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Signed in to Browser-tested synthetic organization" })).toBeVisible();
+  const oldAccess = (await context.cookies()).find((cookie) => /qp_access$/.test(cookie.name));
+  expect(oldAccess).toBeDefined();
+  const revoked = page.waitForResponse((response) => response.url().endsWith("/auth/logout-all"));
+  await page.getByRole("button", { name: "Sign out all devices" }).click();
+  expect((await revoked).status()).toBe(204);
+  await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+  if (!oldAccess) throw new Error("Expected the synthetic authenticated cookie");
+  const denied = await page.request.get("/api/v1/auth/me", {
+    headers: { Cookie: `${oldAccess.name}=${oldAccess.value}` },
+  });
+  expect(denied.status()).toBe(401);
 });

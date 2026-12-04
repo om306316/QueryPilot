@@ -35,6 +35,7 @@ GRANT SELECT, INSERT ON local_credentials, organizations, memberships, audit_eve
 GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_api;
 GRANT UPDATE (name) ON organizations TO querypilot_api;
 GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_api;
+GRANT UPDATE (auth_revision) ON users TO querypilot_api;
 ```
 
 Set `QUERYPILOT_RUNTIME_DATABASE_URL` in the local `.env` to a
@@ -77,6 +78,16 @@ when two refreshes race. Clients must serialize refresh and must not
 automatically retry a refresh whose outcome is unknown. `POST /logout` revokes
 the current family and clears access/refresh/CSRF cookies; obtain a new CSRF
 token before another mutation.
+
+`POST /logout-all` additionally requires a currently valid access cookie and
+revokes the signed-in user's sessions in every organization. It accepts no
+target-user selector. Revision invalidation, family revocation and one
+`auth.sessions.revoked` event in the requesting organization commit atomically.
+The event targets the user's UUID and represents the global self-service
+action, not delegated administration. A fresh password login is required
+afterward; stale adapters/identities cannot issue new valid sessions. The
+account page exposes this as **Sign out all devices** and clears tenant caches
+only after confirmed success. Its actual integration/browser gate is pending.
 
 No bearer secrets appear in JSON, logs or browser storage. HTTPS origins use
 Secure, HttpOnly, SameSite=Strict `__Host-` cookies with path `/` and no Domain.
@@ -167,4 +178,7 @@ work is bounded by the SQL deadline, not a separately measured token-row cap.
 An expiry/ID index supports selection. Concurrent sweepers may leave locked
 expired families for a later invocation; a zero count is not a completeness
 guarantee. No scheduler is installed and production retention requirements
-remain an operator decision. Actual maintenance integration acceptance is pending.
+remain an operator decision.
+[Actual maintenance acceptance](https://github.com/om306316/QueryPilot/actions/runs/47342669052)
+passed 55 backend tests, migration/drift, replay/audit preservation, skip-locked
+bounded deletion and the CLI invocation, plus the existing Chromium gate.

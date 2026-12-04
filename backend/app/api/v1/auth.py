@@ -179,12 +179,28 @@ async def refresh(request: Request, response: Response, auth: Mutation) -> Envel
 @router.post("/logout", status_code=204)
 async def logout(request: Request, auth: Mutation) -> Response:
     await auth.service.sessions.logout(request.cookies.get(auth.cookie("refresh"), ""))
+    return clear_session_cookies(auth)
+
+
+def clear_session_cookies(auth: AuthResources) -> Response:
     response = Response(status_code=204)
     for name in ("access", "refresh", "csrf"):
         response.delete_cookie(
             auth.cookie(name), path="/", secure=auth.secure, httponly=True, samesite="strict"
         )
     return response
+
+
+@router.post("/logout-all", status_code=204)
+async def logout_all(request: Request, auth: Mutation) -> Response:
+    try:
+        identity = await auth.service.sessions.authenticate(
+            request.cookies.get(auth.cookie("access"), "")
+        )
+        await auth.service.sessions.revoke_user(identity)
+    except AccessDenied:
+        raise HTTPException(401) from None
+    return clear_session_cookies(auth)
 
 
 async def identity_response(
