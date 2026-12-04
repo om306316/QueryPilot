@@ -7,7 +7,8 @@ Updated: 2026-12-04
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
 actual GitHub Actions. Phase 2 remains incomplete.** An independent offline
-Phase 3 endpoint-admission guard has started; live connectors are not enabled. There are no benchmark
+Phase 3 credential/network foundations and a narrow offline Phase 4 SQL gate have
+started; live connectors and SQL execution are not enabled. There are no benchmark
 runs, customer data or production measurements. The README now documents actual
 foundation setup and limitations.
 
@@ -562,6 +563,41 @@ cover actual encrypted storage, write-only writer grants, tenant/composite/RLS
 boundaries, immutability, atomic audit/provider rollback, concurrent rotation,
 exact quotas and revocation. They remain pending actual cloud execution.
 
+At `6120f3ff60e0f57b758d98ecdc20987ae2b5d1e3`,
+[actual source-store acceptance](https://github.com/om306316/QueryPilot/actions/runs/47393537690)
+passed all backend, frontend and container jobs, including the new migration,
+schema drift, actual PostgreSQL storage/rotation/immutability/quotas and
+the existing Redis/worker/Compose/Chromium lifecycle: **145 backend tests**,
+**20 frontend tests**, one expanded Chromium flow.
+
+## Phase 4 initial offline SQL admission
+
+Added [whole-AST admission](../ai_engine/sql/admission.py),
+[focused adversarial tests](../ai_engine/tests/test_sql_admission.py),
+[PostgreSQL output acceptance](../backend/tests/test_sql_admission_postgres.py)
+and [supported-subset boundaries](architecture/sql-admission.md).
+The intentionally narrow PostgreSQL policy accepts only a single trusted
+schema-qualified base relation, explicit grant-filtered columns, vetted
+operators/aggregates and typed named bindings. Unknown nodes/arguments, all
+other query shapes, system catalogs, unsafe functions, hidden-column references,
+literal data and missing/extra bindings fail closed.
+
+Canonical quoted output preserves PostgreSQL identifier case semantics,
+parameter separation and a smaller existing row limit. Source text, bindings
+and AST complexity have explicit bounds. SQLGlot is pinned to **30.35.0**;
+unsupported-command fallback rejects before its raw-SQL logger can run.
+Both dependency locks and hash-pinned Docker requirements are updated.
+Strict mypy now includes the AI package as well as backend application code.
+Local format/lint/mypy, **220 backend/AI tests pass / 28 integration skips** and
+dependency audit has no known vulnerabilities. Actual PostgreSQL canonical-output
+and container acceptance for this increment is pending.
+
+The return status is deliberately `requires_execution_gates`, never approved.
+No SQL HTTP endpoint, customer connection or analytics execution is enabled.
+Live catalog/grants, joins/CTE lineage, source type/object trust, execution
+artifact integrity/expiry, binding digest, cost review, source isolation,
+timeouts/cancellation and result-resource gates remain incomplete.
+
 ## Feature tracker
 
 For rows marked **Not implemented**: **Files changed: none for the feature; tests added:
@@ -590,14 +626,14 @@ additional blocking dependencies are called out where material.
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
-| 3 | Credential encryption, rotation and network policy | Partially implemented | Offline address admission and tenant-bound AEAD/key-rotation primitives tested; storage/KMS wiring, resolver/driver pinning, TLS and egress remain open |
+| 3 | Credential encryption, rotation and network policy | Partially implemented | Tenant-bound encryption and internal versioned storage/rotation passed PostgreSQL; runtime/KMS wiring, resolver/driver pinning, TLS and egress remain open |
 | 3 | Connection testing and atomic schema discovery | Not implemented | Publish only complete versioned snapshots |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
 | 4 | Authorized context selection and schema retrieval | Not implemented | Start lexical/relationship baseline and measure Recall@K |
 | 4 | Typed query planning and SQL generation | Not implemented | Must not enable execution before safety gates |
-| 4 | SQLGlot AST/lineage/function validation | Not implemented | Malicious dialect tests plus actual DB permission tests |
+| 4 | SQLGlot AST/lineage/function validation | Partially implemented | Narrow offline PostgreSQL single-table corpus implemented; live catalog/grants, broader lineage and execution gates absent |
 | 4 | Cost/risk report and artifact-bound approval | Not implemented | Define/test per-dialect estimates and fail-closed unknowns |
 | 4 | Read-only execution, caps, pagination and history | Not implemented | Verify rows/bytes/cells/deadlines under failure |
 | 4 | Cancellation, leases and uncertain-execution recovery | Not implemented | Never blindly replay a dispatched query |

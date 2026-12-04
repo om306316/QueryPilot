@@ -853,6 +853,10 @@ sqlalchemy==2.0.58 \
     # via
     #   alembic
     #   querypilot
+sqlglot==30.35.0 \
+    --hash=sha256:136757a9845f4225f25613b26fc4e778e679c7a40b15bcc9b84e61bfc50c6dd8 \
+    --hash=sha256:cca0d94bd12026184b0ba9f0f9c78a34a932d730a598de7893de448debb0149d
+    # via querypilot
 starlette==1.10.0 \
     --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4 \
     --hash=sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b
