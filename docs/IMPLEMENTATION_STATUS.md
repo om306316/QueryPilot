@@ -1017,6 +1017,15 @@ cases / 78 integration skips**; Ruff and mypy (85 files) pass and OpenAPI is
 unchanged. Eleven new PostgreSQL cases and full actual cloud acceptance remain
 pending. See [policy semantics and limitations](architecture/catalog-columns.md).
 
+Initial actual run
+[47432279673](https://github.com/om306316/QueryPilot/actions/runs/47432279673)
+passed frontend/Compose/Chromium and **509 backend/AI cases**, including the new
+policy cases, but failed the existing history TRUNCATE test: the new policy FK
+blocked PostgreSQL's preflight before the expected immutable trigger. The test
+now explicitly includes the dependent policy table and its test-only TRUNCATE
+privilege so it still proves the trigger, not merely an FK/permission error.
+No production constraint or immutability guard was relaxed. Full rerun pending.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
