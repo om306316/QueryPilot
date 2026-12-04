@@ -93,6 +93,8 @@ proceeds incrementally with verification gates, not repeated approval gates.
   bounds and validates PostgreSQL plan JSON, checks cost/cardinality/estimated
   row-volume thresholds and requests review or rejects high estimates.
   It does not dispatch SQL or approve execution.
+  Its [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47441742266)
+  passed 660 backend/AI cases, 32 frontend cases and Compose/Chromium.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

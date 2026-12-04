@@ -61,6 +61,9 @@ obtains actual plain-EXPLAIN bytes for a fixed synthetic aggregate inside a
 read-only transaction, then applies default and deliberately constrained
 policies. It does not execute generated analytical SQL or establish a runtime
 connector. Locally it skips without an authorized PostgreSQL test service.
+The [actual private integration gate](https://github.com/om306316/QueryPilot/actions/runs/47441742266)
+passed this PostgreSQL case and all 660 backend/AI cases at
+`29e61642b21f42435fccbcd131722503541109ac`.
 
 Before any real dispatch, bind the exact current SQL/parameters, source,
 credentials, grants, schema/metric versions and cost policy to a verified plan

@@ -1130,10 +1130,20 @@ approvals, timing/memory promises or proof of plan/SQL/source binding.
 All **55 offline cases** pass; the new actual PostgreSQL case skips locally
 without an authorized disposable service. Full local regression passes **581
 cases / 79 integration skips**; Ruff formatting/checks and mypy (97 files) pass
-and OpenAPI is unchanged. Actual private Actions acceptance is pending. See
+and OpenAPI is unchanged. Actual private Actions acceptance is recorded below. See
 [policy, bounds and remaining gates](architecture/explain-estimates.md).
 No source connection, SQL dispatcher, application endpoint or approval flow
 is enabled by this increment.
+
+Actual private Actions
+[47441742266](https://github.com/om306316/QueryPilot/actions/runs/47441742266)
+passed every job at `29e61642b21f42435fccbcd131722503541109ac`: **660 backend/AI
+cases**, including the new actual plain-EXPLAIN PostgreSQL wire case, **32 frontend
+cases**, migrations/drift, Redis/worker, actual source TLS, pip-checked Docker,
+Compose and Chromium. The pre-push Linux-usage snapshot was gross=discount 6.624,
+net zero inside the verified included allowance. Main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; no analytical dispatch or paid resource
+was enabled.
 
 ## Immediate next milestone and verification gate
 
