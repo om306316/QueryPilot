@@ -66,10 +66,10 @@ with no reset, deletion, retention, crypto-erasure or key-rotation workflow.
 This is not a renewable quota or a complete organization-wide storage budget.
 Do not expose it as production retention management or unrestricted onboarding.
 
-There are no durable analysis jobs, leases, retries, cancellation records,
-execution approvals, source-bound EXPLAIN requests, result storage or analyst UI
-in this increment. A future worker must establish those boundaries separately;
-an encrypted question reference is not SQL execution authority.
+Separate [internal job control](analysis-jobs.md) now adds durable leases and
+cancellation/uncertainty records over these registrations. There are still no
+execution approvals, source-bound EXPLAIN requests, result storage or analyst UI.
+An encrypted question reference is not SQL execution authority.
 
 ## Immutable request registration
 
@@ -93,8 +93,9 @@ Replaying after identity revisions change does **not** rewrite historical
 snapshots or authorize execution under new permissions. Future workers must
 revalidate the snapshots and independently resolve current source, model-egress
 and context permissions. These records are registrations, not queued work:
-there is no broker message, outbox delivery, lease, graph checkpoint, model
-attempt accounting or completion status. No caller-supplied source, metric,
+there is no broker message, outbox delivery, graph checkpoint, model
+attempt accounting or completion status in a registration. Lease/control
+records are separate. No caller-supplied source, metric,
 timezone or model policy has been pinned by registering a question.
 
 Commit-boundary regression cases install a synthetic, scoped PostgreSQL

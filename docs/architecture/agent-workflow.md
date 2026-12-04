@@ -8,6 +8,11 @@ have synthetic mocked acceptance only; the lifecycle below remains the target
 design, not an implemented feature list. See the
 [system design](system-design.md) and [security model](security-model.md).
 
+Separate [protected inputs/registrations](analysis-questions.md) and
+[durable job control](analysis-jobs.md) now provide owner-scoped records,
+single-attempt leases, CAS and cancellation/uncertainty transitions. They do
+not persist this graph, authorize external effects or deliver analytical work.
+
 ## 1. Execution model
 
 LangGraph composes small typed nodes inside a bounded worker job. Application

@@ -17,6 +17,9 @@ from backend.app.models.system import Base
 class AnalysisRequest(Base):
     __tablename__ = "analysis_requests"
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "creator_membership_id", "id", name="uq_request_owner_id"
+        ),
         UniqueConstraint("question_id", name="uq_request_question"),
         ForeignKeyConstraint(
             ["organization_id", "creator_membership_id", "question_id"],

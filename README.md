@@ -111,6 +111,9 @@ with 715 backend/AI cases and 32 frontend cases; it does not enqueue a worker.
 The [commit/cancellation follow-up](https://github.com/om306316/QueryPilot/actions/runs/47446953450)
 passed 722 backend/AI cases, including real deferred-commit rejection and
 cryptographic deadlines, plus all frontend and Compose/Chromium gates.
+Internal [durable job control](docs/architecture/analysis-jobs.md) adds
+single-attempt leases, revision fencing and cancellation/uncertainty states;
+it is not wired to analytical delivery, successful outcomes or external effects.
 
 ## Architecture and technology
 

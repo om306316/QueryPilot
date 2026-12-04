@@ -1225,6 +1225,28 @@ Docker, Compose and Chromium. The pre-push Linux snapshot was gross=discount
 6.756, net zero within the verified included allowance. Main and privacy were
 rechecked unchanged; no analytical dispatch or paid resource was enabled.
 
+## Phase 4 prerequisite: durable internal job control
+
+Added `backend/app/models/analysis_jobs.py`,
+`backend/app/security/analysis_jobs.py`,
+`backend/app/services/analysis_jobs.py`, migration `0013_analysis_jobs.py`,
+offline policy cases and restricted-role PostgreSQL cases.
+One job per owned request captures a database-clock deadline; one opaque lease,
+revision CAS and immutable metadata/transition triggers fence state changes.
+Live identity snapshots gate enqueue/claim; cancellation requires a distinct
+live-lease acknowledgement. Expired running work becomes uncertain, not
+automatically retried or reported as cancelled.
+
+No successful finalizer, graph checkpoint, model-attempt ledger, source/model
+approval, broker delivery, runtime grant or actual analytical worker is added.
+Existing question/request TRUNCATE guard cases include the newly referencing
+table so the intended statement triggers are still reached. See
+[exact control and remaining boundaries](architecture/analysis-jobs.md).
+All **six offline policy cases** pass. Full local regression passes **604 cases
+/ 157 integration skips**, including 33 new PostgreSQL cases; Ruff formatting/
+checks and mypy (105 files) pass, and OpenAPI is unchanged.
+Actual PostgreSQL acceptance is pending.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

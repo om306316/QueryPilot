@@ -1,3 +1,4 @@
+from backend.app.models.analysis_jobs import AnalysisJob
 from backend.app.models.analysis_questions import AnalysisQuestion
 from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
@@ -10,6 +11,7 @@ from backend.app.models.tenancy import AuditEvent, Membership, Organization, Use
 
 __all__ = [
     "APIKey",
+    "AnalysisJob",
     "AnalysisQuestion",
     "AnalysisRequest",
     "AuditEvent",

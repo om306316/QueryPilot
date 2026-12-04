@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -44,6 +45,34 @@ async def request_count(fixture):
             .select_from(AnalysisRequest)
             .where(AnalysisRequest.organization_id.in_(fixture.organizations))
         )
+
+
+@asynccontextmanager
+async def deferred_audit_failure(fixture, action):
+    name = "qp_deferred_audit_" + uuid4().hex
+    async with async_sessionmaker(fixture.engine).begin() as session:
+        await session.execute(
+            text(
+                f"CREATE FUNCTION public.{name}() RETURNS trigger "
+                "LANGUAGE plpgsql SET search_path = pg_catalog AS $$ "
+                "BEGIN RAISE EXCEPTION 'synthetic deferred audit rejection'; END; $$"
+            )
+        )
+        await session.execute(
+            text(
+                f"CREATE CONSTRAINT TRIGGER {name} AFTER INSERT ON audit_events "
+                "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW "
+                f"WHEN (NEW.organization_id = '{fixture.organizations[0]}'::uuid "
+                f"AND NEW.action = '{action.value}') "
+                f"EXECUTE FUNCTION public.{name}()"
+            )
+        )
+    try:
+        yield
+    finally:
+        async with async_sessionmaker(fixture.engine).begin() as session:
+            await session.execute(text(f"DROP TRIGGER {name} ON audit_events"))
+            await session.execute(text(f"DROP FUNCTION public.{name}()"))
 
 
 def test_concurrent_registration_and_replay_commit_one_request_and_audit() -> None:
@@ -201,7 +230,6 @@ def test_deferred_audit_commit_failure_cannot_publish_storage_or_plaintext(
                 "read": QuestionAction.READ,
                 "register": QuestionAction.REQUEST_REGISTERED,
             }[operation]
-            name = "qp_deferred_audit_" + uuid4().hex
             original = AuditRepository.record
             flushed = False
 
@@ -212,24 +240,7 @@ def test_deferred_audit_commit_failure_cannot_publish_storage_or_plaintext(
                 return result
 
             monkeypatch.setattr(AuditRepository, "record", track_flush)
-            async with async_sessionmaker(fixture.engine).begin() as session:
-                await session.execute(
-                    text(
-                        f"CREATE FUNCTION public.{name}() RETURNS trigger "
-                        "LANGUAGE plpgsql SET search_path = pg_catalog AS $$ "
-                        "BEGIN RAISE EXCEPTION 'synthetic deferred audit rejection'; END; $$"
-                    )
-                )
-                await session.execute(
-                    text(
-                        f"CREATE CONSTRAINT TRIGGER {name} AFTER INSERT ON audit_events "
-                        "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW "
-                        f"WHEN (NEW.organization_id = '{fixture.organizations[0]}'::uuid "
-                        f"AND NEW.action = '{action.value}') "
-                        f"EXECUTE FUNCTION public.{name}()"
-                    )
-                )
-            try:
+            async with deferred_audit_failure(fixture, action):
                 with pytest.raises(DBAPIError, match="synthetic deferred audit rejection"):
                     if question is None:
                         await services.writer.create(fixture.identity(), PAYLOAD)
@@ -252,10 +263,6 @@ def test_deferred_audit_commit_failure_cannot_publish_storage_or_plaintext(
                         )
                         == 0
                     )
-            finally:
-                async with async_sessionmaker(fixture.engine).begin() as session:
-                    await session.execute(text(f"DROP TRIGGER {name} ON audit_events"))
-                    await session.execute(text(f"DROP FUNCTION public.{name}()"))
 
     asyncio.run(run())
 
@@ -472,7 +479,7 @@ def test_request_insert_policy_rejects_missing_or_mismatched_context(scope: str)
     [
         "UPDATE analysis_requests SET user_revision = user_revision WHERE false",
         "DELETE FROM analysis_requests WHERE false",
-        "TRUNCATE analysis_requests",
+        "TRUNCATE analysis_requests, analysis_jobs",
     ],
 )
 def test_request_immutable_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -487,6 +494,9 @@ def test_request_immutable_guards_are_reached_with_test_only_privileges(statemen
                         "GRANT UPDATE, DELETE, TRUNCATE ON analysis_requests "
                         f"TO {fixture.quoted_role}"
                     )
+                )
+                await session.execute(
+                    text(f"GRANT TRUNCATE ON analysis_jobs TO {fixture.quoted_role}")
                 )
             with pytest.raises(DBAPIError, match="analysis requests cannot be removed or mutated"):
                 async with services.writes.begin() as session:

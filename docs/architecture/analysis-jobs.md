@@ -1,0 +1,79 @@
+# Internal durable analysis-job control
+
+This is a control-plane prerequisite, **not an analytical worker or execution
+approval**. No Celery delivery, outbox event, model/SQL effect, source credential,
+question unwrap, result artifact or HTTP route is wired into it. Existing smoke
+jobs remain separate. A control lease cannot authorize an external request.
+
+## Ownership and idempotency
+
+One job may exist per immutable analysis request; its ID is the request ID.
+Composite ownership and forced owner+tenant RLS bind the job to the exact
+request, creator membership and organization. Enqueue and claim reauthenticate
+and check the request's captured user/membership revisions. Re-enqueue returns
+the existing record; it never resets state, deadlines or authorization.
+
+Owner reads/cancellation reauthenticate but do not require stale snapshots to
+be current: an active owner may still inspect or stop historical work after an
+identity revision changes. Another administrator cannot control it, even with
+its lease token. API-key identities remain unsupported. Shared application DB
+roles/context setters are trusted, as for protected questions; GUCs are not
+authentication for arbitrary direct SQL clients. Runtime roles receive no new
+grants from migration `0013_analysis_jobs`.
+
+## Clock, leases and fencing
+
+PostgreSQL `clock_timestamp()` supplies creation, claim, reconciliation and
+transition times. Server policy caps job lifetime at 300 seconds and lease
+duration at 60 seconds; defaults are 300/60. A lease is clipped to the persisted
+job deadline. The database separately constrains the 300-second job window and
+lease/deadline consistency. These are database wall-clock deadlines, not a
+monotonic cross-host timer or a replacement for remote execution timeouts.
+
+Concurrent claims have one winner. A random opaque UUID fences the sole lease;
+snapshots omit it and its repr masks it. Every state change uses a revision
+compare-and-swap; finalization additionally predicates the actual UPDATE on the
+stored token and unexpired database-clock lease/deadline. An organization lock
+serializes cooperating access changes; CAS still rejects an out-of-band stale
+state write. Triggers preserve identity/deadline and an assigned lease, require
+one-step revisions, prohibit terminal rewrites and reject DELETE/TRUNCATE.
+
+There is **one attempt only**: no lease replacement, heartbeat, automatic
+retry or reclaim. A lost claim response can therefore leave work unclaimable.
+This intentionally prefers reconciliation over duplicate effects.
+
+## Lifecycle
+
+`queued -> running` creates the lease. A queued cancel becomes `cancelled`.
+A running cancel becomes `cancel_requested`, not a claim that work stopped.
+The live lease holder must acknowledge it before control state becomes
+`cancelled`. It can instead report `failed`; a late cancel cannot overwrite a
+terminal state. These acknowledgements are trusted control-worker statements,
+not proof that an external database acknowledged cancellation.
+
+A never-claimed deadline becomes `expired`. An expired running or
+cancel-requested lease becomes `uncertain`, never queued again or assumed to
+have consumed zero resources. `reconcile` performs this transition explicitly;
+claim/cancel/finalization also check expiry. Read-only `get` reports persisted
+state and its expiry, not a background cleanup guarantee. Only active owners
+can call this library; no unattended reconciliation scheduler is installed.
+
+All changes commit metadata-only audit atomically. Repeated no-op owner
+cancellation/reconciliation creates no second transition. An audit flush or
+deferred commit failure rolls back state and prevents a lease/success receipt
+from escaping. Safe static reasons are stored, not raw worker/provider errors.
+
+## Remaining boundaries
+
+There is deliberately **no completed/successful state or success finalizer**
+until encrypted outcomes and evidence can be committed with completion.
+The control record does not store a graph checkpoint or model-attempt/usage
+ledger. Source/model-egress permission, effect reservation/reconciliation,
+remote cancellation evidence, immutable executable approvals, persisted
+outcomes, delivery and a real worker remain mandatory before connecting it
+to external effects. Never treat a lease or a worker-reported failure as proof
+that a remote query did not execute.
+
+The existing immutable 100-question lifetime cap also bounds requests/jobs per
+membership. Production retention, purge/crypto-erasure and renewable quotas
+remain unimplemented.

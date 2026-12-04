@@ -396,7 +396,7 @@ def test_database_ownership_and_envelope_constraints(changed: dict, constraint: 
     [
         "UPDATE analysis_questions SET slot = slot WHERE false",
         "DELETE FROM analysis_questions WHERE false",
-        "TRUNCATE analysis_questions, analysis_requests",
+        "TRUNCATE analysis_questions, analysis_requests, analysis_jobs",
     ],
 )
 def test_immutable_statement_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -413,7 +413,10 @@ def test_immutable_statement_guards_are_reached_with_test_only_privileges(statem
                     )
                 )
                 await session.execute(
-                    text(f"GRANT TRUNCATE ON analysis_requests TO {fixture.quoted_role}")
+                    text(
+                        "GRANT TRUNCATE ON analysis_requests, analysis_jobs "
+                        f"TO {fixture.quoted_role}"
+                    )
                 )
             with pytest.raises(DBAPIError, match="analysis questions cannot be removed or mutated"):
                 async with services.writes.begin() as session:

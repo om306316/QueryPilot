@@ -77,7 +77,7 @@ deadline/cancellation and hostile ambient tracing configuration.
 These are control-flow/contract tests, not live model compatibility or benchmark
 accuracy results.
 
-No checkpointer, tenant-owned analysis job, persistent lease, audit finalizer,
+No checkpointer, graph-owned persistent job/lease, audit finalizer,
 resume, user clarification API, schema retrieval, SQL generation/execution,
 claim verifier or analytical UI is implemented here. Current counters are
 in-memory only: cancellation/worker death requires a future durable attempt
@@ -85,3 +85,6 @@ ledger before any production dispatch. Before connecting this library, implement
 reauthorization, exact context-version ownership and metadata-egress consent,
 durable effect/accounting boundaries, pricing/tokenizer policy and the independent
 source/execution gates described in the [full agent design](agent-workflow.md).
+The separate [internal job-control library](analysis-jobs.md) supplies durable
+owner-bound leases and state fencing, but is not connected to this graph and
+does not yet persist its model attempts or outcomes.
