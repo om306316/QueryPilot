@@ -68,6 +68,12 @@ async def database() -> AsyncIterator[Fixture]:
                 text(f"GRANT UPDATE (role, enabled, revision) ON memberships TO {quoted_role}")
             )
             await session.execute(text(f"GRANT UPDATE (auth_revision) ON users TO {quoted_role}"))
+            await session.execute(
+                text(
+                    "GRANT UPDATE (password_hash, changed_at) ON local_credentials "
+                    f"TO {quoted_role}"
+                )
+            )
             session.add_all(User(id=user, email=f"{user.hex}@example.invalid") for user in users)
             session.add_all(
                 Organization(id=organization, name=f"Synthetic organization {index}")

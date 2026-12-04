@@ -9,7 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.app.core.config import Settings
 from backend.app.repositories.organizations import OrganizationRepository
-from backend.app.schemas.auth import CsrfData, IdentityData, LoginInput, RegistrationInput
+from backend.app.schemas.auth import (
+    CsrfData,
+    IdentityData,
+    LoginInput,
+    PasswordChangeInput,
+    RegistrationInput,
+)
 from backend.app.schemas.common import Envelope, ErrorEnvelope, Meta
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.local_auth import (
@@ -200,6 +206,26 @@ async def logout_all(request: Request, auth: Mutation) -> Response:
         await auth.service.sessions.revoke_user(identity)
     except AccessDenied:
         raise HTTPException(401) from None
+    return clear_session_cookies(auth)
+
+
+@router.post("/password", status_code=204)
+async def change_password(
+    payload: PasswordChangeInput, request: Request, auth: Mutation
+) -> Response:
+    try:
+        identity = await auth.service.sessions.authenticate(
+            request.cookies.get(auth.cookie("access"), "")
+        )
+        await auth.service.change_password(
+            identity,
+            payload.current_password.get_secret_value(),
+            payload.new_password.get_secret_value(),
+        )
+    except AccessDenied:
+        raise HTTPException(401) from None
+    except InvalidPassword:
+        raise HTTPException(422) from None
     return clear_session_cookies(auth)
 
 

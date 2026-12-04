@@ -391,7 +391,36 @@ The browser action clears cookies and tenant caches after confirmed success,
 has no automatic retry and exposes failures explicitly. New tests cover
 cross-organization invalidation, unrelated-user survival, audit rollback and
 concurrent issuance. The extended Chromium flow replays the old synthetic
-cookie after account-wide sign-out. Actual acceptance is pending.
+cookie after account-wide sign-out.
+[Initial acceptance](https://github.com/om306316/QueryPilot/actions/runs/47343973087)
+at `be4ca6631c950b9c720bd9dfed9ac0171fee45dd` passed **56 backend tests** and
+**14 frontend tests**, migration/drift, maintenance and worker checks. Chromium
+stopped at an ambiguous `Sign out` locator after the new button was added;
+the selector now uses an exact accessible name. The corrected browser gate is
+pending with the password-change increment below; full acceptance is not claimed.
+
+## Phase 2 current-password-backed replacement
+
+Added `POST /api/v1/auth/password` with secret-typed current/new password fields,
+the existing password policy and Origin/CSRF/throttle controls. Argon2 verification
+and replacement hashing run off-thread under the existing bounded capacity,
+before opening the mutation transaction. User-row locking and fresh tenant
+authorization precede global revision/family invalidation. The credential update
+compares the verified hash to the current stored hash so stale proof cannot
+overwrite a concurrent replacement. Both audit events, credential replacement
+and session invalidation share one transaction.
+
+The account form requires the current password, warns about all-device sign-out,
+clears credentials/caches/cookies only on confirmed success and exposes denial
+or uncertain outcomes without automatic retries. Runtime grants add UPDATE only
+for credential hash/change timestamp. Tests cover wrong proof, invalid policy,
+CSRF, early and final-audit failure rollback, old-password rejection and fresh
+login. Chromium now exercises the entire replacement/login boundary and the
+corrected exact sign-out locator. Local strict typing/lint/build and **16 frontend
+tests** pass; backend checks pass **39 tests / 18 explicit integration skips**.
+Actual acceptance is pending.
+This is not account recovery or email verification; those delivery/identity
+proofing workflows and production onboarding remain incomplete.
 
 ## Feature tracker
 

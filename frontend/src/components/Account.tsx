@@ -11,6 +11,7 @@ import {
 import type { Identity } from "../services/auth";
 import { fetchPlatform } from "../services/platform";
 import { Button } from "./ui/button";
+import { PasswordChange } from "./PasswordChange";
 
 function Credentials({ registering, onSuccess, onBusy }: {
   registering: boolean;
@@ -138,6 +139,7 @@ function Session() {
         <Button disabled={busy} onClick={() => { void logout(); }}>Sign out</Button>
         <Button variant="outline" disabled={busy} onClick={() => { void logout(true); }}>Sign out all devices</Button>
       </div>
+      <PasswordChange disabled={busy} onBusy={setBusy} onSignedOut={() => replaceIdentity(null)} />
     </div> : <>
       <h2>{registering ? "Create a synthetic development workspace" : "Sign in to your workspace"}</h2>
       <fieldset className="credentials" disabled={busy}>

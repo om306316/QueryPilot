@@ -36,6 +36,7 @@ GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_api;
 GRANT UPDATE (name) ON organizations TO querypilot_api;
 GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_api;
 GRANT UPDATE (auth_revision) ON users TO querypilot_api;
+GRANT UPDATE (password_hash, changed_at) ON local_credentials TO querypilot_api;
 ```
 
 Set `QUERYPILOT_RUNTIME_DATABASE_URL` in the local `.env` to a
@@ -87,7 +88,19 @@ The event targets the user's UUID and represents the global self-service
 action, not delegated administration. A fresh password login is required
 afterward; stale adapters/identities cannot issue new valid sessions. The
 account page exposes this as **Sign out all devices** and clears tenant caches
-only after confirmed success. Its actual integration/browser gate is pending.
+only after confirmed success. PostgreSQL acceptance passed 56 backend tests in
+[the initial run](https://github.com/om306316/QueryPilot/actions/runs/47343973087);
+the browser's ambiguous sign-out selector is corrected and awaiting rerun.
+
+`POST /password` accepts secret `current_password` and `new_password` fields
+and requires a valid access cookie plus the mutation safeguards. The current
+password must verify; the replacement follows the same 15-128-character,
+Unicode-preserving policy. The hash comparison, password update, account-wide
+invalidation and `auth.password.changed` audit commit together. Audit failure
+rolls everything back; successful replacement clears cookies and requires
+fresh login using the replacement. The account page exposes this explicitly
+and never retries automatically. This is not a recovery/reset endpoint and
+does not establish email ownership. Actual integration/browser acceptance is pending.
 
 No bearer secrets appear in JSON, logs or browser storage. HTTPS origins use
 Secure, HttpOnly, SameSite=Strict `__Host-` cookies with path `/` and no Domain.

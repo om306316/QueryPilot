@@ -98,6 +98,7 @@ jobs:
           GRANT UPDATE (name) ON organizations TO querypilot_browser;
           GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_browser;
           GRANT UPDATE (auth_revision) ON users TO querypilot_browser;
+          GRANT UPDATE (password_hash, changed_at) ON local_credentials TO querypilot_browser;
           SQL
       - name: Enable gated authentication for browser acceptance
         env:

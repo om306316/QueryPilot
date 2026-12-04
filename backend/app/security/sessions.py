@@ -235,22 +235,29 @@ class SessionService:
 
     async def revoke_user(self, identity: VerifiedIdentity) -> None:
         async with self._sessions.begin() as session:
-            await session.execute(text("SET LOCAL statement_timeout = '15s'"))
-            user = await session.scalar(
-                select(User).where(User.id == identity.user_id).with_for_update()
+            await self.revoke_user_in_transaction(session, identity)
+
+    async def revoke_user_in_transaction(
+        self, session: AsyncSession, identity: VerifiedIdentity
+    ) -> None:
+        if not session.in_transaction():
+            raise RuntimeError("Account-wide revocation requires an explicit transaction")
+        await session.execute(text("SET LOCAL statement_timeout = '15s'"))
+        user = await session.scalar(
+            select(User).where(User.id == identity.user_id).with_for_update()
+        )
+        if user is None:
+            raise InvalidSession()
+        await load_tenant_access(session, identity)
+        user.auth_revision += 1
+        await session.execute(
+            update(AuthSession)
+            .where(
+                AuthSession.user_id == identity.user_id,
+                AuthSession.revoked_at.is_(None),
             )
-            if user is None:
-                raise InvalidSession()
-            await load_tenant_access(session, identity)
-            user.auth_revision += 1
-            await session.execute(
-                update(AuthSession)
-                .where(
-                    AuthSession.user_id == identity.user_id,
-                    AuthSession.revoked_at.is_(None),
-                )
-                .values(revoked_at=utcnow())
-            )
-            await record_auth_event(
-                session, identity, AuthAction.USER_SESSIONS_REVOKED, "allowed", identity.user_id
-            )
+            .values(revoked_at=utcnow())
+        )
+        await record_auth_event(
+            session, identity, AuthAction.USER_SESSIONS_REVOKED, "allowed", identity.user_id
+        )

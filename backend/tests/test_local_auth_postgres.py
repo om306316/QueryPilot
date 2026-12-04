@@ -1,9 +1,11 @@
 import asyncio
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, text, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from backend.app.api.v1.auth import AuthResources, resources
@@ -259,5 +261,136 @@ def test_registration_login_cookies_refresh_and_cross_tenant_denial() -> None:
                             delete(AuthSession).where(AuthSession.user_id == user.id)
                         )
                         # Keep committed immutable audit and synthetic actors until DB disposal.
+
+    asyncio.run(run())
+
+
+def test_password_change_requires_proof_and_atomically_revokes_sessions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        assert DATABASE_URL is not None
+        async with database() as fixture:
+            engine = create_async_engine(
+                DATABASE_URL,
+                hide_parameters=True,
+                connect_args={"server_settings": {"role": fixture.role}},
+            )
+            sessions = async_sessionmaker(engine, expire_on_commit=False)
+            service = LocalAuthService(sessions)
+            config = settings(local_auth_enabled=True, auth_origin="https://test")
+            app = create_app(config, Readiness(True))
+            auth = AuthResources(config, service, Allow(), sessions)
+            app.dependency_overrides[resources] = lambda: auth
+            email = f"synthetic-{uuid4().hex}@example.com"
+            original = "an original synthetic password"
+            replacement = "a replacement synthetic password"
+            try:
+                async with app.router.lifespan_context(app):
+                    async with httpx.AsyncClient(
+                        transport=httpx.ASGITransport(app=app),
+                        base_url="https://test",
+                    ) as client:
+                        csrf = (await client.get("/api/v1/auth/csrf")).json()["data"]["csrf_token"]
+                        headers = {"Origin": "https://test", "X-CSRF-Token": csrf}
+                        registered = await client.post(
+                            "/api/v1/auth/register",
+                            headers=headers,
+                            json={
+                                "email": email,
+                                "password": original,
+                                "organization_name": "Synthetic password lifecycle",
+                            },
+                        )
+                        assert registered.status_code == 201
+                        data = registered.json()["data"]
+                        identity = VerifiedIdentity(
+                            UUID(data["user_id"]), UUID(data["organization_id"])
+                        )
+                        access = client.cookies.get("__Host-qp_access")
+                        assert access is not None
+                        payload = {"current_password": original, "new_password": replacement}
+                        assert (
+                            await client.post(
+                                "/api/v1/auth/password",
+                                json=payload,
+                            )
+                        ).status_code == 403
+                        denied = await client.post(
+                            "/api/v1/auth/password",
+                            headers=headers,
+                            json={
+                                **payload,
+                                "current_password": "an incorrect synthetic password",
+                            },
+                        )
+                        assert denied.status_code == 401
+                        invalid = await client.post(
+                            "/api/v1/auth/password",
+                            headers=headers,
+                            json={
+                                **payload,
+                                "new_password": "tiny",
+                            },
+                        )
+                        assert invalid.status_code == 422
+                        assert original not in invalid.text and "tiny" not in invalid.text
+                        async with async_sessionmaker(fixture.engine).begin() as session:
+                            await session.execute(
+                                text(f"REVOKE INSERT ON audit_events FROM {fixture.quoted_role}")
+                            )
+                        with pytest.raises(DBAPIError):
+                            await service.change_password(identity, original, replacement)
+                        assert await service.sessions.authenticate(access) == identity
+                        async with async_sessionmaker(fixture.engine).begin() as session:
+                            await session.execute(
+                                text(f"GRANT INSERT ON audit_events TO {fixture.quoted_role}")
+                            )
+                        with monkeypatch.context() as failure:
+                            failure.setattr(
+                                "backend.app.security.local_auth.record_auth_event",
+                                AsyncMock(
+                                    side_effect=RuntimeError("Synthetic final audit failure")
+                                ),
+                            )
+                            with pytest.raises(RuntimeError, match="Synthetic final audit failure"):
+                                await service.change_password(identity, original, replacement)
+                        assert await service.sessions.authenticate(access) == identity
+                        changed = await client.post(
+                            "/api/v1/auth/password",
+                            headers=headers,
+                            json=payload,
+                        )
+                        assert changed.status_code == 204
+                        assert client.cookies.get("__Host-qp_access") is None
+                        assert client.cookies.get("__Host-qp_refresh") is None
+                        with pytest.raises(InvalidSession):
+                            await service.sessions.authenticate(access)
+                        with pytest.raises(AccessDenied):
+                            await service.login(email, original, identity.organization_id)
+                        fresh = await service.login(email, replacement, identity.organization_id)
+                        assert (
+                            await service.sessions.authenticate(fresh.access_token)
+                        ).auth_revision == 2
+                        async with async_sessionmaker(fixture.engine)() as session:
+                            actions = list(
+                                await session.scalars(
+                                    select(AuditEvent.action).where(
+                                        AuditEvent.resource_id == identity.user_id,
+                                    )
+                                )
+                            )
+                            assert sorted(actions) == [
+                                "auth.password.changed",
+                                "auth.sessions.revoked",
+                            ]
+            finally:
+                await engine.dispose()
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    user = await session.scalar(select(User).where(User.email == email))
+                    if user is not None:
+                        await session.execute(
+                            delete(AuthSession).where(AuthSession.user_id == user.id)
+                        )
 
     asyncio.run(run())

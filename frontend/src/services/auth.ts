@@ -24,6 +24,10 @@ export const registrationSchema = z.object({
   password: z.string().min(15, "Use at least 15 characters.").max(128),
   organization_name: z.string().trim().min(1, "Enter an organization name.").max(120),
 });
+export const passwordChangeSchema = z.object({
+  current_password: z.string().min(1, "Enter your current password.").max(128),
+  new_password: z.string().min(15, "Use at least 15 characters.").max(128),
+});
 
 export class AuthApiError extends Error {
   constructor(public readonly status: number) {
@@ -85,6 +89,10 @@ export async function signOut(): Promise<void> {
 
 export async function signOutEverywhere(): Promise<void> {
   await mutate("logout-all");
+}
+
+export async function changePassword(payload: z.infer<typeof passwordChangeSchema>): Promise<void> {
+  await mutate("password", payload);
 }
 
 export function authMessage(error: unknown): string {

@@ -39,8 +39,8 @@ test("real organization registration, cookie session, refresh, logout and login"
   await page.getByRole("link", { name: "View organization and administration" }).click();
   await expect(page.getByRole("cell", { name: "auth.refresh", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Account", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeEnabled();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
   expect((await context.cookies()).some((cookie) => /qp_(access|refresh)$/.test(cookie.name))).toBe(false);
   await page.getByLabel("Email", { exact: true }).fill(email);
@@ -59,4 +59,26 @@ test("real organization registration, cookie session, refresh, logout and login"
     headers: { Cookie: `${oldAccess.name}=${oldAccess.value}` },
   });
   expect(denied.status()).toBe(401);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Organization UUID").fill(organizationId);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Signed in to Browser-tested synthetic organization" })).toBeVisible();
+  const replacement = "a replacement synthetic browser password";
+  await page.getByLabel("Current password", { exact: true }).fill(password);
+  await page.getByLabel("New password", { exact: true }).fill(replacement);
+  const changed = page.waitForResponse((response) => response.url().endsWith("/auth/password"));
+  await page.getByRole("button", { name: "Change password and sign out" }).click();
+  expect((await changed).status()).toBe(204);
+  await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Organization UUID").fill(organizationId);
+  const oldPassword = page.waitForResponse((response) => response.url().endsWith("/auth/login"));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  expect((await oldPassword).status()).toBe(401);
+  await expect(page.getByRole("alert")).toContainText("Sign-in failed");
+  await page.getByLabel("Password", { exact: true }).fill(replacement);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Signed in to Browser-tested synthetic organization" })).toBeVisible();
 });

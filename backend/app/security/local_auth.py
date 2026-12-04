@@ -3,12 +3,13 @@ import secrets
 from uuid import UUID, uuid4
 
 from email_validator import EmailNotValidError, validate_email
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from backend.app.models import LocalCredential, Membership, Organization, User
-from backend.app.security.auth_audit import AuthAction
+from backend.app.models.system import utcnow
+from backend.app.security.auth_audit import AuthAction, record_auth_event
 from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
 from backend.app.security.passwords import InvalidPassword, hash_password, verify_password
 from backend.app.security.sessions import SessionSecrets, SessionService
@@ -101,3 +102,41 @@ class LocalAuthService:
             )
         except AccessDenied:
             raise InvalidCredentials() from None
+
+    async def change_password(
+        self, identity: VerifiedIdentity, current_password: str, new_password: str
+    ) -> None:
+        async with self._sessions() as session:
+            encoded = await session.scalar(
+                select(LocalCredential.password_hash).where(
+                    LocalCredential.user_id == identity.user_id
+                )
+            )
+        async with self._password_capacity:
+            try:
+                valid = await asyncio.to_thread(
+                    verify_password,
+                    self._dummy_hash if encoded is None else encoded,
+                    current_password,
+                )
+            except InvalidPassword:
+                raise InvalidCredentials() from None
+            if encoded is None or not valid:
+                raise InvalidCredentials()
+            replacement = await asyncio.to_thread(hash_password, new_password)
+        async with self._sessions.begin() as session:
+            await self.sessions.revoke_user_in_transaction(session, identity)
+            changed = await session.scalar(
+                update(LocalCredential)
+                .where(
+                    LocalCredential.user_id == identity.user_id,
+                    LocalCredential.password_hash == encoded,
+                )
+                .values(password_hash=replacement, changed_at=utcnow())
+                .returning(LocalCredential.user_id)
+            )
+            if changed is None:
+                raise InvalidCredentials()
+            await record_auth_event(
+                session, identity, AuthAction.PASSWORD_CHANGED, "allowed", identity.user_id
+            )

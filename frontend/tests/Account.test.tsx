@@ -108,3 +108,33 @@ it("signs out all devices through the protected endpoint and removes tenant cach
   expect(request?.[1].headers["X-CSRF-Token"]).toBe("c".repeat(43));
   expect(client.getQueriesData({ queryKey: ["tenant"] })).toEqual([]);
 });
+
+it.each([204, 401])("handles password-change response %i without inventing success", async (status) => {
+  const fetch = vi.fn().mockImplementation((url: string) => {
+    if (url.endsWith("/platform")) return Promise.resolve(platform(true));
+    if (url.endsWith("/csrf")) return Promise.resolve(response({ csrf_token: "c".repeat(43) }));
+    if (url.endsWith("/password")) return Promise.resolve(status === 204
+      ? new Response(null, { status }) : response(null, status));
+    if (url.endsWith("/me")) return Promise.resolve(response(identity));
+    throw new Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", fetch);
+  const client = mount();
+  client.setQueryData(["tenant", identity.user_id, identity.organization_id, "private"], "private");
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Current password"), "an original synthetic password");
+  await user.type(screen.getByLabelText("New password"), "a replacement synthetic password");
+  await user.click(screen.getByRole("button", { name: "Change password and sign out" }));
+  if (status === 204) {
+    expect(await screen.findByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+    expect(client.getQueriesData({ queryKey: ["tenant"] })).toEqual([]);
+  } else {
+    expect(await screen.findByRole("alert")).toHaveTextContent("Current password was rejected");
+    expect(screen.getByRole("heading", { name: "Signed in to Synthetic workspace" })).toBeVisible();
+  }
+  const request = fetch.mock.calls.find(([url]) => url.endsWith("/password"));
+  expect(request?.[1].headers["X-CSRF-Token"]).toBe("c".repeat(43));
+  expect(request?.[1].body).toBe(JSON.stringify({
+    current_password: "an original synthetic password", new_password: "a replacement synthetic password",
+  }));
+});

@@ -19,6 +19,7 @@ class AuthAction(StrEnum):
     LOGOUT = "auth.logout"
     SESSION_DENIED = "auth.session.denied"
     USER_SESSIONS_REVOKED = "auth.sessions.revoked"
+    PASSWORD_CHANGED = "auth.password.changed"
 
 
 async def record_auth_event(
