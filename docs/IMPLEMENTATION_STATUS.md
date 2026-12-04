@@ -634,10 +634,10 @@ additional blocking dependencies are called out where material.
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle, live capability ceiling and connected UI passed real PostgreSQL/Chromium; source/query scopes await those APIs |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
-| 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS primitive passed its actual engine case; runtime connector, role/isolation verification, discovery and pooling absent |
+| 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS passed actual acceptance; bounded metadata reader added; runtime connector, complete isolation verification and pooling absent |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Partially implemented | Encrypted development HTTP/UI passed PostgreSQL/Chromium; internal pinned TLS case passed, production KMS/IAM, runner wiring and egress remain open |
-| 3 | Connection testing and atomic schema discovery | Not implemented | Publish only complete versioned snapshots |
+| 3 | Connection testing and atomic schema discovery | Partially implemented | Internal bounded metadata inspection added; actual gate pending; no runtime connection test or atomic versioned publication |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
@@ -899,6 +899,26 @@ Commit `2108322b50ad4871d76ec16d3ab832ad33cc11a5` passed all jobs in
 dependency audits, real TLS, Compose and Chromium. This supersedes the pending
 calendar gate above. Included compute remained net zero in the observed usage
 snapshot; it is not an unlimited allowance. No analytical execution was enabled.
+
+## Internal source catalog discovery: implementation increment
+
+Added `backend/app/connectors/postgres_catalog.py`, an explicit-selection
+metadata-only PostgreSQL 17 primitive. It applies necessary restricted-reader/
+physical-session checks, rejects views/inheritance/owner/write/MAINTAIN access,
+and bounds repeatable-read/read-only catalog inspection. Typed output includes
+columns, PK order and only selected-scope FK links with their validation flags.
+No samples/comments/stats values, source connection/decryption route, trusted
+catalog publication, logical object/column grants or SQL execution are enabled.
+
+Reused the isolated synthetic database fixture through
+`backend/tests/demo_database.py`. Focused offline and actual PostgreSQL cases cover
+selection/metadata limits, sanitized errors, static parameter binding, composite/
+dropped-column key positions, restricted identity/permission checks and explicit
+rejection. All **32 offline cases** pass locally; full backend/AI regression
+passes **367 cases**, with **53 integration skips**. Ruff and mypy (**79 files**)
+pass. The ten new actual PostgreSQL cases and complete cloud acceptance remain
+pending. See the
+[supported subset and remaining boundaries](architecture/postgres-catalog.md).
 
 ## Immediate next milestone and verification gate
 
