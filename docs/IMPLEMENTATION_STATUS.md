@@ -651,7 +651,7 @@ additional blocking dependencies are called out where material.
 | 5 | LangGraph nodes, checkpointing and bounded repair | Not implemented | Test every conditional and terminal transition |
 | 5 | Clarification, confidence review and unsupported paths | Not implemented | No invented metric definitions or model confidence guarantees |
 | 5 | Persistent conversations and analytical follow-ups | Not implemented | Reauthorize on resume; handle concurrent revisions |
-| 5 | Result validation and deterministic numerical analysis | Partially implemented | Offline approved demo ledger/allocation primitives added; actual result provenance/completeness/claim gates absent |
+| 5 | Result validation and deterministic numerical analysis | Partially implemented | Offline demo ledger/allocation and explicit calendar-window primitives added; actual result provenance/completeness/claim gates absent |
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
 | 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI and real Chromium flow pass; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
@@ -871,6 +871,25 @@ also confirmed the repository is private and main remains
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. Included compute was net zero at
 each push. No PR, production/customer source, model egress, paid provision or
 public application port was created.
+
+## Explicit calendar planning: implementation increment
+
+Added `ai_engine/analytics/calendar.py` and focused cases for the approved
+six-complete-month default with an explicit aware reference clock and IANA
+organization timezone. UTC-bound half-open month windows handle leap/year
+boundaries, non-hour offsets and DST. Naive/imaginary/overflowing references,
+unsupported counts/timezones and nonexistent/repeated local month-boundary
+midnights reject rather than infer an offset or fallback timezone. No live clock
+or implicit machine timezone is consulted.
+
+Cases bind the resulting windows to independent goldens from the synthetic
+payment ledger and exercise historical Cairo/Havana midnight transitions. This
+is an offline helper only: persisted/versioned planning, timezone settings,
+cohort/inactivity planning and analytical execution are still absent. All **32**
+focused cases pass locally, along with full backend/AI regression (**335 passed,
+43 integration skips**), Ruff and mypy (**78 files**). The strict type check
+required explicit Decimal-valued monetary goldens rather than integer tuples;
+no numerical expectations changed. Actual cloud acceptance remains pending.
 
 ## Immediate next milestone and verification gate
 

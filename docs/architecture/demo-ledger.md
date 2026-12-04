@@ -61,8 +61,44 @@ boundaries/time offsets, duplicate fan-out and low-precision Decimal contexts.
 Inputs must be complete, authorized and bound to actual source/result evidence
 before these functions can support a user-visible claim. The functions alone
 cannot detect truncated pages, missing events, wrong currencies, unapproved
-source semantics or forged records. Frozen-clock calendar planning, cohort refund
-rates, customer metrics, benchmark references,
+source semantics or forged records. Cohort refund rates, customer metrics, benchmark references,
 claim verification and causal methods remain separate unimplemented work.
 The [versioned synthetic fixture](../deployment/synthetic-demo.md) is a separate
 operator-only development/test source and does not change this evidence boundary.
+
+## Explicit calendar planning
+
+`analytics/calendar.py` adds an offline `complete_calendar_months` planner.
+The caller must supply an aware reference instant and an explicit named IANA
+organization timezone (or `UTC`); no live clock, machine-local timezone,
+abbreviation inference or missing-timezone-data fallback exists. The default is
+the approved **six complete calendar months**, excluding the current local month;
+an explicit count must be an integer from 1 through 24. Booleans/coercion deny.
+
+The immutable result records the normalized reference instant, exact timezone
+key, ordered month labels and exact UTC half-open start/end instants. Calendar
+arithmetic handles varying month lengths, leap years, year rollover, fractional
+offsets and DST, not fixed 30-day/24-hour approximations. The same instant
+expressed with a different offset produces the same window for the same
+organization timezone. At the demo's April 1 UTC clock, Los Angeles is still
+March 31: its six complete months correctly differ from UTC's window.
+
+Naive/imaginary/overflowing references and out-of-range calendar arithmetic
+reject explicitly. Where a timezone has a missing or repeated **month-boundary
+midnight**, both folds are round-tripped through UTC; zero or multiple valid
+instants require an explicit policy/clarification rather than silently selecting
+an offset or shifting the boundary. Auxiliary `posix/`/`right/` trees and
+machine-local zone keys are not supported.
+
+Timezone rules are deployment inputs. This helper does not record an IANA-data
+release or promise stability across changed rule databases: a future persisted
+analysis must pin the resulting UTC bounds as well as timezone/reference metadata.
+The returned object is not a trusted persisted plan or executable authorization.
+No SQL/query route, user timezone setting, comparison/cohort/inactivity planner,
+LLM date reasoning or organization metric interpretation is enabled.
+
+Focused cases include the fixed synthetic ledger's independent six-month capture
+goldens, exact DST durations and rejected historical Cairo/Havana midnight
+ambiguities. All 32 focused cases pass locally; full backend/AI regression passed
+335 cases with 43 integration skips. Ruff and mypy (78 files) pass; actual
+integration acceptance for this increment is pending.
