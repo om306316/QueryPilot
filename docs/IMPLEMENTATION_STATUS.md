@@ -561,7 +561,8 @@ Local format/lint/mypy, generated OpenAPI consistency and **118 backend tests**
 pass, with **27 explicit service-integration skips**. Four new PostgreSQL tests
 cover actual encrypted storage, write-only writer grants, tenant/composite/RLS
 boundaries, immutability, atomic audit/provider rollback, concurrent rotation,
-exact quotas and revocation. They remain pending actual cloud execution.
+exact quotas and revocation. Local execution requires the configured disposable
+services; the observed cloud result follows.
 
 At `6120f3ff60e0f57b758d98ecdc20987ae2b5d1e3`,
 [actual source-store acceptance](https://github.com/om306316/QueryPilot/actions/runs/47393537690)
@@ -589,8 +590,16 @@ unsupported-command fallback rejects before its raw-SQL logger can run.
 Both dependency locks and hash-pinned Docker requirements are updated.
 Strict mypy now includes the AI package as well as backend application code.
 Local format/lint/mypy, **220 backend/AI tests pass / 28 integration skips** and
-dependency audit has no known vulnerabilities. Actual PostgreSQL canonical-output
-and container acceptance for this increment is pending.
+dependency audit has no known vulnerabilities.
+
+At `a8c6b130089f5af71eed57f6fcbc462672b6ca15`,
+[actual SQL admission acceptance](https://github.com/om306316/QueryPilot/actions/runs/47396008136)
+passed all jobs: **248 backend/AI tests with no skips**, **20 frontend tests**,
+migration/drift/Redis/worker/Compose and the expanded Chromium flow.
+PostgreSQL executed the generated, schema-qualified canonical SQL with real
+named bindings under a SELECT-only/read-only role. Grouped results, deterministic
+row capping, unquoted-name case folding and independent engine write denial
+were observed against the disposable synthetic schema.
 
 The return status is deliberately `requires_execution_gates`, never approved.
 No SQL HTTP endpoint, customer connection or analytics execution is enabled.
