@@ -121,6 +121,10 @@ Immediately before any future connection, enforce the full trusted resolver
 snapshot/IP-pinning/TLS admission policy again. Registration never claims a
 successful connection, read-only role or tenant-row boundary.
 
+The separate [internal transport primitive](../architecture/postgres-transport.md)
+implements fresh resolver admission and hostname-verified IP pinning, but is not
+wired to this service or a runner. Registration does not invoke it.
+
 Production integration still requires a reviewed KMS adapter, runner-only
 unwrap identity, separate API/query processes, runner authorization,
 pool invalidation and actual provider-failure/restore acceptance. Do not enable

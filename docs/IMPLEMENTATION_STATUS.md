@@ -695,12 +695,36 @@ Local checks: Ruff format/check, mypy (62 files), pytest (**232 passed,
 production build passed. Existing upstream annotation/chunk-size advisories
 remain; no performance claim. PostgreSQL HTTP tests and extended Chromium
 registration/replacement/revocation await actual private Actions acceptance.
-CI provisions only synthetic wrapping material and writer-only source grants;
-Compose default-off key pass-through still requires that real gate.
+CI provisions only synthetic wrapping material and writer-only source grants.
+
+Actual acceptance subsequently passed for commit `4ac1972` in
+[run 47399185337](https://github.com/om306316/QueryPilot/actions/runs/47399185337):
+**261 backend/AI tests**, **26 frontend tests**, migration/drift, Redis/worker,
+dependency audits, default-off Compose startup and gated Chromium registration,
+replacement and revocation. No actual source connection occurred. The observed
+Compose/browser gate verified optional-key pass-through and real metadata-only
+HTTP behavior; those checks are no longer pending.
 
 Runtime key handling is synthetic development only, not KMS/IAM separation.
 Source grants, DNS/driver pinning, TLS, read-only/row-isolation verification,
 discovery and analytical execution are still absent.
+
+## Internal PostgreSQL transport increment: local acceptance
+
+Added `backend/app/connectors/postgres_transport.py`, offline resolver/driver
+tests and a disposable TLS integration case. Each combined connection resolves
+after allowlisting, rejects mixed/disallowed answers, pins one IP with original
+hostname verification, requires an explicit CA/SCRAM/channel binding and applies
+bounded read-only defaults. Failures are sanitized and never automatically
+retried; context exit closes the connection.
+
+Local Ruff/mypy passed; targeted address/transport tests: **43 passed,
+1 real-TLS integration skip**. Full local backend/AI run: **239 passed,
+30 integration skips**. No customer-source or external network was contacted.
+CI now configures only its disposable PostgreSQL TLS fixture; real hostname,
+trust, environment-isolation and read-only-default acceptance is pending.
+See [transport limitations](architecture/postgres-transport.md): no runtime
+connector, role/row-isolation verification, pools or query authorization exists.
 
 ## Immediate next milestone and verification gate
 
