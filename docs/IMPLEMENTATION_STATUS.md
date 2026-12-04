@@ -846,6 +846,13 @@ exposed a product-insert placeholder mismatch (six placeholders for five product
 fields). The affected seed transaction failed rather than partially committing;
 corrected the insert to the approved five-column product schema. The same
 PostgreSQL acceptance cases will be rerun; this failure is not acceptance.
+The next run
+[47417278251](https://github.com/om306316/QueryPilot/actions/runs/47417278251)
+exposed the same manual-arity defect for order items. Replaced all hand-counted
+insert placeholders with the driver's identifier/placeholder composition,
+deriving both explicit column names and parameter count from the same immutable
+record fields. This removes the duplicated source of arity drift for every
+business table; acceptance remains pending.
 
 ## Immediate next milestone and verification gate
 

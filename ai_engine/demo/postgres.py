@@ -1,12 +1,18 @@
-from dataclasses import astuple
+from dataclasses import astuple, fields
 
 import psycopg
 from psycopg import sql
 from psycopg.pq import TransactionStatus
 
+from ai_engine.analytics.ledger import PaymentStatus
 from ai_engine.demo.commerce import (
     DEFAULT_SEED,
+    Customer,
     FixtureManifest,
+    Order,
+    OrderItem,
+    Payment,
+    Product,
     fixture_json,
     generate_commerce,
     manifest_for,
@@ -125,36 +131,29 @@ def initialize_demo(
         connection.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
         connection.execute(_SCHEMA)
         with connection.cursor() as cursor:
-            cursor.executemany(
-                "INSERT INTO commerce.customers VALUES (%s,%s,%s,%s,%s,%s)",
-                [astuple(row) for row in fixture.customers],
-            )
-            cursor.executemany(
-                "INSERT INTO commerce.products VALUES (%s,%s,%s,%s,%s)",
-                [astuple(row) for row in fixture.products],
-            )
-            cursor.executemany(
-                "INSERT INTO commerce.orders VALUES (%s,%s,%s,%s,%s)",
-                [astuple(row) for row in fixture.orders],
-            )
-            cursor.executemany(
-                "INSERT INTO commerce.order_items VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                [astuple(row) for row in fixture.order_items],
-            )
-            cursor.executemany(
-                "INSERT INTO commerce.payments VALUES (%s,%s,%s,%s,%s,%s)",
-                [
-                    (
-                        row.payment_id,
-                        row.order_id,
-                        row.payment_date,
-                        row.payment_status.value,
-                        row.payment_method,
-                        row.amount,
-                    )
-                    for row in fixture.payments
-                ],
-            )
+            for name, record_type, records in (
+                ("customers", Customer, fixture.customers),
+                ("products", Product, fixture.products),
+                ("orders", Order, fixture.orders),
+                ("order_items", OrderItem, fixture.order_items),
+                ("payments", Payment, fixture.payments),
+            ):
+                columns = fields(record_type)
+                statement = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
+                    sql.Identifier("commerce", name),
+                    sql.SQL(",").join(sql.Identifier(column.name) for column in columns),
+                    sql.SQL(",").join(sql.Placeholder() for _ in columns),
+                )
+                cursor.executemany(
+                    statement,
+                    [
+                        tuple(
+                            value.value if isinstance(value, PaymentStatus) else value
+                            for value in astuple(record)
+                        )
+                        for record in records
+                    ],
+                )
         connection.execute(
             "INSERT INTO commerce.seed_manifest VALUES (1,%s::jsonb)", (fixture_json(manifest),)
         )
