@@ -114,6 +114,8 @@ cryptographic deadlines, plus all frontend and Compose/Chromium gates.
 Internal [durable job control](docs/architecture/analysis-jobs.md) adds
 single-attempt leases, revision fencing and cancellation/uncertainty states;
 it is not wired to analytical delivery, successful outcomes or external effects.
+Its [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47449563394)
+passed 761 backend/AI cases, 32 frontend cases and all integration gates.
 
 ## Architecture and technology
 

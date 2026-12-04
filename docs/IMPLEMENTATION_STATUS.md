@@ -1245,7 +1245,14 @@ table so the intended statement triggers are still reached. See
 All **six offline policy cases** pass. Full local regression passes **604 cases
 / 157 integration skips**, including 33 new PostgreSQL cases; Ruff formatting/
 checks and mypy (105 files) pass, and OpenAPI is unchanged.
-Actual PostgreSQL acceptance is pending.
+Actual private Actions
+[47449563394](https://github.com/om306316/QueryPilot/actions/runs/47449563394)
+passed every job at `550866f399a195a8862fd857022939c86226e753`: **761 backend/AI
+cases**, including all 33 new actual PostgreSQL cases, **32 frontend cases**,
+migrations/drift, Redis/worker, actual TLS, pip-checked Docker, Compose and
+Chromium. The pre-push Linux snapshot was gross=discount 6.798, net zero
+within the verified included allowance. Main and privacy remain unchanged.
+No analytical delivery or external effect was enabled.
 
 ## Immediate next milestone and verification gate
 
