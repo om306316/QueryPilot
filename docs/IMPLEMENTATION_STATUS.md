@@ -497,7 +497,14 @@ and disappears on dismissal, the next mutation or unmount. The list stores only
 validated metadata and explicitly avoids implying that listed keys remain usable.
 Account/password warnings disclose global key invalidation. The expanded
 Chromium flow honors a real 429 Retry-After rather than weakening throttling.
-Connected UI/browser acceptance is pending.
+[Actual connected acceptance](https://github.com/om306316/QueryPilot/actions/runs/47385775628)
+at `8decde2f7525ab4b485287dd14703b80bcab47b8` passed every job: **105 backend
+tests**, **20 frontend tests**, actual migration/drift/Redis/worker/Compose and
+expanded Chromium issuance, dismissal/reload, scope denial, rotation/old-secret
+invalidation and revocation. The browser honored the real mutation-rate window;
+no limit was bypassed or raised. Trace/screenshots/video remain disabled.
+The frontend build emits its default chunk-size advisory (~504 kB minified
+entry); runtime performance and code-splitting work are not claimed.
 
 ## Feature tracker
 
@@ -523,7 +530,7 @@ additional blocking dependencies are called out where material.
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
-| 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle/API and live capability ceiling implemented locally; actual PostgreSQL acceptance and connected UI pending |
+| 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle, live capability ceiling and connected UI passed real PostgreSQL/Chromium; source/query scopes await those APIs |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
