@@ -1196,9 +1196,17 @@ The existing question TRUNCATE guard test explicitly includes its newly
 referencing request table, so it reaches the immutable trigger rather than
 mistaking a foreign-key error for the guard. Full local regression passes
 **598 cases / 117 integration skips**; Ruff formatting/checks and mypy
-(102 files) pass; OpenAPI is unchanged. Actual private Actions acceptance
-remains pending. These registrations are not queued/executable jobs or
-persistent LangGraph state.
+(102 files) pass; OpenAPI is unchanged. These registrations are not
+queued/executable jobs or persistent LangGraph state.
+
+Actual private Actions
+[47445830800](https://github.com/om306316/QueryPilot/actions/runs/47445830800)
+passed every job at `50589578dfffd74a64e52777df4074fb062be5f2`: **715 backend/AI
+cases**, including all 19 new registration cases, **32 frontend cases**,
+migrations/drift, Redis/worker, actual TLS, pip-checked Docker, Compose and
+Chromium. The pre-push Linux snapshot was gross=discount 6.708, net zero
+within the verified included allowance. Main and repository privacy remain
+unchanged. No application model/source dispatch or analytical worker is enabled.
 
 ## Immediate next milestone and verification gate
 

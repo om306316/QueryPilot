@@ -105,6 +105,9 @@ Its temporary immutable lifetime cap and missing production retention/worker
 boundaries are explicit. Its
 [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47444358191)
 passed 696 backend/AI cases, 32 frontend cases and Compose/Chromium.
+Owner-bound idempotent request registration also
+[passed actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47445830800)
+with 715 backend/AI cases and 32 frontend cases; it does not enqueue a worker.
 
 ## Architecture and technology
 
