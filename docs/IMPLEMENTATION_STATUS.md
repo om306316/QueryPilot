@@ -1036,6 +1036,34 @@ Repository remains private and main remains
 net zero within the verified included allowance. No billing, paid provisioning,
 PR or public application exposure was introduced.
 
+## Phase 4 independent increment: bounded structured model providers
+
+Added internal `ai_engine/providers/{contracts,settings,chat}.py` and synthetic
+mocked-transport cases in `ai_engine/tests/test_providers.py`. A generic
+provider-neutral contract separates typed requests, strict structured output,
+known/unknown token usage and sanitized failures. OpenAI and Azure OpenAI routing
+uses explicit operator environment configuration; the default is disabled.
+HTTPX is promoted from dev-only to runtime without a version upgrade or new
+lockfile dependencies. Docker's hash-pinned runtime export includes HTTPX and its
+previously dev-only dependencies; image installation now checks the installed
+dependency graph with `pip check`. `.env.example` explicitly keeps model access disabled.
+
+The adapter separates instructions from untrusted input, checks strict nested
+schemas, bounds UTF-8 request/raw response bytes, requests a finite output-token
+maximum and rejects duplicate/nonfinite JSON, unsafe tools, refusals, incomplete
+outputs and invalid accounting. It performs no retries, redirects, provider
+fallback or ambient-proxy routing. Deadline/cancellation close response contexts;
+unknown usage is never represented as zero.
+
+This is a library boundary, not a connected AI analyst: no live provider calls,
+model credentials, agent graph, application integration, tenant budget,
+authorized metadata egress, source execution or factual-answer guarantee.
+See [contract and remaining prerequisites](architecture/model-providers.md).
+All **53 mocked cases** pass. Full local regression passes **485 cases / 78
+integration skips**, Ruff formatting/checks and mypy (90 files) pass, dependency
+audit reports no known vulnerabilities, and OpenAPI is unchanged. Actual private
+Actions acceptance is pending; no live OpenAI/Azure compatibility is claimed.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

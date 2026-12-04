@@ -8,6 +8,7 @@ COPY backend ./backend
 COPY ai_engine ./ai_engine
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock \
     && pip install --no-cache-dir --no-deps . \
+    && pip check \
     && chown -R querypilot:querypilot /app
 USER querypilot
 EXPOSE 8000

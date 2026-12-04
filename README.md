@@ -75,6 +75,11 @@ proceeds incrementally with verification gates, not repeated approval gates.
   [versioned synthetic commerce fixture](docs/deployment/synthetic-demo.md)
   supports explicit initialization of a fresh, isolated development database;
   it does not enable analytical source execution or model access.
+- A disabled-by-default [structured model-provider library](docs/architecture/model-providers.md)
+  has provider-neutral contracts and OpenAI/Azure chat-completions adapters with
+  bounded strict JSON requests/replies, sanitized failures and cancellation.
+  Only synthetic mocked wire checks have run; no live provider, agent graph or
+  application model egress is enabled.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
