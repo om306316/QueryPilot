@@ -448,6 +448,38 @@ exact addresses without a second DNS lookup, verify the original canonical TLS
 hostname and apply network egress controls. No source-execution API is enabled
 and no DNS-rebinding/driver integration acceptance is claimed.
 
+[Actual cloud acceptance](https://github.com/om306316/QueryPilot/actions/runs/47348792041)
+at `498127b3e3f273d24b339abe3f26e1be9bb00ce9` passed all backend, frontend and
+container jobs, including the offline corpus and existing Chromium lifecycle.
+
+## Phase 2 scoped API-key increment
+
+Added [credential model](../backend/app/models/api_keys.py),
+[migration 0006](../backend/migrations/versions/0006_api_keys.py),
+[transaction-owning service](../backend/app/security/api_keys.py),
+[typed routes](../backend/app/api/v1/api_keys.py) and
+[PostgreSQL/HTTP regressions](../backend/tests/test_api_keys_postgres.py).
+The development adapter now supports bounded, digest-only, expiring read keys,
+once-only issuance, creator-only revision-checked rotation, administrator
+revocation and atomic lifecycle audit. Forced RLS and a composite creator FK
+protect tenant ownership. Runtime grants are updated consistently in CI, test
+fixtures and [operator setup](deployment/local-auth.md).
+
+Bearer authority intersects live role and key scopes even for administrators.
+Every tenant transaction checks the key's current revision, expiry/revocation
+and creator revision. Scoped identities cannot mint unrestricted sessions or
+globally revoke credentials. Membership disable permanently revokes only its
+organization's keys; logout-all/password replacement invalidate user revisions
+globally. Mixed bearer/access-cookie requests fail closed. No key-management UI,
+source/query scope or production onboarding is claimed.
+
+Local format/lint/mypy, regenerated OpenAPI/TypeScript, backend tests
+(**82 passed / 23 integration skips**), frontend typecheck/lint/build and
+**16 frontend tests** pass. New PostgreSQL/HTTP tests are authored but not yet
+executed locally; actual cloud acceptance is pending. The SQLite outbox logic
+fixture now creates only its two relevant tables, not PostgreSQL-only identity
+tables; no tenancy/credential SQLite fallback was added.
+
 ## Feature tracker
 
 For rows marked **Not implemented**: **Files changed: none for the feature; tests added:
@@ -472,7 +504,7 @@ additional blocking dependencies are called out where material.
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
-| 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
+| 2 | API key lifecycle and scopes | Partially implemented | Read-only lifecycle/API and live capability ceiling implemented locally; actual PostgreSQL acceptance and connected UI pending |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |

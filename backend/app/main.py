@@ -12,6 +12,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.exceptions import HTTPException
 
+from backend.app.api.v1.api_keys import router as api_keys_router
 from backend.app.api.v1.auth import AuthResources
 from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.organizations import router as organizations_router
@@ -92,14 +93,15 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST"] if config.local_auth_enabled else ["GET"],
-        allow_headers=["Content-Type", "X-Request-ID", "X-CSRF-Token"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"] if config.local_auth_enabled else ["GET"],
+        allow_headers=["Content-Type", "X-Request-ID", "X-CSRF-Token", "Authorization"],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestContextMiddleware)
     app.include_router(router)
     app.include_router(auth_router)
     app.include_router(organizations_router)
+    app.include_router(api_keys_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

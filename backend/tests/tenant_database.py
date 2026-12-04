@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from backend.app.models import AuditEvent, AuthSession, Membership, Organization, User
+from backend.app.models import APIKey, AuditEvent, AuthSession, Membership, Organization, User
 from backend.app.security.authorization import VerifiedIdentity
 
 DATABASE_URL = os.environ.get("QUERYPILOT_TEST_DATABASE_URL")
@@ -68,6 +68,13 @@ async def database() -> AsyncIterator[Fixture]:
                 text(f"GRANT UPDATE (role, enabled, revision) ON memberships TO {quoted_role}")
             )
             await session.execute(text(f"GRANT UPDATE (auth_revision) ON users TO {quoted_role}"))
+            await session.execute(text(f"GRANT SELECT, INSERT ON api_keys TO {quoted_role}"))
+            await session.execute(
+                text(
+                    "GRANT UPDATE (digest, revision, user_revision, revoked_at) ON api_keys "
+                    f"TO {quoted_role}"
+                )
+            )
             await session.execute(
                 text(
                     "GRANT UPDATE (password_hash, changed_at) ON local_credentials "
@@ -95,6 +102,9 @@ async def database() -> AsyncIterator[Fixture]:
         if created:
             async with sessions.begin() as session:
                 await session.execute(delete(AuthSession).where(AuthSession.user_id.in_(users)))
+                await session.execute(
+                    delete(APIKey).where(APIKey.organization_id.in_(organizations))
+                )
                 retained_audit = await session.scalar(
                     select(AuditEvent.id)
                     .where(AuditEvent.organization_id.in_(organizations))

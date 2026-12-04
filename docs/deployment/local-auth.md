@@ -37,6 +37,8 @@ GRANT UPDATE (name) ON organizations TO querypilot_api;
 GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_api;
 GRANT UPDATE (auth_revision) ON users TO querypilot_api;
 GRANT UPDATE (password_hash, changed_at) ON local_credentials TO querypilot_api;
+GRANT SELECT, INSERT ON api_keys TO querypilot_api;
+GRANT UPDATE (digest, revision, user_revision, revoked_at) ON api_keys TO querypilot_api;
 ```
 
 Set `QUERYPILOT_RUNTIME_DATABASE_URL` in the local `.env` to a
@@ -107,7 +109,7 @@ passed 57 backend and 16 frontend tests, including wrong proof, invalid policy,
 early/final audit failure rollback, all-device invalidation, old-password denial
 and successful fresh login with the replacement.
 
-No bearer secrets appear in JSON, logs or browser storage. HTTPS origins use
+Session bearer secrets never appear in JSON, logs or browser storage. HTTPS origins use
 Secure, HttpOnly, SameSite=Strict `__Host-` cookies with path `/` and no Domain.
 Only loopback development origins may use non-Secure cookies. Mutations are
 throttled atomically in Redis by peer and, for registration/login, normalized
@@ -173,8 +175,49 @@ rejection. PostgreSQL also verified successful mutations, revision/tenant
 boundaries, scoped revocation, issue/disable races and audit-failure rollback.
 
 Password reset/verification,
-automated session cleanup scheduling, invitations, API keys, production runtime-role automation and
+automated session cleanup scheduling, invitations, production runtime-role automation and
 production abuse/ingress policy remain separate work.
+
+## Scoped API keys
+
+With the development adapter enabled, current administrators can use
+`POST /api/v1/api-keys` with a descriptive `name`, nonempty `scopes` and optional
+integer `lifetime_days` (1-90, default 30). Supported scopes are
+`organization.read`, `members.read` and `audit.read`. Their authority always
+intersects the creator's current role; an administrator cannot bypass a key's
+scope ceiling. No source, query, membership-write or key-management scope exists.
+Inventory is bounded to 100 unrevoked, unexpired credentials per organization.
+
+Creation returns `data.key` metadata and `data.secret` **once**. Only a SHA-256
+digest is stored; treat the full secret as a password. Keep it in an approved
+secret manager, never logs, URLs, frontend caches or browser storage.
+`GET /api/v1/api-keys` returns metadata only. The inventory excludes revoked
+and expired keys, but inclusion does not guarantee usability: live creator
+membership, role, enabled state and user revision must still authorize access.
+There is not yet a key-management screen.
+
+Send the secret as `Authorization: Bearer <secret>` without an access cookie
+on supported organization read endpoints. The token's organization/key IDs
+are untrusted lookup selectors; the digest and live creator/key state must
+match before tenant access is authorized. Mixed bearer/access-cookie requests
+are rejected, not silently prioritized. Key authentication cannot mint an
+unrestricted session or invoke global self-revocation.
+
+`POST /api/v1/api-keys/{id}/rotate` requires the observed `expected_revision`,
+the original creator membership and a current administrator session. It returns
+a replacement once, preserves expiry and invalidates the old token immediately.
+Stale revisions return 409. `DELETE /api/v1/api-keys/{id}` allows a current
+administrator to revoke a same-organization key, idempotently. All management
+mutations require the existing Origin/CSRF/rate-limit protections and commit
+their audit event atomically with the credential change.
+
+Disabling a membership permanently revokes its keys only in that organization;
+reenabling does not revive them. **Sign out all devices and password replacement
+also invalidate that user's API keys in every organization** through the global
+revision. After fresh login, an eligible original administrator can explicitly
+rotate an unrevoked, unexpired key to issue a fresh secret. Cached verified key
+identities are rechecked against current key revision, revocation and expiry in
+each tenant authorization transaction.
 
 ## Expired-session maintenance
 

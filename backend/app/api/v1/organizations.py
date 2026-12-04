@@ -14,6 +14,7 @@ from backend.app.schemas.organization import (
     MemberUpdate,
     OrganizationData,
 )
+from backend.app.security.api_keys import APIKeyService
 from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
 from backend.app.security.memberships import MembershipConflict, MembershipService
 from backend.app.security.tenant_scope import load_tenant_access
@@ -35,6 +36,14 @@ router = APIRouter(
 
 async def authenticated_identity(request: Request, auth: Resources) -> VerifiedIdentity:
     try:
+        authorization = request.headers.get("authorization")
+        if authorization is not None:
+            if request.cookies.get(auth.cookie("access")):
+                raise AccessDenied()
+            scheme, separator, token = authorization.partition(" ")
+            if not separator or scheme.casefold() != "bearer":
+                raise AccessDenied()
+            return await APIKeyService(auth.database).authenticate(token)
         return await auth.service.sessions.authenticate(
             request.cookies.get(auth.cookie("access"), "")
         )

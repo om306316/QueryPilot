@@ -7,7 +7,7 @@ from kombu.exceptions import OperationalError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from backend.app.models import Base, OutboxEvent
+from backend.app.models import Base, OutboxEvent, SystemJob
 from backend.app.services.system_jobs import complete_smoke_job, enqueue_smoke_job, get_smoke_status
 from backend.app.workers.outbox import publish_batch
 
@@ -17,7 +17,11 @@ async def database() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine("sqlite+aiosqlite://")
     try:
         async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
+            await connection.run_sync(
+                lambda connection: Base.metadata.create_all(
+                    connection, tables=[SystemJob.__table__, OutboxEvent.__table__]
+                )
+            )
         yield async_sessionmaker(engine, expire_on_commit=False)
     finally:
         await engine.dispose()

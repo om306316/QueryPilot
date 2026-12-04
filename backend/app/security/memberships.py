@@ -4,6 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from backend.app.models.api_keys import APIKey
 from backend.app.models.authentication import AuthSession
 from backend.app.models.system import utcnow
 from backend.app.models.tenancy import Membership, User
@@ -83,6 +84,15 @@ class MembershipService:
                         AuthSession.user_id == member.user_id,
                         AuthSession.organization_id == access.organization_id,
                         AuthSession.revoked_at.is_(None),
+                    )
+                    .values(revoked_at=utcnow())
+                )
+                await session.execute(
+                    update(APIKey)
+                    .where(
+                        APIKey.creator_membership_id == member.id,
+                        APIKey.organization_id == access.organization_id,
+                        APIKey.revoked_at.is_(None),
                     )
                     .values(revoked_at=utcnow())
                 )

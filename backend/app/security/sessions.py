@@ -92,6 +92,8 @@ class SessionService:
         *,
         action: AuthAction = AuthAction.SESSION_CREATED,
     ) -> SessionSecrets:
+        if identity.credential_permissions is not None or identity.credential_id is not None:
+            raise InvalidSession()
         await lock_tenant_organization(session, identity.organization_id)
         await load_tenant_access(session, identity)
         now = utcnow()
@@ -242,6 +244,8 @@ class SessionService:
     ) -> None:
         if not session.in_transaction():
             raise RuntimeError("Account-wide revocation requires an explicit transaction")
+        if identity.credential_permissions is not None or identity.credential_id is not None:
+            raise InvalidSession()
         await session.execute(text("SET LOCAL statement_timeout = '15s'"))
         user = await session.scalar(
             select(User).where(User.id == identity.user_id).with_for_update()
