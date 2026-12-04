@@ -3,7 +3,9 @@
 The internal `ai_engine/providers` library defines a provider-neutral
 `StructuredProvider` protocol with typed requests, replies, usage and failures.
 Its chat-completions adapter implements fixed OpenAI and Azure OpenAI routing.
-It is **not wired to the API, worker, a database connector or an agent graph**.
+It is **not wired to the API, worker or a database connector**.
+The internal [intake graph](intent-intake.md) can receive this adapter explicitly;
+its composition tests use mocked HTTP, not live model calls.
 No live model compatibility, model quality or analytical accuracy is claimed.
 
 ## Configuration and request boundary

@@ -1074,6 +1074,34 @@ gross standard-Linux usage 6.54 inside the verified included allowance.
 Repository remains private and main remains
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; no PR or paid model call was made.
 
+## Phase 4 independent increment: bounded internal LangGraph intake
+
+Added `ai_engine/intake/{contracts,prompts,workflow}.py` and synthetic cases in
+`ai_engine/tests/test_intake.py`. Actual LangGraph nodes classify, extract and
+bind a strict semantic candidate to caller-supplied metric revisions, shared
+currency/allowed dimensions and deterministic frozen-clock calendar periods.
+Conditional edges reject mutation classifications, stop unsupported forecasts
+and request clarification for missing/unsupported semantics. No model content
+is converted to executable or authorized SQL.
+
+The graph has at most two calls, shared deadline and reported-token quota, known
+versus unknown usage, cancellation propagation and isolated per-run state. A
+fresh context and explicit disabled tracing prevent ambient callbacks/LangSmith
+configuration from exporting prompt state. LangGraph is now a real runtime
+dependency; LangSmith is declared directly only for explicit tracing suppression.
+The dependency audit reports no known vulnerabilities.
+
+The current scope is explicitly internal and unpersisted: no tenant jobs,
+checkpoints/leases, resume, schema retrieval, application endpoints, source
+access, model configuration or live analytics is enabled. Model classification
+is not an authorization boundary and fake-provider tests do not establish
+semantic accuracy. See [implemented boundary](architecture/intent-intake.md).
+All **41 focused cases** pass, including the actual adapter/mocked-wire
+composition. Full local regression passes **526 cases / 78 integration skips**;
+Ruff formatting/checks and mypy (95 files) pass, dependency audit reports no
+known vulnerabilities, OpenAPI is unchanged and the hash-pinned Docker runtime
+export is regenerated. Actual private Actions acceptance is pending.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

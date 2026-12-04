@@ -78,10 +78,15 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - A disabled-by-default [structured model-provider library](docs/architecture/model-providers.md)
   has provider-neutral contracts and OpenAI/Azure chat-completions adapters with
   bounded strict JSON requests/replies, sanitized failures and cancellation.
-  Only synthetic mocked wire checks have run; no live provider, agent graph or
+  Only synthetic mocked wire checks have run; no live provider, production agent or
   application model egress is enabled.
   Its [actual foundation gate](https://github.com/om306316/QueryPilot/actions/runs/47437067379)
   passed 563 backend/AI cases, 32 frontend cases and the Compose/Chromium flow.
+- A bounded internal [LangGraph intake](docs/architecture/intent-intake.md)
+  classifies questions, extracts typed candidates and independently checks
+  metric revisions, dimensions, currency and frozen calendar periods.
+  Clarification/rejection, shared budgets and tracing isolation are tested with
+  synthetic fixtures. It has no durable job, runtime endpoint or SQL authority.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
@@ -99,8 +104,8 @@ trade-offs, risks and the full roadmap. Related references:
 
 The approved stack is React, TypeScript, Vite, Tailwind/shadcn patterns, TanStack
 Query, Zustand, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL, Redis and
-Celery. SQLGlot is used by the narrow offline admission gate. LangGraph,
-additional UI libraries and runtime connectors will be
+Celery. SQLGlot is used by the narrow offline admission gate; LangGraph is used
+only by the internal intake library. Additional UI libraries and runtime connectors will be
 introduced when their phases are implemented, not installed merely for a feature
 list. OpenTelemetry/Prometheus integration is planned.
 

@@ -1,6 +1,11 @@
 # Controlled analytical agent
 
-Status: **Proposed, not implemented.** See the
+Status: **Full analytical runtime proposed, not implemented.** A separate
+[bounded internal intake](intent-intake.md) now implements classification,
+extraction and deterministic semantic/calendar checks without persistence,
+SQL or application integration. [Provider contracts](model-providers.md)
+have synthetic mocked acceptance only; the lifecycle below remains the target
+design, not an implemented feature list. See the
 [system design](system-design.md) and [security model](security-model.md).
 
 ## 1. Execution model
