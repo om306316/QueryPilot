@@ -840,6 +840,13 @@ offline/CLI cases pass; the eight new PostgreSQL cases require the actual
 disposable Actions service. Actual all-job cloud acceptance is still pending.
 See [setup, exact goldens and limitations](deployment/synthetic-demo.md).
 
+First actual run
+[47416577899](https://github.com/om306316/QueryPilot/actions/runs/47416577899)
+exposed a product-insert placeholder mismatch (six placeholders for five product
+fields). The affected seed transaction failed rather than partially committing;
+corrected the insert to the approved five-column product schema. The same
+PostgreSQL acceptance cases will be rerun; this failure is not acceptance.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

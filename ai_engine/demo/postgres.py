@@ -130,7 +130,7 @@ def initialize_demo(
                 [astuple(row) for row in fixture.customers],
             )
             cursor.executemany(
-                "INSERT INTO commerce.products VALUES (%s,%s,%s,%s,%s,%s)",
+                "INSERT INTO commerce.products VALUES (%s,%s,%s,%s,%s)",
                 [astuple(row) for row in fixture.products],
             )
             cursor.executemany(
