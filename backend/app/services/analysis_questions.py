@@ -30,7 +30,7 @@ class QuestionReceipt:
     created_at: datetime
 
 
-async def _access(session: AsyncSession, identity: VerifiedIdentity) -> TenantAccess:
+async def load_question_owner(session: AsyncSession, identity: VerifiedIdentity) -> TenantAccess:
     if any(
         value is not None
         for value in (
@@ -60,7 +60,7 @@ class QuestionWriter:
 
     async def create(self, identity: VerifiedIdentity, payload: QuestionPayload) -> QuestionReceipt:
         async with self._sessions.begin() as session:
-            access = await _access(session, identity)
+            access = await load_question_owner(session, identity)
             last_slot = await session.scalar(
                 select(func.max(AnalysisQuestion.slot)).where(
                     AnalysisQuestion.organization_id == access.organization_id,
@@ -111,7 +111,7 @@ class QuestionReader:
 
     async def read(self, identity: VerifiedIdentity, question_id: UUID) -> QuestionPayload:
         async with self._sessions.begin() as session:
-            access = await _access(session, identity)
+            access = await load_question_owner(session, identity)
             question = await session.scalar(
                 select(AnalysisQuestion).where(
                     AnalysisQuestion.id == question_id,

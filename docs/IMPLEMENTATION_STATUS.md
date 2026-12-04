@@ -1180,6 +1180,26 @@ Compose and Chromium. The pre-push Linux snapshot was gross=discount 6.666,
 net zero within the verified included allowance. Repository privacy and main's
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d` were rechecked unchanged.
 
+## Phase 4 prerequisite: immutable analysis-request registration
+
+Added `backend/app/models/analysis_requests.py`,
+`backend/app/services/analysis_requests.py`, migration
+`0012_analysis_requests.py` and 19 actual PostgreSQL cases in
+`backend/tests/test_analysis_requests_postgres.py`. Registration is idempotent
+per owned question, captures live identity revisions, and commits a metadata-only
+audit atomically. Owner/tenant RLS, exact composite question ownership, positive
+revisions and statement-level immutability are enforced in the database.
+Replays reauthenticate but never renew captured authority. The service has no
+unwrap, broker, model, source or execution capability.
+
+The existing question TRUNCATE guard test explicitly includes its newly
+referencing request table, so it reaches the immutable trigger rather than
+mistaking a foreign-key error for the guard. Full local regression passes
+**598 cases / 117 integration skips**; Ruff formatting/checks and mypy
+(102 files) pass; OpenAPI is unchanged. Actual private Actions acceptance
+remains pending. These registrations are not queued/executable jobs or
+persistent LangGraph state.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

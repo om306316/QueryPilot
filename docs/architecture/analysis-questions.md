@@ -70,3 +70,29 @@ There are no durable analysis jobs, leases, retries, cancellation records,
 execution approvals, source-bound EXPLAIN requests, result storage or analyst UI
 in this increment. A future worker must establish those boundaries separately;
 an encrypted question reference is not SQL execution authority.
+
+## Immutable request registration
+
+`AnalysisRequestRegistry` registers one immutable request per owned question.
+Migration `0012_analysis_requests` enforces exact organization/creator/question
+ownership through a composite foreign key, positive user/membership revisions,
+forced owner+tenant RLS and immutable statement guards. No runtime grants are
+added. The question's existing 100-per-membership lifetime bound also bounds
+registrations because a question can have only one request.
+
+Every call, including an idempotent replay, checks the current user/membership
+and rejects API-key identities. An organization lock serializes registration
+with cooperating writers. The first call atomically stores a metadata-only
+audit and the current user-authentication/membership revisions. Concurrent or
+later duplicate calls return the original receipt without another registration
+or audit event. Audit failure rolls back the insert and permits a clean retry.
+Only metadata/IDs are read; this service has no cryptographic capability and
+does not decrypt the question.
+
+Replaying after identity revisions change does **not** rewrite historical
+snapshots or authorize execution under new permissions. Future workers must
+revalidate the snapshots and independently resolve current source, model-egress
+and context permissions. These records are registrations, not queued work:
+there is no broker message, outbox delivery, lease, graph checkpoint, model
+attempt accounting or completion status. No caller-supplied source, metric,
+timezone or model policy has been pinned by registering a question.

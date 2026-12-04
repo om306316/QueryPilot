@@ -22,6 +22,9 @@ class AnalysisQuestion(Base):
     __tablename__ = "analysis_questions"
     __table_args__ = (
         UniqueConstraint(
+            "organization_id", "creator_membership_id", "id", name="uq_question_owner_id"
+        ),
+        UniqueConstraint(
             "organization_id", "creator_membership_id", "slot", name="uq_question_owner_slot"
         ),
         ForeignKeyConstraint(

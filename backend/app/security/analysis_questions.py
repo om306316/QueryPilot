@@ -18,6 +18,7 @@ from backend.app.security.authorization import AccessDenied
 class QuestionAction(StrEnum):
     CREATED = "analysis.question.created"
     READ = "analysis.question.read"
+    REQUEST_REGISTERED = "analysis.request.registered"
 
 
 class QuestionUnavailable(AccessDenied):
