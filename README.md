@@ -102,7 +102,9 @@ implemented/partial/not-implemented distinctions and executed checks.
 The internal [protected question store](docs/architecture/analysis-questions.md)
 adds owner-bound encrypted inputs and atomic audits, not an analytical API.
 Its temporary immutable lifetime cap and missing production retention/worker
-boundaries are explicit; acceptance evidence is tracked separately.
+boundaries are explicit. Its
+[actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47444358191)
+passed 696 backend/AI cases, 32 frontend cases and Compose/Chromium.
 
 ## Architecture and technology
 

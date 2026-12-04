@@ -1169,8 +1169,16 @@ concurrent slots, capacity and actual database constraints/triggers.
 All **17 offline cases** pass. Full local regression passes **598 cases / 98
 integration skips**, including the 19 new PostgreSQL cases that require the
 disposable cloud database. Ruff formatting/checks and mypy (100 files) pass;
-OpenAPI is unchanged. Actual PostgreSQL acceptance remains pending until the
-private Actions run completes.
+OpenAPI is unchanged.
+
+Actual private Actions
+[47444358191](https://github.com/om306316/QueryPilot/actions/runs/47444358191)
+passed every job at `de1d08908ab07de75713648a3389b2b567308e02`: **696 backend/AI
+cases**, including all 19 new restricted-role PostgreSQL cases, **32 frontend
+cases**, migrations/drift, Redis/worker, actual source TLS, pip-checked Docker,
+Compose and Chromium. The pre-push Linux snapshot was gross=discount 6.666,
+net zero within the verified included allowance. Repository privacy and main's
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d` were rechecked unchanged.
 
 ## Immediate next milestone and verification gate
 
