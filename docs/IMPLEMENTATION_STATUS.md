@@ -506,6 +506,31 @@ no limit was bypassed or raised. Trace/screenshots/video remain disabled.
 The frontend build emits its default chunk-size advisory (~504 kB minified
 entry); runtime performance and code-splitting work are not claimed.
 
+## Phase 3 offline credential envelope foundation
+
+Added [credential envelope primitives](../backend/app/connectors/credentials.py),
+[focused tests](../backend/tests/test_source_credentials.py) and
+[explicit operator boundaries](deployment/source-credentials.md). Standard
+AES-256-GCM uses a fresh data key/nonce per payload; context binds tenant, source
+and immutable credential version, including authenticated wrapped-key metadata.
+The payload cap is exactly 16,384 bytes. Wrap/unwrap capabilities are separate
+interfaces. The explicit local keyring supports bounded rotation/retirement and
+rejects production mode; it is not configured in application startup.
+
+Tests exercise randomization/round-trip, all context components, metadata/data
+tampering, same-key alias substitution, wrapped-key swapping, exact bounds,
+rotation/retirement/wrong keys and invalid configuration. Local formatting/lint,
+strict mypy and **100 backend tests pass / 23 integration tests skip**.
+The initial selected cryptography 48.0.1 had reported advisories; it was not
+committed. Raised the manifest floor and resolved **50.0.2**, regenerated both
+locks including hash-pinned Docker requirements, and reran `pip-audit` with
+**no known vulnerabilities**.
+
+Actual cross-platform/container acceptance for this increment is pending.
+No credential HTTP endpoint, persistence, runtime provider, KMS authorization,
+pool rotation or source connection is enabled; no production at-rest encryption
+claim is made. Phase 2's remaining identity/grant work also remains incomplete.
+
 ## Feature tracker
 
 For rows marked **Not implemented**: **Files changed: none for the feature; tests added:
@@ -534,7 +559,7 @@ additional blocking dependencies are called out where material.
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
-| 3 | Credential encryption, rotation and network policy | Partially implemented | Offline endpoint/address admission tested; encryption, resolver/driver pinning, TLS and production KMS/egress remain open |
+| 3 | Credential encryption, rotation and network policy | Partially implemented | Offline address admission and tenant-bound AEAD/key-rotation primitives tested; storage/KMS wiring, resolver/driver pinning, TLS and egress remain open |
 | 3 | Connection testing and atomic schema discovery | Not implemented | Publish only complete versioned snapshots |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
