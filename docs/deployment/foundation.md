@@ -4,6 +4,19 @@ This milestone supplies a **local development** Compose stack. Production
 deployment is not supported or certified. Only platform/health endpoints and
 internal smoke jobs exist; source execution and user onboarding are disabled.
 
+The user-selected cloud-development path is a Codespaces devcontainer with
+PostgreSQL/Redis Compose sidecars, plus push-time GitHub Actions. No Codespace or
+Actions run has been launched/observed in this session. Configuration lives in
+[the devcontainer](../../.devcontainer/devcontainer.json); operational commands
+and cost/privacy precautions are in the [README](../../README.md).
+
+The cloud development database uses a clearly labeled synthetic password on an
+internal Compose network with no published database/broker ports. Do not reuse
+that password or owner role for real data. Forwarded frontend/API ports must stay
+private because authentication is not implemented. Stop idle Codespaces and avoid
+unnecessary always-on cloud services; billing and quota decisions remain with
+the account owner.
+
 ## Local topology
 
 Nginx serves the built React app and proxies API/readiness requests to FastAPI.

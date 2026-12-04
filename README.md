@@ -77,6 +77,70 @@ deleting data. Do not remove volumes unless you intend to delete local data.
 All published ports bind to loopback. Compose uses a development database owner
 role and unauthenticated internal Redis; it is **not a production deployment**.
 
+## Recommended cloud workflow: GitHub Codespaces
+
+The repository includes a [devcontainer](.devcontainer/devcontainer.json) with
+Python 3.12, Node 22, pinned uv, PostgreSQL and Redis sidecars. This avoids
+installing databases or Docker on your laptop. It is **configuration-ready, not
+yet validated by an actual Codespaces creation**.
+
+After this branch is pushed to GitHub, select it in the repository's
+**Code > Codespaces** menu and create a 2-core Codespace. Do not select `main`
+until these changes are there. The container's post-create command installs
+locked dependencies and runs migrations. No GitHub cloud resource is created
+by committing this configuration.
+
+In the Codespace terminal (Linux commands):
+
+```sh
+uv run --no-sync uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log
+```
+
+In a second terminal:
+
+```sh
+npm --prefix frontend run dev:cloud
+```
+
+Open the forwarded **5173** frontend port. Keep 5173 and 8000 **private** in the
+Ports panel; no login system exists yet. The frontend calls the API through Vite's
+same-origin proxy, so do not enable wildcard CORS or public port visibility.
+Database and Redis ports are deliberately not published or forwarded.
+
+To clear the current integration gate inside the Codespace:
+
+```sh
+uv run --no-sync alembic -c backend/alembic.ini check
+uv run --no-sync pytest -q
+uv run --no-sync python -m infrastructure.scripts.verify_worker
+```
+
+The devcontainer provides an isolated development test database, so its
+PostgreSQL test is enabled. `verify_worker` starts and stops its own temporary
+worker and publishes its own smoke job; no separate worker/relay is needed for
+that command. To leave a worker and relay running for development, use the worker
+commands in the local-development section with `--pool=solo`.
+
+Use the smallest suitable Codespace, stop it when idle, and delete unused
+Codespaces/storage deliberately through GitHub. Quotas, billing, auto-stop and
+organization policies vary; this setup is not a promise of free hosting. Avoid
+paid always-on deployment until the application is ready. This container is a
+development environment, not production isolation.
+
+## Push-time checks: GitHub Actions
+
+[CI](.github/workflows/ci.yml) runs on pushes and pull requests with read-only
+repository permissions. Separate jobs cover backend lint/types/tests and real
+PostgreSQL/Redis smoke checks; frontend lint/types/tests/build/generated contracts;
+dependency audits; and a full Compose build/startup check. Fork/untrusted code
+does not receive production secrets.
+
+These are authored workflows, **not an observed successful Actions run**. This
+session has not pushed the branch or opened a PR. Once pushed, inspect the run
+before marking the migration/worker/Compose integration gate passed. No PR is
+necessary to trigger the push workflow. Advisory service outages fail the audit
+step rather than being presented as a clean dependency scan.
+
 Run an internal smoke job and inspect its eventual durable status:
 
 ```powershell

@@ -1,0 +1,51 @@
+name: querypilot-dev
+
+services:
+  workspace:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - ..:/workspaces/QueryPilot:cached
+    command: sleep infinity
+    init: true
+    environment:
+      QUERYPILOT_DATABASE_URL: postgresql+asyncpg://querypilot:codespaces-dev-only@postgres:5432/querypilot_dev
+      QUERYPILOT_TEST_DATABASE_URL: postgresql+asyncpg://querypilot:codespaces-dev-only@postgres:5432/querypilot_dev
+      QUERYPILOT_BROKER_URL: redis://redis:6379/0
+      QUERYPILOT_ENVIRONMENT: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: querypilot_dev
+      POSTGRES_USER: querypilot
+      # Synthetic development only; neither the database nor Redis publishes a host port.
+      POSTGRES_PASSWORD: codespaces-dev-only
+    volumes:
+      - dev-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - dev-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dev-postgres:
+  dev-redis:

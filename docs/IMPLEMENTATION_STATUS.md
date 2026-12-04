@@ -68,6 +68,31 @@ disposable PostgreSQL/Redis services, then execute migrations, real outbox/worke
 smoke, integration tests and Compose startup checks. Do not stack tenancy/security
 claims on an unverified persistence foundation.
 
+## Codespaces and push-time CI increment
+
+The user selected a reliable low-cost development workflow. Added
+[devcontainer JSON](../.devcontainer/devcontainer.json),
+[development Compose](../.devcontainer/docker-compose.yml),
+[development image](../.devcontainer/Dockerfile) and
+[post-create setup](../.devcontainer/setup.sh). The workspace uses Python 3.12,
+Node 22 and pinned uv; PostgreSQL and Redis have health checks and no published
+database/broker ports. The synthetic development password is not a production
+credential. Frontend/API forwarding must remain private.
+
+The [README](../README.md) includes branch selection, post-create behavior,
+API/frontend startup, actual integration verification commands, cost/auto-stop
+guidance and explicit cloud-run limitations. The existing
+[push/PR workflow](../.github/workflows/ci.yml) now also validates the development
+Compose configuration. [Deployment limits](deployment/foundation.md) explain why
+this is not production hosting.
+
+Executed: parsed devcontainer JSON and both Compose/workflow YAML documents;
+checked workspace service/dependency references, expected forwarded app ports,
+absence of published database/broker ports and local Markdown links. Repeated
+frontend typecheck, lint and all 4 tests passed. No Codespace was created, no
+Actions workflow was run, no container was built and no branch was pushed.
+Configuration checks do not clear the Phase 1 integration acceptance gate.
+
 ## Feature tracker
 
 For rows marked **Not implemented**: **Files changed: none for the feature; tests added:
@@ -86,6 +111,7 @@ additional blocking dependencies are called out where material.
 | 1 | Docker Compose, Dockerfiles and Nginx | Partially implemented | YAML/CSP checks pass; no available Docker engine for boot/build |
 | 1 | Structured logs, correlation and health/readiness | Implemented | Typed API tests and live dependency-failure 503; worker readiness separate |
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Partially implemented | Workflow authored, not run; npm audit proxy rate-limited locally |
+| 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Not implemented | Credential hashing, abuse controls and token lifecycle tests |
 | 2 | Session rotation, refresh, logout and CSRF | Not implemented | Verify refresh reuse revocation and cross-origin rejection |
 | 2 | Organizations, invitations and memberships | Not implemented | Protect last admin; verify invite expiry/ownership |
