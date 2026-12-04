@@ -891,6 +891,15 @@ focused cases pass locally, along with full backend/AI regression (**335 passed,
 required explicit Decimal-valued monetary goldens rather than integer tuples;
 no numerical expectations changed. Actual cloud acceptance remains pending.
 
+### Actual calendar acceptance
+
+Commit `2108322b50ad4871d76ec16d3ab832ad33cc11a5` passed all jobs in
+[47419953630](https://github.com/om306316/QueryPilot/actions/runs/47419953630):
+**378 backend/AI cases**, **32 frontend cases**, migrations/drift, Redis/worker,
+dependency audits, real TLS, Compose and Chromium. This supersedes the pending
+calendar gate above. Included compute remained net zero in the observed usage
+snapshot; it is not an unlimited allowance. No analytical execution was enabled.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

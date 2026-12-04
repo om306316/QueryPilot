@@ -100,5 +100,8 @@ LLM date reasoning or organization metric interpretation is enabled.
 Focused cases include the fixed synthetic ledger's independent six-month capture
 goldens, exact DST durations and rejected historical Cairo/Havana midnight
 ambiguities. All 32 focused cases pass locally; full backend/AI regression passed
-335 cases with 43 integration skips. Ruff and mypy (78 files) pass; actual
-integration acceptance for this increment is pending.
+335 cases with 43 integration skips. Ruff and mypy (78 files) pass.
+Commit `2108322b50ad4871d76ec16d3ab832ad33cc11a5` passed
+[actual integration acceptance](https://github.com/om306316/QueryPilot/actions/runs/47419953630):
+378 backend/AI cases, plus frontend, migrations, Redis/worker, TLS,
+Compose and Chromium. This remains an offline primitive, not a live analyst.
