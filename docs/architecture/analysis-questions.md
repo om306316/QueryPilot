@@ -96,3 +96,11 @@ and context permissions. These records are registrations, not queued work:
 there is no broker message, outbox delivery, lease, graph checkpoint, model
 attempt accounting or completion status. No caller-supplied source, metric,
 timezone or model policy has been pinned by registering a question.
+
+Commit-boundary regression cases install a synthetic, scoped PostgreSQL
+`DEFERRABLE INITIALLY DEFERRED` audit constraint trigger. They distinguish a
+successful flush from a failed commit for create, read and registration.
+Cancellation cases stop after the audit flush, while deadline cases exercise
+the real five-second cryptographic deadline and verify dependency cancellation.
+All require the disposable integration database; they do not alter runtime
+audit policy or replace commit checks with mocked success.

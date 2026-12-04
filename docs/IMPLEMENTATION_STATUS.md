@@ -1208,6 +1208,14 @@ Chromium. The pre-push Linux snapshot was gross=discount 6.708, net zero
 within the verified included allowance. Main and repository privacy remain
 unchanged. No application model/source dispatch or analytical worker is enabled.
 
+Additional failure-path acceptance adds seven real PostgreSQL cases: deferred
+audit rejection at commit for question create/read/request registration,
+caller cancellation after audit flush, and real five-second cryptographic
+deadlines with dependency cancellation. This closes the distinction between
+a mocked pre-commit audit failure and actual commit/rollback behavior.
+Local regression passes **598 cases / 124 integration skips**, with Ruff and
+mypy (102 files) passing. The additional actual PostgreSQL run remains pending.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

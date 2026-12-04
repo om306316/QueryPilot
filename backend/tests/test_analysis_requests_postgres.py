@@ -13,13 +13,14 @@ from backend.app.repositories.audit import AuditRepository
 from backend.app.security.analysis_questions import (
     QuestionAction,
     QuestionPayload,
+    QuestionProtectionError,
     QuestionUnavailable,
 )
 from backend.app.security.authorization import AccessDenied, Permission, VerifiedIdentity
 from backend.app.security.tenant_scope import set_tenant_context
 from backend.app.services.analysis_requests import AnalysisRequestRegistry
 from backend.tests.tenant_database import DATABASE_URL, database
-from backend.tests.test_analysis_questions_postgres import questions
+from backend.tests.test_analysis_questions_postgres import questions, stored_count
 
 pytestmark = pytest.mark.skipif(
     not DATABASE_URL, reason="Requires migrated disposable PostgreSQL with CREATEROLE"
@@ -179,6 +180,170 @@ def test_audit_failure_rolls_back_registration_and_allows_clean_retry(
             assert await request_count(fixture) == 0
             receipt = await requests.register(fixture.identity(), question.id)
             assert receipt.question_id == question.id and await request_count(fixture) == 1
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("operation", ["create", "read", "register"])
+def test_deferred_audit_commit_failure_cannot_publish_storage_or_plaintext(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def run() -> None:
+        async with database() as fixture, questions(fixture) as services:
+            requests = await registry(fixture, services.writes)
+            question = (
+                await services.writer.create(fixture.identity(), PAYLOAD)
+                if operation != "create"
+                else None
+            )
+            action = {
+                "create": QuestionAction.CREATED,
+                "read": QuestionAction.READ,
+                "register": QuestionAction.REQUEST_REGISTERED,
+            }[operation]
+            name = "qp_deferred_audit_" + uuid4().hex
+            original = AuditRepository.record
+            flushed = False
+
+            async def track_flush(repository, *args, **kwargs):
+                nonlocal flushed
+                result = await original(repository, *args, **kwargs)
+                flushed = True
+                return result
+
+            monkeypatch.setattr(AuditRepository, "record", track_flush)
+            async with async_sessionmaker(fixture.engine).begin() as session:
+                await session.execute(
+                    text(
+                        f"CREATE FUNCTION public.{name}() RETURNS trigger "
+                        "LANGUAGE plpgsql SET search_path = pg_catalog AS $$ "
+                        "BEGIN RAISE EXCEPTION 'synthetic deferred audit rejection'; END; $$"
+                    )
+                )
+                await session.execute(
+                    text(
+                        f"CREATE CONSTRAINT TRIGGER {name} AFTER INSERT ON audit_events "
+                        "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW "
+                        f"WHEN (NEW.organization_id = '{fixture.organizations[0]}'::uuid "
+                        f"AND NEW.action = '{action.value}') "
+                        f"EXECUTE FUNCTION public.{name}()"
+                    )
+                )
+            try:
+                with pytest.raises(DBAPIError, match="synthetic deferred audit rejection"):
+                    if question is None:
+                        await services.writer.create(fixture.identity(), PAYLOAD)
+                    elif operation == "read":
+                        await services.reader.read(fixture.identity(), question.id)
+                    else:
+                        await requests.register(fixture.identity(), question.id)
+                assert flushed
+                assert await stored_count(fixture) == (0 if question is None else 1)
+                assert await request_count(fixture) == 0
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    assert (
+                        await session.scalar(
+                            select(func.count())
+                            .select_from(AuditEvent)
+                            .where(
+                                AuditEvent.organization_id == fixture.organizations[0],
+                                AuditEvent.action == action,
+                            )
+                        )
+                        == 0
+                    )
+            finally:
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    await session.execute(text(f"DROP TRIGGER {name} ON audit_events"))
+                    await session.execute(text(f"DROP FUNCTION public.{name}()"))
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("operation", ["create", "read"])
+def test_caller_cancellation_rolls_back_flushed_audit_and_never_returns_plaintext(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def run() -> None:
+        async with database() as fixture, questions(fixture) as services:
+            question = (
+                await services.writer.create(fixture.identity(), PAYLOAD)
+                if operation == "read"
+                else None
+            )
+            original = AuditRepository.record
+            entered = asyncio.Event()
+
+            async def pause_after_flush(repository, *args, **kwargs):
+                await original(repository, *args, **kwargs)
+                entered.set()
+                await asyncio.Event().wait()
+
+            monkeypatch.setattr(AuditRepository, "record", pause_after_flush)
+            action = (
+                services.writer.create(fixture.identity(), PAYLOAD)
+                if question is None
+                else services.reader.read(fixture.identity(), question.id)
+            )
+            task = asyncio.create_task(action)
+            try:
+                await asyncio.wait_for(entered.wait(), timeout=5)
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+                assert await stored_count(fixture) == (0 if question is None else 1)
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    assert await session.scalar(
+                        select(func.count())
+                        .select_from(AuditEvent)
+                        .where(AuditEvent.organization_id == fixture.organizations[0])
+                    ) == (0 if question is None else 1)
+            finally:
+                if not task.done():
+                    task.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await task
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("operation", ["create", "read"])
+def test_real_cryptographic_deadline_cancels_dependency_and_rolls_back(
+    operation: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def run() -> None:
+        async with database() as fixture, questions(fixture) as services:
+            question = (
+                await services.writer.create(fixture.identity(), PAYLOAD)
+                if operation == "read"
+                else None
+            )
+            cancelled = False
+
+            async def stalled(*args, **kwargs):
+                nonlocal cancelled
+                try:
+                    await asyncio.Event().wait()
+                except asyncio.CancelledError:
+                    cancelled = True
+                    raise
+
+            if question is None:
+                monkeypatch.setattr(services.writer._encryptor, "encrypt", stalled)
+                action = services.writer.create(fixture.identity(), PAYLOAD)
+            else:
+                monkeypatch.setattr(services.reader._decryptor, "decrypt", stalled)
+                action = services.reader.read(fixture.identity(), question.id)
+            with pytest.raises(QuestionProtectionError):
+                await asyncio.wait_for(action, timeout=10)
+            assert cancelled
+            assert await stored_count(fixture) == (0 if question is None else 1)
+            async with async_sessionmaker(fixture.engine).begin() as session:
+                assert await session.scalar(
+                    select(func.count())
+                    .select_from(AuditEvent)
+                    .where(AuditEvent.organization_id == fixture.organizations[0])
+                ) == (0 if question is None else 1)
 
     asyncio.run(run())
 
