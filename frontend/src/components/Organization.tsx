@@ -6,6 +6,7 @@ import { fetchAudit, fetchMembers, fetchOrganization, organizationMessage } from
 import { fetchPlatform } from "../services/platform";
 import { Button } from "./ui/button";
 import { MemberEditor } from "./MemberEditor";
+import { APIKeys } from "./APIKeys";
 
 function OrganizationContent() {
   const [saved, setSaved] = useState(false);
@@ -53,7 +54,7 @@ function OrganizationContent() {
               <td><MemberEditor key={`${member.id}:${member.revision}`} member={member} onSaved={() => { setSaved(true); }} /></td>
             </tr>)}</tbody></table></div>
             {members.data.items.length === 0 && <p>No members were returned.</p>}
-            <p>{members.data.has_more ? "More members exist beyond this preview." : "All current members fit in this preview."} Disabling access revokes this member's organization sessions. The last active administrator cannot be removed. Invitations are not enabled.</p></>}
+            <p>{members.data.has_more ? "More members exist beyond this preview." : "All current members fit in this preview."} Disabling access revokes this member&apos;s organization sessions and API keys. The last active administrator cannot be removed. Invitations are not enabled.</p></>}
       </section>
       <section className="card">
         <div className="section-heading"><h2>Recent audit activity</h2>
@@ -69,6 +70,7 @@ function OrganizationContent() {
             {audit.data.items.length === 0 && <p>No audit events were returned.</p>}
             {audit.data.has_more && <p>Older events exist beyond this preview. Full pagination is not yet available.</p>}</>}
       </section>
+      <APIKeys key={`${current.user_id}:${current.organization_id}`} userId={current.user_id} organizationId={current.organization_id} />
     </>}
   </>;
 }

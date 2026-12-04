@@ -475,10 +475,29 @@ source/query scope or production onboarding is claimed.
 
 Local format/lint/mypy, regenerated OpenAPI/TypeScript, backend tests
 (**82 passed / 23 integration skips**), frontend typecheck/lint/build and
-**16 frontend tests** pass. New PostgreSQL/HTTP tests are authored but not yet
-executed locally; actual cloud acceptance is pending. The SQLite outbox logic
+**16 frontend tests** pass. New PostgreSQL/HTTP tests cannot run locally without
+the authorized disposable services. The SQLite outbox logic
 fixture now creates only its two relevant tables, not PostgreSQL-only identity
 tables; no tenancy/credential SQLite fallback was added.
+
+[Actual API acceptance](https://github.com/om306316/QueryPilot/actions/runs/47352071570)
+at `e6313d3c628d5693926a70d8a66194f77bec71b8` passed **105 backend tests with
+no skips**, **16 frontend tests**, actual migration/drift, Redis/worker/Compose
+and the existing Chromium account lifecycle. PostgreSQL additionally exercised
+scope ceilings, live role/user revision, cached identity invalidation, once-only
+HTTP responses, rotation/conflicts, expiry, tenant/FK/RLS boundaries, the exact
+100-key cap and audit-failure rollback.
+
+The connected administration increment adds
+[key controls](../frontend/src/components/APIKeys.tsx),
+[runtime-validated client](../frontend/src/services/apiKeys.ts) and
+[focused UI tests](../frontend/tests/APIKeys.test.tsx). Secret-bearing mutations
+use direct calls, not TanStack Query/MutationCache; disclosure is component-local
+and disappears on dismissal, the next mutation or unmount. The list stores only
+validated metadata and explicitly avoids implying that listed keys remain usable.
+Account/password warnings disclose global key invalidation. The expanded
+Chromium flow honors a real 429 Retry-After rather than weakening throttling.
+Connected UI/browser acceptance is pending.
 
 ## Feature tracker
 

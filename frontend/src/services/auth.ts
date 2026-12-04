@@ -47,8 +47,8 @@ export async function fetchIdentity(signal?: AbortSignal): Promise<Identity | nu
   return identity.parse(await response.json()).data;
 }
 
-export async function fetchCsrfToken(): Promise<string> {
-  const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
+export async function fetchCsrfToken(signal?: AbortSignal): Promise<string> {
+  const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "same-origin", signal });
   if (!csrfResponse.ok) throw new AuthApiError(csrfResponse.status);
   const { data } = csrf.parse(await csrfResponse.json());
   return data.csrf_token;

@@ -15,7 +15,7 @@ export function PasswordChange({ disabled, onBusy, onSignedOut }: {
   });
   return <section>
     <h3>Change your password</h3>
-    <p>Requires your current password and signs out all devices in every organization. Sign in again with the replacement password.</p>
+    <p>Requires your current password, signs out all devices and invalidates your API keys in every organization. Sign in again with the replacement password.</p>
     <form className="auth-form" noValidate onSubmit={handleSubmit(async (values) => {
       setFailure(""); onBusy(true);
       try {

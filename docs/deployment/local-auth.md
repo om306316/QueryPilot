@@ -194,7 +194,10 @@ secret manager, never logs, URLs, frontend caches or browser storage.
 `GET /api/v1/api-keys` returns metadata only. The inventory excludes revoked
 and expired keys, but inclusion does not guarantee usability: live creator
 membership, role, enabled state and user revision must still authorize access.
-There is not yet a key-management screen.
+The administrator organization page provides 30-day, single-read-scope issuance,
+metadata refresh, rotation and revocation. Multi-scope/custom-expiry issuance
+remains API-only. Issued secrets bypass all query/mutation caches and are held
+only in the disclosure component until dismissed, replaced or unmounted.
 
 Send the secret as `Authorization: Bearer <secret>` without an access cookie
 on supported organization read endpoints. The token's organization/key IDs

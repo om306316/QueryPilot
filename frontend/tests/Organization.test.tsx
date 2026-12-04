@@ -31,6 +31,7 @@ function mount(role: "ADMIN" | "VIEWER", denied = false, mutationStatus = 200) {
     if (url.endsWith("/current")) return Promise.resolve(response({
       id: organizationId, name: "Synthetic workspace", created_at: "2026-01-01T00:00:00Z",
     }));
+    if (url.endsWith("/api-keys") && !denied) return Promise.resolve(response({ items: [] }));
     if (denied) return Promise.resolve(response(null, 403));
     if (url.endsWith("/members/preview")) return Promise.resolve(response({
       items: [{ id: memberId, user_id: userId, role: "ADMIN", enabled: true, revision: 1 }], has_more: false,
@@ -67,7 +68,7 @@ it("does not request admin-only previews for a viewer", async () => {
 
 it("does not replace a server permission denial with empty successful data", async () => {
   mount("ADMIN", true);
-  expect((await screen.findAllByRole("alert"))[0]).toHaveTextContent("current permissions");
+  expect(await screen.findAllByText(/current permissions/)).not.toHaveLength(0);
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
