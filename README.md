@@ -8,7 +8,7 @@ analysis, independently validate SQL, execute within strict database limits, the
 present only conclusions grounded in actual results.
 
 **Current state: verified development identity, tenant administration and source credential/eligibility management.**
-This is not yet a working AI analyst. Production identity, source discovery,
+This is not yet a working AI analyst. Production identity, runtime source discovery,
 analytical execution, SQL generation, charts, conversations and evaluations are
 **not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
@@ -57,11 +57,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
   replaces/revokes them and manages explicit, revision-fenced source eligibility.
   Sources remain unverified; eligibility is not query-execution approval.
   [Setup and production limitations](docs/deployment/source-credentials.md).
-- Internal hostname-verified, IP-pinned TLS transport and a
+- Internal hostname-verified, IP-pinned TLS transport,
+  [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md) and a
   [narrow offline SQL admission gate](docs/architecture/sql-admission.md) are
   implemented but not wired into an analytical runner.
-  [Latest accepted source/authorization/TLS run](https://github.com/om306316/QueryPilot/actions/runs/47407816056)
-  passed 279 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
+  [Latest accepted source/authorization/TLS/catalog run](https://github.com/om306316/QueryPilot/actions/runs/47423151253)
+  passed 420 backend/AI tests, 32 frontend tests, migrations, Redis/worker,
   Compose and the connected Chromium flow.
 - Exact offline [demo ledger calculations](docs/architecture/demo-ledger.md)
   cover cent allocation, recognition, distinct-order AOV and explicit

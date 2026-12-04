@@ -637,7 +637,7 @@ additional blocking dependencies are called out where material.
 | 3 | PostgreSQL connector and pooling | Partially implemented | Internal IP-pinned TLS passed actual acceptance; bounded metadata reader added; runtime connector, complete isolation verification and pooling absent |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Partially implemented | Encrypted development HTTP/UI passed PostgreSQL/Chromium; internal pinned TLS case passed, production KMS/IAM, runner wiring and egress remain open |
-| 3 | Connection testing and atomic schema discovery | Partially implemented | Internal bounded metadata inspection added; actual gate pending; no runtime connection test or atomic versioned publication |
+| 3 | Connection testing and atomic schema discovery | Partially implemented | Internal bounded metadata inspection passed PostgreSQL acceptance; no runtime connection test or atomic versioned publication |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
@@ -919,6 +919,23 @@ passes **367 cases**, with **53 integration skips**. Ruff and mypy (**79 files**
 pass. The ten new actual PostgreSQL cases and complete cloud acceptance remain
 pending. See the
 [supported subset and remaining boundaries](architecture/postgres-catalog.md).
+
+### Actual metadata-reader acceptance
+
+Commit `2acd7761de6738c65abc8d5a3bed29021a846ecc` passed every job in
+[47423151253](https://github.com/om306316/QueryPilot/actions/runs/47423151253).
+Observed results: **420 backend/AI cases**, **32 frontend cases**, migrations/
+drift, Redis/worker, dependency audits, real TLS, Compose and Chromium. All ten
+new PostgreSQL cases passed against the isolated synthetic source and an actual
+separate login reader. Composite/dropped-column key positions, selected-only FK
+edges and owner/SET ROLE/write/MAINTAIN/ungranted/view/inheritance/wide-table
+denials were observed. Offline cases verify exact 32-table/512-column/2,048-total/
+128-FK ceilings and reject oversized inventories without partial returns.
+
+This supersedes the pending metadata-reader gate above. It does not publish a
+trusted catalog, prove source row policy or enable runtime connections/queries.
+Private visibility and unchanged main were rechecked; no PR or paid resource was
+created, and each code-push compute snapshot was net zero.
 
 ## Immediate next milestone and verification gate
 

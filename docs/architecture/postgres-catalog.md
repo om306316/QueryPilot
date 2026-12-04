@@ -78,4 +78,8 @@ rejection. Record actual acceptance only after observing the complete CI gate.
 
 Local regression passes 367 backend/AI cases with 53 integration skips; all 32
 offline catalog cases, Ruff and mypy (79 files) pass. The ten new actual
-PostgreSQL cases remain pending the cloud gate.
+PostgreSQL cases passed in
+[actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47423151253)
+at `2acd7761de6738c65abc8d5a3bed29021a846ecc`. The complete run passed 420
+backend/AI cases, 32 frontend cases, migrations/drift, Redis/worker, audits, real
+TLS, Compose and Chromium. The local host did not run PostgreSQL.
