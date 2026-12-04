@@ -8,9 +8,16 @@ from uuid import uuid4
 import psycopg
 import pytest
 from psycopg import sql
+from psycopg.types.json import set_json_loads
 
 from ai_engine.demo.commerce import CommerceFixture, fixture_json, generate_commerce, manifest_for
 from ai_engine.demo.postgres import DemoInitializationDenied, initialize_demo
+from ai_engine.sql.explain import (
+    EstimateDisposition,
+    EstimatePolicy,
+    EstimateReason,
+    assess_postgres_explain,
+)
 from backend.tests.demo_database import DATABASE_URL, demo_database
 from backend.tests.demo_database import demo_dsn as _dsn
 from infrastructure.scripts.seed_demo import main
@@ -18,6 +25,33 @@ from infrastructure.scripts.seed_demo import main
 pytestmark = pytest.mark.skipif(
     not DATABASE_URL, reason="Requires disposable PostgreSQL with CREATEDB and CREATEROLE"
 )
+
+
+def test_plain_postgres_explain_wire_estimates_are_parsed_in_a_read_only_transaction() -> None:
+    with demo_database() as connection:
+        initialize_demo(connection)
+        set_json_loads(
+            lambda value: value.encode("utf-8") if isinstance(value, str) else value,
+            context=connection,
+        )
+        with connection.transaction():
+            connection.execute("SET TRANSACTION READ ONLY")
+            row = connection.execute(
+                "EXPLAIN (FORMAT JSON, COSTS TRUE) SELECT sum(amount) FROM commerce.payments "
+                "WHERE payment_status = %s",
+                ("captured",),
+            ).fetchone()
+        assert row is not None and isinstance(row[0], bytes)
+        assessment = assess_postgres_explain(row[0])
+        assert assessment.disposition == EstimateDisposition.WITHIN_ESTIMATE
+        assert assessment.estimate.node_count >= 2
+        assert assessment.estimate.max_node_rows > 0
+        constrained = assess_postgres_explain(
+            row[0],
+            policy=EstimatePolicy(soft_total_cost=Decimal("0.01"), hard_total_cost=Decimal("0.02")),
+        )
+        assert constrained.disposition == EstimateDisposition.REJECTED
+        assert EstimateReason.COST_HARD in constrained.reasons
 
 
 def test_real_seed_rows_and_independent_sql_recognition_decomposition_and_fanout() -> None:

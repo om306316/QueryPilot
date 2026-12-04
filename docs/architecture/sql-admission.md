@@ -55,10 +55,12 @@ the corpus, not merely adjusting a version range.
 This component does not produce a signed execution artifact or approval.
 Source-enforced row isolation, vetted base types/objects, live tenant/source/
 column grants, pinned catalog/metric/policy revisions, binding digest, expiry,
-cost EXPLAIN/review, safe fixed search path, driver parameter adaptation,
+source-bound cost EXPLAIN/review, safe fixed search path, driver parameter adaptation,
 read-only database privileges/transactions, independent timeouts/cancellation,
 result byte/cell caps and cross-tenant artifact fencing remain separate gates.
 No caller may execute the returned SQL merely because syntax admission passed.
+A separate [bounded EXPLAIN estimate parser](explain-estimates.md) now implements
+offline assessment only, not plan dispatch, origin verification or approval.
 
 The PostgreSQL acceptance test runs canonical output with real bound values
 against a disposable synthetic schema under SELECT-only/read-only controls.

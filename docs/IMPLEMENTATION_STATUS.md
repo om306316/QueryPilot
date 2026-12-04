@@ -1112,6 +1112,29 @@ verified included allowance. Repository remains private and main remains
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. No hosted tracing client, live model,
 analytical endpoint or new paid resource was enabled.
 
+## Phase 4 independent increment: bounded EXPLAIN estimate assessment
+
+Added `ai_engine/sql/explain.py`, synthetic cases in
+`ai_engine/tests/test_explain.py` and an actual plain-EXPLAIN wire case in
+`ai_engine/tests/test_demo_postgres.py`. The offline parser bounds UTF-8 JSON
+bytes/depth, plan nodes/depth and numeric representation; rejects duplicate,
+missing, nonfinite, unsupported or executed-plan data; and retains only exact
+numeric estimates and input identity, not query/source text.
+
+Explicit validated policy assesses root planner cost, maximum node cardinality
+and estimated rows-times-width. Soft threshold crossings require review, hard
+crossings reject, and child work estimates are not hidden by a root LIMIT.
+Assessments contain actual policy values and are deliberately not execution
+approvals, timing/memory promises or proof of plan/SQL/source binding.
+
+All **55 offline cases** pass; the new actual PostgreSQL case skips locally
+without an authorized disposable service. Full local regression passes **581
+cases / 79 integration skips**; Ruff formatting/checks and mypy (97 files) pass
+and OpenAPI is unchanged. Actual private Actions acceptance is pending. See
+[policy, bounds and remaining gates](architecture/explain-estimates.md).
+No source connection, SQL dispatcher, application endpoint or approval flow
+is enabled by this increment.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

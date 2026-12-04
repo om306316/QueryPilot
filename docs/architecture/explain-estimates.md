@@ -1,0 +1,70 @@
+# Bounded PostgreSQL EXPLAIN estimates
+
+`ai_engine/sql/explain.py` parses **untrusted plain-EXPLAIN JSON** and assesses
+estimates against explicit conservative thresholds. It never issues SQL,
+connects to a database, proves a plan's origin or grants execution approval.
+`within_estimate` deliberately does not mean safe, authorized or executed.
+
+## Parsing and retained information
+
+Input must be one UTF-8 JSON document with one top-level plan. Limits are
+65,536 raw bytes, JSON depth 128, 256 plan nodes and plan depth 32. The predecode
+depth guard respects quoted strings/escapes. Duplicate keys, nonfinite numbers,
+missing estimates, coercible/bool/fractional row counts, invalid children and
+unknown node types reject with static rule IDs. Supported nodes cover the
+ordinary single-table scan/aggregate/sort/limit subset, not foreign/custom scans,
+functions, writes or a general PostgreSQL planner grammar.
+
+Costs retain exact Decimal values with bounded precision/exponents. Counts and
+widths are bounded nonnegative integers. The result retains root total cost,
+maximum estimated row count across **all** nodes, maximum node rows times row
+width, node count/depth and a SHA-256 identity of the input bytes. Query text,
+relation/index names, filters and other raw fields are not returned or logged.
+The digest is unkeyed integrity/identity, not source attestation or a signature.
+
+Output carrying execution/actual-row fields rejects. This check cannot undo a
+query already run by a caller: a future dispatcher must use plain
+`EXPLAIN (FORMAT JSON, COSTS TRUE)`, **never EXPLAIN ANALYZE**.
+
+## Conservative policy
+
+Default soft/hard thresholds are respectively:
+
+| Estimate | Soft | Hard |
+|---|---:|---:|
+| Root total planner cost | 10,000 | 100,000 |
+| Maximum node rows | 100,000 | 1,000,000 |
+| Maximum node rows times width, bytes | 67,108,864 | 268,435,456 |
+
+These are explicit initial internal defaults, not measured production SLOs.
+Policy values are validated and included in every assessment. Above a soft
+threshold requires review; above any hard threshold rejects. Exact threshold
+values remain in the lower tier. All exceeded dimensions are retained, and
+hard rejection wins over review. A root LIMIT cannot hide a larger child's
+estimated cardinality.
+
+PostgreSQL cost units are **not money or milliseconds**. Rows times width is an
+estimated row-volume signal, **not actual memory, wire bytes or total work**.
+Statistics can be stale, wrong or adversarial; parallel plans can report
+per-worker quantities. Even a low estimate can run slowly or return huge cells.
+No automatic approval or human-review workflow is implemented by this parser.
+
+## Verification and prerequisites
+
+`ai_engine/tests/test_explain.py` covers exact decimal and row/volume boundaries,
+all-child inspection, unsupported/executed/malformed plans, unknown estimates,
+duplicate/invalid JSON, numeric representation, exact byte/node/depth limits,
+quoted escapes and invalid/inverted policy.
+
+`ai_engine/tests/test_demo_postgres.py` adds a disposable PostgreSQL test which
+obtains actual plain-EXPLAIN bytes for a fixed synthetic aggregate inside a
+read-only transaction, then applies default and deliberately constrained
+policies. It does not execute generated analytical SQL or establish a runtime
+connector. Locally it skips without an authorized PostgreSQL test service.
+
+Before any real dispatch, bind the exact current SQL/parameters, source,
+credentials, grants, schema/metric versions and cost policy to a verified plan
+producer. Implement immutable approvals/expiry, tenant-owned jobs and effect
+records, source-enforced row isolation, restricted objects/types/roles, read-only
+transactions, server settings/timeouts, bounded fetch/cells/results and
+cancel/reconciliation. This parser is only one offline prerequisite.

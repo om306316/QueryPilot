@@ -89,6 +89,10 @@ proceeds incrementally with verification gates, not repeated approval gates.
   synthetic fixtures. It has no durable job, runtime endpoint or SQL authority.
   Its [actual integration gate](https://github.com/om306316/QueryPilot/actions/runs/47439859790)
   passed 604 backend/AI cases, 32 frontend cases and Compose/Chromium.
+- An offline [EXPLAIN estimate boundary](docs/architecture/explain-estimates.md)
+  bounds and validates PostgreSQL plan JSON, checks cost/cardinality/estimated
+  row-volume thresholds and requests review or rejects high estimates.
+  It does not dispatch SQL or approve execution.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
