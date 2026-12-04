@@ -51,6 +51,7 @@ jobs:
       - run: uv run --no-sync alembic -c backend/alembic.ini upgrade head
       - run: uv run --no-sync alembic -c backend/alembic.ini check
       - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync python -m infrastructure.scripts.prune_sessions --batch-size 1 --max-batches 1
       - run: uv run --no-sync python -m infrastructure.scripts.verify_worker
       - run: uv run --no-sync python -m infrastructure.scripts.export_openapi
       - run: git diff --exit-code -- docs/api/openapi.json

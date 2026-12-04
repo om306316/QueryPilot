@@ -18,6 +18,7 @@ class AuthSession(Base):
             name="fk_session_membership",
         ),
         Index("ix_auth_sessions_user", "user_id"),
+        Index("ix_auth_sessions_expiry", "expires_at", "id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)

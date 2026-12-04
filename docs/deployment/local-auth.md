@@ -138,8 +138,33 @@ fresh login. Successful membership changes and revocations are atomically audite
 All membership writers and session issuance serialize on the organization row
 before reauthorization; future invitation/admin writers must preserve this order.
 The name-column UPDATE grant permits this row lock, not arbitrary owner access.
-Membership mutation integration/browser acceptance is pending.
+[Membership mutation acceptance](https://github.com/om306316/QueryPilot/actions/runs/47341620845)
+passed all jobs, 54 backend tests, 13 frontend tests and Chromium last-admin
+rejection. PostgreSQL also verified successful mutations, revision/tenant
+boundaries, scoped revocation, issue/disable races and audit-failure rollback.
 
 Password reset/verification,
-session cleanup, invitations, API keys, production runtime-role automation and
+automated session cleanup scheduling, invitations, API keys, production runtime-role automation and
 production abuse/ingress policy remain separate work.
+
+## Expired-session maintenance
+
+Use the control-plane maintenance identity, never an API or customer-source
+connection, to run:
+
+```powershell
+uv run --no-sync python -m infrastructure.scripts.prune_sessions --batch-size 250 --max-batches 10
+```
+
+The command reads `QUERYPILOT_DATABASE_URL` through the existing configuration.
+It deletes only families whose absolute expiry has passed, cascades their
+token digests and prints only a removed-family count. Unexpired families retain
+all consumed refresh digests, including revoked families, so replay detection
+is not weakened. Audit events and actor memberships are never pruned here.
+Each transaction takes at most 1,000 families, skips locked rows and uses a
+30-second statement deadline; the command takes at most 100 batches. Cascaded token
+work is bounded by the SQL deadline, not a separately measured token-row cap.
+An expiry/ID index supports selection. Concurrent sweepers may leave locked
+expired families for a later invocation; a zero count is not a completeness
+guarantee. No scheduler is installed and production retention requirements
+remain an operator decision. Actual maintenance integration acceptance is pending.

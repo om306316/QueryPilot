@@ -341,9 +341,29 @@ in the development setup and configured for disposable CI identities.
 New tests exercise concurrent last-admin changes, revision conflicts,
 cross-tenant denial, scoped revocation, issue/disable races and audit-failure
 rollback; the HTTP and Chromium flows now exercise the mutation boundary.
-Actual integration/browser acceptance for this increment is pending.
+[Actual membership acceptance](https://github.com/om306316/QueryPilot/actions/runs/47341620845)
+at `8aa731eda31ebbff910da9dedb4d965c87ea82b1` passed all jobs,
+**54 backend tests**, **13 frontend tests** and Chromium last-admin rejection
+followed by the existing account/audit lifecycle. PostgreSQL verified concurrent
+last-admin preservation, session-issuance races, audit rollback and scoped revocation.
 Invitations, full pagination, global-user administration, denied-action security
 telemetry and production onboarding remain incomplete.
+
+## Phase 2 bounded expired-session maintenance
+
+Added [maintenance service](../backend/app/services/session_retention.py),
+[bounded CLI](../infrastructure/scripts/prune_sessions.py),
+[expiry index migration](../backend/migrations/versions/0005_session_retention.py)
+and a disposable PostgreSQL test. Maintenance removes only absolutely expired
+families and cascaded token digests; live/revoked but unexpired families retain
+their replay history. Audit and actor records remain untouched.
+Each batch has a 1,000-family maximum, skips locked rows and applies a 30-second
+statement deadline. The CLI has a 100-batch maximum and reports only counts,
+not identities or digests. No scheduler is installed; operator retention policy
+and dedicated production maintenance provisioning remain pending.
+Local checks pass: strict typing/lint, **39 backend tests / 16 integration skips**,
+and CLI help. Actual migration/drift, retention integration and CLI acceptance
+are pending in the existing private Actions gate.
 
 ## Feature tracker
 
@@ -366,8 +386,8 @@ additional blocking dependencies are called out where material.
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
 | 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal/HTTP/Chromium lifecycle verified; verification/recovery/retention hardening outstanding |
-| 2 | Organizations, invitations and memberships | Partially implemented | Scoped current/member/audit previews passed actual PostgreSQL; invitations/management absent |
-| 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
+| 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
+| 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
@@ -397,7 +417,7 @@ additional blocking dependencies are called out where material.
 | 6 | Recharts visualizations and data inspection | Not implemented | Compatible types only; actual results and units |
 | 6 | CSV/HTML report export and report sharing | Not implemented | Formula-safe exports, authorization and expiry tests |
 | 6 | Searchable query/conversation history and reopen | Not implemented | Show historical freshness and pinned versions |
-| 6 | Users/roles/permissions/audit/settings UI | Partially implemented | Admin member/audit previews connected; UI/browser gate pending; editing/settings/last-admin guard absent |
+| 6 | Users/roles/permissions/audit/settings UI | Partially implemented | Member/audit previews and revision-checked access editing verified; broader settings/grants absent |
 | 6 | Evaluation dashboard | Not implemented | Distinguish not run/unavailable from a measured zero |
 | 7 | Deterministic e-commerce seed and anomaly manifest | Not implemented | Synthetic only; implement the approved ledger/time semantics |
 | 7 | >=100 reference-backed benchmark cases | Not implemented | Include ten requested demos, safety and ambiguity cases |
@@ -416,8 +436,8 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 by verifying membership controls in the real PostgreSQL/Chromium Compose
-gate, then implementing invitations and remaining identity lifecycle work. Do not expose
+Phase 2 by verifying bounded session maintenance in real PostgreSQL, then
+implementing invitations and remaining identity lifecycle work. Do not expose
 this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
