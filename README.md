@@ -7,7 +7,7 @@ question, retrieve authorized schema and approved business definitions, plan an
 analysis, independently validate SQL, execute within strict database limits, then
 present only conclusions grounded in actual results.
 
-**Current state: Phase 1 integration passed; Phase 2 tenant kernel in progress.**
+**Current state: Phase 1 and tenant-kernel integration passed; Phase 2 authentication in progress.**
 This is not yet a working AI analyst. Authentication, end-to-end tenant APIs, database connectors, SQL generation,
 charts, conversations and evaluations are **not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
@@ -19,7 +19,7 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - Validated environment settings, safe error envelopes and correlation IDs.
 - Structured metadata-only application logs; secret settings are masked.
 - Internal transactional outbox and idempotent smoke-job completion.
-- An Alembic migration for internal jobs/outbox (no user/tenant data yet).
+- Alembic migrations for internal jobs/outbox and tenant/authentication state.
 - React overview with actual API/readiness requests, refresh, responsive layout
   and light/dark theme. It does not display simulated analytics.
 - Dependency lockfiles, generated TypeScript API types, local Compose assets
@@ -27,8 +27,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
   passed real PostgreSQL migrations, Redis/Celery delivery and full Compose boot.
 - A first Phase 2 increment adds tenant-owned organization/membership/audit models,
   server-only access primitives, composite ownership and forced PostgreSQL RLS.
-  Its security tests must pass under a non-owner role before this increment is
-  marked verified. No identity resolver or authenticated tenant API exists yet.
+  Its [acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47330006091)
+  passed all 30 backend tests, including non-owner RLS/pool-reuse cases.
+- Internal Argon2id password primitives and opaque access/refresh session storage
+  with rotation, replay revocation, expiry and live membership checks are being
+  verified. These are not registration/login endpoints or a complete login system.
+  No HTTP identity resolver or authenticated tenant API exists yet.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

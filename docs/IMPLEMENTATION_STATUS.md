@@ -157,11 +157,56 @@ test/migration account, never the future API runtime role.
 
 Local checkpoint: strict typing/lint pass; **25 tests pass and 5 PostgreSQL
 integration tests skip** without an authorized local test database.
-Actual cloud verification of the new tenant migration/security suite is pending.
-Authentication/session/CSRF, API keys, invitations, public onboarding, rate limits,
+Actual [tenant-kernel acceptance](https://github.com/om306316/QueryPilot/actions/runs/47330006091)
+passed at `efe11cb6dc6e08f3467b56bce4358eb22de51a7c`: **30 backend tests**
+(no skips), migration/drift checks, real Redis/Celery delivery, frontend and
+Compose startup all passed. The preceding run passed the four adversarial tenant
+tests but exposed an Alembic path-separator deprecation in the pre-existing
+migration-head test; `path_separator = os` resolves it without suppressing warnings.
+Authentication HTTP endpoints/CSRF, API keys, invitations, public onboarding, rate limits,
 runtime least-privilege role provisioning and tenant APIs are **not implemented**.
 The development Compose owner role still bypasses RLS; policy existence is not a
 claim that the application's complete tenancy boundary is ready.
+
+## Phase 2 second increment: internal session lifecycle
+
+Added [Argon2id primitives](../backend/app/security/passwords.py),
+[session models](../backend/app/models/authentication.py),
+[migration](../backend/migrations/versions/0003_session_lifecycle.py), and
+[internal session service](../backend/app/security/sessions.py). Password input
+is bounded to 15-128 Unicode characters, never silently trimmed/normalized.
+The RFC 9106 memory-constrained profile uses 64 MiB, three iterations and four
+lanes; deployment-specific latency/concurrency tuning is still required.
+
+Session secrets contain 256 random bits; only SHA-256 digests are persisted.
+Access lasts at most 15 minutes; session families have a non-sliding 30-day
+absolute expiry. Refresh consumes the previous token and invalidates its access
+token. A PostgreSQL family-row lock serializes refreshes; a reused refresh token
+revokes the entire family, including a concurrent winner. The service owns its
+transaction so replay denial cannot accidentally roll back revocation. Live
+membership checks apply at issue/authenticate/refresh; detecting a disabled
+membership persistently revokes that family. Explicit logout and user-wide
+revocation are internal operations. Returned identity must still be reauthorized
+in each tenant-data transaction.
+
+Authentication tables are deliberately global bootstrap state with a composite
+membership FK, not protected by a tenant context that is not established yet.
+They must only be reachable through the trusted authentication adapter, never
+generic tenant CRUD. No HTTP endpoints or client-supplied identity assertions
+are accepted. Spent tokens are retained for replay detection; bounded cleanup
+after family expiry and retention policy is not implemented.
+
+[Password tests](../backend/tests/test_passwords.py) pass locally.
+[Session integration tests](../backend/tests/test_session_postgres.py) cover
+restricted-role rotation, hashed storage, concurrent replay, durable family
+revocation, expiry, logout, disabled memberships and cross-family separation.
+Shared synthetic database setup lives in
+[tenant_database.py](../backend/tests/tenant_database.py). Local checks pass:
+**29 tests passed, 8 PostgreSQL tests skipped**; typing/lint pass and dependency
+audit is clean. Actual cloud verification of the new session increment is pending.
+Credential persistence, credential-to-identity adapter, registration/login,
+cookies/CSRF, anti-enumeration/abuse controls and verification/recovery remain
+unimplemented; this is not a publicly usable authentication system.
 
 ## Feature tracker
 
@@ -183,10 +228,10 @@ additional blocking dependencies are called out where material.
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Not implemented | Credential hashing, abuse controls and token lifecycle tests |
-| 2 | Session rotation, refresh, logout and CSRF | Not implemented | Verify refresh reuse revocation and cross-origin rejection |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal session lifecycle authored; real session run pending; HTTP cookies/CSRF absent |
 | 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
-| 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/tests authored; actual tenant security run pending; API/worker isolation not complete |
+| 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Safe headers/CORS and internal append-only audit exist; auth/action audit wiring and rate limits absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
@@ -234,7 +279,7 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Complete
-Phase 2 tenant-kernel PostgreSQL acceptance in the bounded private Actions
+Phase 2 session-lifecycle PostgreSQL acceptance in the bounded private Actions
 workflow, then continue authentication/tenancy increments. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.
