@@ -42,4 +42,9 @@ Focused cases exercise both directions of invalid graph validation, deterministi
 ordering, strict/unknown/corrupt JSON, redacted errors and the exact byte ceiling
 versus one byte over using non-ASCII escape expansion. All 31 codec cases pass
 locally; full backend/AI regression passes 398 cases with 53 integration skips.
-Ruff and mypy (80 files) pass. Actual cloud regression acceptance remains pending.
+Ruff and mypy (80 files) pass. Actual private Actions
+[47426293433](https://github.com/om306316/QueryPilot/actions/runs/47426293433)
+passed at `47b94ac40f5a92bac8ff20887b3dabc024262895`: all 451 backend/AI cases,
+32 frontend cases, migrations/drift, Redis/worker, actual source TLS, Compose
+and Chromium. This verifies the codec and existing gates, not publication or
+analytical execution.

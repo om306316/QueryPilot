@@ -952,8 +952,17 @@ service. Tenant/source/credential revision binding, atomic version/head storage,
 logical grants and execution remain absent. Tests cover exact byte boundaries
 with non-ASCII expansion and both encode/decode validation. All 31 codec cases
 pass locally; full backend/AI regression passes **398 cases / 53 integration
-skips**. Ruff and mypy (80 files) pass. Actual cloud acceptance is pending.
+skips**. Ruff and mypy (80 files) pass.
 See [format and trust boundary](architecture/catalog-document.md).
+
+Actual private Actions
+[47426293433](https://github.com/om306316/QueryPilot/actions/runs/47426293433)
+passed every job at `47b94ac40f5a92bac8ff20887b3dabc024262895`: **451 backend/AI
+cases, 32 frontend cases**, migrations/drift, Redis/worker, actual source TLS,
+Compose and Chromium. Repository visibility remains private and main remains
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`. The pre-push Actions usage snapshot
+was net zero within the verified included allowance; no billing or provisioning
+change was made.
 
 ## Immediate next milestone and verification gate
 
