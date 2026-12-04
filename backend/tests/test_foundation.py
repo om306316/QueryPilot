@@ -57,6 +57,7 @@ async def test_readiness_and_platform_contract(ready: bool, expected: int) -> No
         platform = (await client.get("/api/v1/platform")).json()
         assert platform["data"]["analytics_available"] is False
         assert platform["data"]["milestone"] == "foundation"
+        assert platform["data"]["authentication_available"] is False
         assert (await client.get("/health/live")).status_code == 200
         response = await client.post("/api/v1/analytics/query", json={"question": "SELECT 1"})
         assert response.status_code == 404

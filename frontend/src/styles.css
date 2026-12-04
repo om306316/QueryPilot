@@ -92,6 +92,20 @@ h2 { font-size: 22px; font-weight: 550; line-height: 1.35; letter-spacing: -0.5p
 .approach > p { max-width: 740px; }
 .approach a { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; margin-top: 24px; font-weight: 600; }
 footer { color: var(--cp-text-soft); font-size: 11px; padding-top: 36px; }
+.account-card { max-width: 760px; }
+.credentials { border: 0; padding: 0; margin: 0; min-width: 0; }
+.auth-form { display: grid; gap: 8px; max-width: 480px; margin: 24px 0; }
+.auth-form label { margin-top: 12px; font-size: 13px; font-weight: 600; }
+.auth-form input { width: 100%; padding: 10px 12px; border: 1px solid var(--cp-border-strong); border-radius: 0.625rem; background: var(--cp-bg-elevated); color: var(--cp-text); font: inherit; }
+.auth-form input[aria-invalid="true"] { border-color: var(--cp-danger); }
+.auth-form small { color: var(--cp-text-muted); }
+.auth-form .button { margin-top: 16px; }
+.field-error { color: var(--cp-danger) !important; font-size: 13px; }
+.auth-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.session-details dl { display: grid; gap: 8px; }
+.session-details dt { font-weight: 600; font-size: 12px; color: var(--cp-text-muted); }
+.session-details dd { margin: 0 0 12px; overflow-wrap: anywhere; }
+.session-details code { font-family: Consolas, "Courier New", Courier, monospace; font-size: 13px; }
 @media (max-width: 1000px) { main { padding: 32px; } .layout { grid-template-columns: 208px minmax(0, 1fr); } .sidebar { padding: 24px 16px; } }
 @media (max-width: 720px) { .layout { display: block; } .sidebar { padding: 16px 20px; border-right: 0; border-bottom: 1px solid var(--cp-border); flex-direction: row; align-items: center; justify-content: space-between; } .sidebar nav, .workspace-label, .sidebar-bottom p, .sidebar-bottom .badge { display: none; } .sidebar-bottom { margin: 0; padding: 0; } main { padding: 28px 20px; } .page-heading { align-items: flex-start; flex-direction: column; } .hero { padding: 28px; } .hero-symbol { display: none; } .status-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }

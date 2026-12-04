@@ -51,8 +51,9 @@ remain prerequisites; table policies alone do not complete tenant isolation.
 The restricted-role tenant suite passed the
 [tenant acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47330006091).
 Internal password/session primitives do not enable public login. The new
-development credential/cookie/CSRF/abuse-control adapter is opt-in and its
-integration gate is pending. Session bootstrap
+development credential/cookie/CSRF/abuse-control adapter is opt-in and passed its
+[database HTTP gate](https://github.com/om306316/QueryPilot/actions/runs/47334194471).
+Actual connected browser acceptance is pending. Session bootstrap
 tables are global and require a narrowly privileged authentication runtime role;
 never expose them through tenant CRUD or general worker repositories.
 Do not expose Compose to the internet or connect a customer database.

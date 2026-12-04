@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ArrowUpRight, Database, Moon, ShieldCheck, Sun } from "lucide-react";
-import { Link, Route, Routes } from "react-router";
+import { Link, NavLink, Route, Routes } from "react-router";
 import { Button } from "./components/ui/button";
+import { Account } from "./components/Account";
 import { fetchPlatform, fetchReadiness } from "./services/platform";
 import { usePreferences } from "./stores/preferences";
 
@@ -34,6 +35,7 @@ function Foundation() {
         <p>The platform foundation is available for engineering verification.
           Database connections and analytical queries are not enabled yet.</p>
         <span className="badge"><ShieldCheck size={14} aria-hidden />Source execution disabled</span>
+        <p><Link to="/account">Account and development workspace</Link></p>
       </section>
       <section className="status-grid" aria-label="Live service status" aria-live="polite">
         <article className="card">
@@ -69,7 +71,10 @@ export default function App() {
       <aside className="sidebar">
         <Link className="brand" to="/"><span className="brand-icon">Q</span>QueryPilot</Link>
         <p className="workspace-label">ENGINEERING WORKSPACE</p>
-        <nav aria-label="Main navigation"><Link className="nav-active" to="/"><Activity size={18} aria-hidden />Overview</Link></nav>
+        <nav aria-label="Main navigation">
+          <NavLink end className={({ isActive }) => isActive ? "nav-active" : undefined} to="/"><Activity size={18} aria-hidden />Overview</NavLink>
+          <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/account"><ShieldCheck size={18} aria-hidden />Account</NavLink>
+        </nav>
         <div className="sidebar-bottom"><span className="badge">Foundation milestone</span>
           <p>Synthetic development only.<br />No customer data connected.</p>
           <Button variant="outline" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
@@ -80,6 +85,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Foundation />} />
+          <Route path="/account" element={<Account />} />
           <Route path="*" element={<section className="card"><h1>Page not found</h1><Link to="/">Return to overview</Link></section>} />
         </Routes>
         <footer>QueryPilot / Enterprise analytics, grounded in evidence.</footer>

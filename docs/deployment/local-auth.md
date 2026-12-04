@@ -94,8 +94,18 @@ non-owner RLS, cross-tenant selectors, hash storage, revision changes, disabled
 users and logout; a disposable Redis test races requests against the exact
 threshold. Set `QUERYPILOT_TEST_REDIS_URL` explicitly to run the latter.
 
-New HTTP/database integration acceptance is pending. Previous tenant/session
-kernel acceptance does not prove this increment. Full browser UI, real browser
-cookie behavior, authentication audit wiring, password reset/verification,
+The [credential HTTP acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47334194471)
+passed all 46 backend tests, including actual PostgreSQL HTTP and atomic Redis
+limits, migration/drift, worker delivery and Compose boot.
+
+The `/account` screen now uses React Hook Form/Zod against real authentication
+APIs, with disabled, pending, denied, unavailable and signed-in states. It reads
+runtime availability from `/platform`, not a frontend feature-flag guess.
+Browser secrets never enter localStorage/sessionStorage. Refresh is manual,
+single-flight per tab and has no automatic retry.
+
+A real Chromium Compose test is authored for registration, HttpOnly cookie
+metadata, renewal, logout and login under the restricted API role. Its actual
+cloud execution is pending. Authentication audit wiring, password reset/verification,
 session cleanup, invitations, API keys, production runtime-role automation and
 production abuse/ingress policy remain separate work.

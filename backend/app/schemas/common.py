@@ -32,3 +32,4 @@ class PlatformData(BaseModel):
     version: str
     milestone: Literal["foundation"] = "foundation"
     analytics_available: Literal[False] = False
+    authentication_available: bool = False

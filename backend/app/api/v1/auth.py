@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from backend.app.core.config import Settings
 from backend.app.repositories.organizations import OrganizationRepository
 from backend.app.schemas.auth import CsrfData, IdentityData, LoginInput, RegistrationInput
-from backend.app.schemas.common import Envelope, Meta
+from backend.app.schemas.common import Envelope, ErrorEnvelope, Meta
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.local_auth import (
     InvalidOrganizationName,
@@ -23,7 +23,19 @@ from backend.app.security.rate_limits import AbuseControlUnavailable, RateLimite
 from backend.app.security.sessions import RefreshStatus, SessionSecrets
 from backend.app.security.tenant_scope import load_tenant_access
 
-router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
+router = APIRouter(
+    prefix="/api/v1/auth",
+    tags=["authentication"],
+    responses={
+        401: {"model": ErrorEnvelope},
+        403: {"model": ErrorEnvelope},
+        404: {"model": ErrorEnvelope},
+        409: {"model": ErrorEnvelope},
+        422: {"model": ErrorEnvelope},
+        429: {"model": ErrorEnvelope},
+        503: {"model": ErrorEnvelope},
+    },
+)
 
 
 @dataclass(frozen=True)

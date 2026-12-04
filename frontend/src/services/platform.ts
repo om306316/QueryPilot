@@ -8,6 +8,7 @@ const platform = z.object({
     version: z.string(),
     milestone: z.literal("foundation"),
     analytics_available: z.literal(false),
+    authentication_available: z.boolean(),
   }),
   meta,
 });

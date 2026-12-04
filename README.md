@@ -35,7 +35,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
   A subsequent [development-only authentication API](docs/deployment/local-auth.md)
   adds credential-backed registration/login/me/refresh/logout, Origin/CSRF checks,
   Redis throttling and a non-owner runtime-role startup guard. It is off by default
-  and rejected in production; its new database/HTTP integration gate is pending.
+  and rejected in production. Its
+  [database/HTTP gate](https://github.com/om306316/QueryPilot/actions/runs/47334194471)
+  passed actual PostgreSQL and Redis checks.
+- The `/account` screen connects real registration/login/session/logout APIs,
+  using React Hook Form and Zod. Runtime-disabled and service-error states do not
+  show a fake signed-in workspace. Actual Chromium Compose acceptance is pending.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

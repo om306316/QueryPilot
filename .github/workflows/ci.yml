@@ -83,5 +83,35 @@ jobs:
       - run: docker compose -f .devcontainer/docker-compose.yml config --quiet
       - run: docker compose up --build --wait --wait-timeout 240
       - run: curl --fail http://localhost:8080/health/ready
+      - name: Provision restricted browser-test identity
+        run: |
+          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U querypilot -d querypilot <<'SQL'
+          CREATE ROLE querypilot_browser LOGIN PASSWORD 'ci-browser-only-password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE querypilot TO querypilot_browser;
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE ON SCHEMA public TO querypilot_browser;
+          GRANT SELECT ON alembic_version, system_jobs, outbox_events, users TO querypilot_browser;
+          GRANT INSERT ON users TO querypilot_browser;
+          GRANT SELECT, INSERT ON local_credentials, organizations, memberships, audit_events TO querypilot_browser;
+          GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_browser;
+          SQL
+      - name: Enable gated authentication for browser acceptance
+        env:
+          QUERYPILOT_RUNTIME_DATABASE_URL: postgresql+asyncpg://querypilot_browser:ci-browser-only-password@postgres:5432/querypilot
+          QUERYPILOT_LOCAL_AUTH_ENABLED: "true"
+          QUERYPILOT_AUTH_ORIGIN: http://localhost:8080
+        run: |
+          docker compose up --wait --wait-timeout 120 backend
+          docker compose restart frontend
+          docker compose up --no-deps --wait --wait-timeout 60 frontend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-fund --no-audit
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
       - if: always()
         run: docker compose down --volumes

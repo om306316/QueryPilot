@@ -242,10 +242,33 @@ Updated generated OpenAPI/TypeScript contracts and hash-pinned image requirement
 checks pass: **36 tests passed, 10 integration tests skipped**, strict typing and
 dependency audit clean. New
 [PostgreSQL HTTP tests](../backend/tests/test_local_auth_postgres.py) and
-[Redis concurrency test](../backend/tests/test_rate_limit_redis.py) are authored;
-their actual cloud acceptance is pending. No UI, public registration,
-verification/recovery, invitations, auth-action audit wiring or API keys are
-claimed implemented.
+[Redis concurrency test](../backend/tests/test_rate_limit_redis.py) passed actual
+[credential HTTP acceptance](https://github.com/om306316/QueryPilot/actions/runs/47334194471)
+at `e47eb6cd8ed71baba5b82e361d9c378e7aa161a0`: **46 backend tests passed**
+without skips, migration/drift, Redis/Celery delivery, frontend and Compose all
+passed. Public registration, verification/recovery, invitations, auth-action
+audit wiring and API keys remain unimplemented.
+
+## Phase 2 connected development account UI
+
+Added [account screen](../frontend/src/components/Account.tsx),
+[typed cookie/CSRF client](../frontend/src/services/auth.ts),
+[account tests](../frontend/tests/Account.test.tsx) and
+[Chromium acceptance](../frontend/e2e/authentication.spec.ts).
+The UI queries server-side runtime availability, validates forms through React
+Hook Form/Zod, displays actual identity/role/organization and handles disabled,
+pending, denied and unavailable states explicitly. Tokens remain HttpOnly;
+refresh is manual, single-flight per tab and never automatically retried.
+Identity checks are cancelled before replacing cached session state, and
+authentication mutations disable competing form actions.
+
+Local checks: **8 frontend tests passed**, frontend typing/lint/build and
+production dependency audit passed. Backend checks remain **36 passed / 10 local
+integration skips**. CI now provisions a separate synthetic non-owner API role,
+starts the real Compose API with development auth enabled, installs Chromium
+and exercises registration/cookie metadata/renewal/logout/login without public
+ports, caches or artifact uploads. Actual execution of this new browser gate is
+pending; do not infer real cookie acceptance from jsdom tests.
 
 ## Feature tracker
 
@@ -266,8 +289,8 @@ additional blocking dependencies are called out where material.
 | 1 | Structured logs, correlation and health/readiness | Implemented | Typed API tests and live dependency-failure 503; worker readiness separate |
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
-| 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter authored; actual gate pending; verification/recovery/public onboarding absent |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal lifecycle verified; new HTTP cookies/CSRF authored and awaiting integration |
+| 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Internal and HTTP lifecycle passed PostgreSQL/Redis tests; actual browser gate pending |
 | 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
@@ -292,7 +315,7 @@ additional blocking dependencies are called out where material.
 | 5 | Persistent conversations and analytical follow-ups | Not implemented | Reauthorize on resume; handle concurrent revisions |
 | 5 | Result validation and deterministic numerical analysis | Not implemented | Verify grain, nulls, fan-out, refund allocation and truncation |
 | 5 | Claim evidence, answer verification and chart specs | Not implemented | Reject unsupported numbers/citations and causal overstatement |
-| 6 | Authentication and organization onboarding UI | Not implemented | Connect real APIs and demonstrate denied/error states |
+| 6 | Authentication and organization onboarding UI | Partially implemented | Development account UI/8 frontend tests pass; actual browser gate pending; broader onboarding absent |
 | 6 | Dashboard, usage and recent activity | Not implemented | No synthetic data presented as live usage |
 | 6 | Database/schema browser and semantic management | Not implemented | Permission-filter metadata and write-only credentials |
 | 6 | Analyst workspace, plan, SQL, results and progress | Not implemented | Real backend E2E including clarification/cancel/approval |
@@ -318,8 +341,8 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 by verifying the new development-only credential/cookie/CSRF/Redis HTTP
-gate, then integrating the authentication UI and scoped tenant APIs. Do not expose
+Phase 2 by verifying the connected account UI in the real Chromium Compose
+gate, then completing auth audit and scoped tenant APIs. Do not expose
 this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source

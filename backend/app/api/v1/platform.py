@@ -8,6 +8,9 @@ router = APIRouter(prefix="/api/v1", tags=["platform"])
 @router.get("/platform", response_model=Envelope[PlatformData])
 async def platform(request: Request) -> Envelope[PlatformData]:
     return Envelope(
-        data=PlatformData(version=request.app.version),
+        data=PlatformData(
+            version=request.app.version,
+            authentication_available=getattr(request.app.state, "auth", None) is not None,
+        ),
         meta=Meta(request_id=request.state.request_id),
     )
