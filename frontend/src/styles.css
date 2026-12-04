@@ -98,6 +98,10 @@ footer { color: var(--cp-text-soft); font-size: 11px; padding-top: 36px; }
 .auth-form label { margin-top: 12px; font-size: 13px; font-weight: 600; }
 .auth-form input { width: 100%; padding: 10px 12px; border: 1px solid var(--cp-border-strong); border-radius: 0.625rem; background: var(--cp-bg-elevated); color: var(--cp-text); font: inherit; }
 .auth-form input[aria-invalid="true"] { border-color: var(--cp-danger); }
+.member-editor fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--cp-border); border-radius: 0.625rem; }
+.member-editor legend { font-size: 0.75rem; color: var(--cp-text-muted); }
+.member-editor label { display: flex; align-items: center; gap: 8px; }
+.member-editor select { padding: 8px; border: 1px solid var(--cp-border-strong); border-radius: 0.625rem; background: var(--cp-bg-elevated); color: var(--cp-text); font: inherit; }
 .auth-form small { color: var(--cp-text-muted); }
 .auth-form .button { margin-top: 16px; }
 .field-error { color: var(--cp-danger) !important; font-size: 13px; }

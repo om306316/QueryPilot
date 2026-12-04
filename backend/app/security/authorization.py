@@ -12,6 +12,7 @@ class Role(StrEnum):
 class Permission(StrEnum):
     READ_ORGANIZATION = "organization.read"
     READ_MEMBERS = "members.read"
+    UPDATE_MEMBERS = "members.update"
     READ_AUDIT = "audit.read"
 
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from backend.app.security.authorization import Role
 
@@ -17,6 +17,15 @@ class MemberData(BaseModel):
     user_id: UUID
     role: Role
     enabled: bool
+    revision: int
+
+
+class MemberUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+    enabled: StrictBool
+    expected_revision: int = Field(ge=1, strict=True)
 
 
 class MembersPreview(BaseModel):

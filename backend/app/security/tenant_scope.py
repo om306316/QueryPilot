@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.models.tenancy import Membership, User
+from backend.app.models.tenancy import Membership, Organization, User
 from backend.app.security.authorization import AccessDenied, Role, TenantAccess, VerifiedIdentity
 
 
@@ -41,3 +41,15 @@ async def load_tenant_access(session: AsyncSession, identity: VerifiedIdentity) 
         role=Role(membership.role),
         membership_revision=membership.revision,
     )
+
+
+async def lock_tenant_organization(session: AsyncSession, organization_id: UUID) -> None:
+    await set_tenant_context(session, organization_id)
+    # Serialize membership writers and session issuance without blocking FK key-share locks.
+    organization = await session.scalar(
+        select(Organization)
+        .where(Organization.id == organization_id)
+        .with_for_update(key_share=True)
+    )
+    if organization is None:
+        raise AccessDenied("Organization is unavailable.")

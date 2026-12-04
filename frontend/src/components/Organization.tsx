@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router";
 import { authMessage, fetchIdentity } from "../services/auth";
 import { fetchAudit, fetchMembers, fetchOrganization, organizationMessage } from "../services/organization";
 import { fetchPlatform } from "../services/platform";
 import { Button } from "./ui/button";
+import { MemberEditor } from "./MemberEditor";
 
 function OrganizationContent() {
+  const [saved, setSaved] = useState(false);
   const identity = useQuery({ queryKey: ["identity"], queryFn: ({ signal }) => fetchIdentity(signal), retry: false });
   const current = identity.data;
   const scope = ["tenant", current?.user_id, current?.organization_id];
@@ -27,6 +30,7 @@ function OrganizationContent() {
   if (!current) return <p>Sign in before viewing organization data. <Link to="/account">Open account</Link></p>;
   return <>
     <section className="card">
+      {saved && <p role="status">Membership access saved.</p>}
       {organization.isPending ? <p role="status">Loading organization...</p>
         : organization.isError ? <div role="alert"><p>{organizationMessage(organization.error)}</p>
           <Button variant="outline" onClick={() => { void organization.refetch(); }}>Retry organization</Button></div>
@@ -43,12 +47,13 @@ function OrganizationContent() {
         {members.isPending ? <p role="status">Loading members...</p>
           : members.isError ? <p role="alert">{organizationMessage(members.error)}</p>
           : <><div className="table-scroll"><table><caption>Current organization members, bounded preview</caption>
-            <thead><tr><th>User UUID</th><th>Role</th><th>State</th></tr></thead>
+            <thead><tr><th>User UUID</th><th>Role</th><th>State</th><th>Access controls</th></tr></thead>
             <tbody>{members.data.items.map((member) => <tr key={member.id}>
               <td><code>{member.user_id}</code></td><td>{member.role}</td><td>{member.enabled ? "Enabled" : "Disabled"}</td>
+              <td><MemberEditor key={`${member.id}:${member.revision}`} member={member} onSaved={() => { setSaved(true); }} /></td>
             </tr>)}</tbody></table></div>
             {members.data.items.length === 0 && <p>No members were returned.</p>}
-            <p>{members.data.has_more ? "More members exist beyond this preview." : "All current members fit in this preview."} Invitations and role editing are not enabled.</p></>}
+            <p>{members.data.has_more ? "More members exist beyond this preview." : "All current members fit in this preview."} Disabling access revokes this member's organization sessions. The last active administrator cannot be removed. Invitations are not enabled.</p></>}
       </section>
       <section className="card">
         <div className="section-heading"><h2>Recent audit activity</h2>

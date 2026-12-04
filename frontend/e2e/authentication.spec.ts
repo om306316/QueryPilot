@@ -20,6 +20,12 @@ test("real organization registration, cookie session, refresh, logout and login"
   await page.getByRole("link", { name: "View organization and administration" }).click();
   await expect(page.getByRole("heading", { name: "Browser-tested synthetic organization" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "auth.register", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Role" }).selectOption("VIEWER");
+  const lastAdmin = page.waitForResponse((response) =>
+    response.url().includes("/organizations/current/members/") && response.request().method() === "PATCH");
+  await page.getByRole("button", { name: "Save access" }).click();
+  expect((await lastAdmin).status()).toBe(409);
+  await expect(page.getByRole("alert")).toContainText("last active administrator");
   await page.getByRole("link", { name: "Account", exact: true }).click();
   const cookies = await context.cookies();
   const sessionCookies = cookies.filter((cookie) => /qp_(access|refresh)$/.test(cookie.name));

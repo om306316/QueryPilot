@@ -317,7 +317,33 @@ caches before replacing identity, preventing cross-account cached previews.
 Keys also include user and organization IDs. Account tests verify cache removal.
 The Chromium test now navigates real organization/audit views and checks the
 registration/refresh actions. Local **11 frontend tests**, typing/lint/build
-pass; extended organization browser acceptance is pending.
+pass. [Extended organization acceptance](https://github.com/om306316/QueryPilot/actions/runs/47339433247)
+at `2bbc3e8a1fd94307d58e9a782b88a5ce85203d3b` passed all jobs, **47 backend
+tests**, **11 frontend tests** and the actual Chromium organization/audit flow.
+
+## Phase 2 membership access administration
+
+Added [transactional membership service](../backend/app/security/memberships.py)
+and revision-checked `PATCH /api/v1/organizations/current/members/{id}`.
+Only a current administrator can change a same-tenant membership; mutations
+reuse Origin/CSRF checks and fail-closed Redis throttling. Conflicting revisions
+or removal of the last enabled administrator return 409. Organization row locks
+serialize membership changes and session issuance; reauthorization occurs after
+the lock. Future membership/invitation writers must use this same lock.
+Disabling a member revokes that user's sessions only in this organization;
+reenabling does not revive revoked families. Audit insertion, membership update
+and revocation share one transaction.
+
+The connected access editor submits the observed revision without retries,
+surfaces conflicts/uncertain outcomes and resets tenant caches after rechecking
+identity. The API role needs narrowly scoped column UPDATE grants, documented
+in the development setup and configured for disposable CI identities.
+New tests exercise concurrent last-admin changes, revision conflicts,
+cross-tenant denial, scoped revocation, issue/disable races and audit-failure
+rollback; the HTTP and Chromium flows now exercise the mutation boundary.
+Actual integration/browser acceptance for this increment is pending.
+Invitations, full pagination, global-user administration, denied-action security
+telemetry and production onboarding remain incomplete.
 
 ## Feature tracker
 
@@ -390,8 +416,8 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 by verifying the connected account UI in the real Chromium Compose
-gate, then completing auth audit and scoped tenant APIs. Do not expose
+Phase 2 by verifying membership controls in the real PostgreSQL/Chromium Compose
+gate, then implementing invitations and remaining identity lifecycle work. Do not expose
 this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source

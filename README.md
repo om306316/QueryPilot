@@ -46,7 +46,9 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - Transactional authentication audit and scoped organization APIs passed
   [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47338065704).
   The `/organization` page connects bounded admin member/audit previews;
-  its extended browser gate is pending. Invitations and editing are not enabled.
+  its [extended browser gate passed](https://github.com/om306316/QueryPilot/actions/runs/47339433247).
+  Revision-checked access editing and last-admin protection are added with
+  their integration gate pending. Invitations remain unavailable.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.

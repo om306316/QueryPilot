@@ -94,6 +94,8 @@ jobs:
           GRANT INSERT ON users TO querypilot_browser;
           GRANT SELECT, INSERT ON local_credentials, organizations, memberships, audit_events TO querypilot_browser;
           GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_browser;
+          GRANT UPDATE (name) ON organizations TO querypilot_browser;
+          GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_browser;
           SQL
       - name: Enable gated authentication for browser acceptance
         env:

@@ -33,6 +33,8 @@ GRANT SELECT ON alembic_version, system_jobs, outbox_events, users TO querypilot
 GRANT INSERT ON users TO querypilot_api;
 GRANT SELECT, INSERT ON local_credentials, organizations, memberships, audit_events TO querypilot_api;
 GRANT SELECT, INSERT, UPDATE ON auth_sessions, session_tokens TO querypilot_api;
+GRANT UPDATE (name) ON organizations TO querypilot_api;
+GRANT UPDATE (role, enabled, revision) ON memberships TO querypilot_api;
 ```
 
 Set `QUERYPILOT_RUNTIME_DATABASE_URL` in the local `.env` to a
@@ -122,7 +124,21 @@ ignored tenant headers were exercised against PostgreSQL.
 The connected `/organization` page adds current organization, admin-only member
 and audit previews, explicit permission/transport failures and bounded-history
 warnings. Tenant query caches are cancelled and removed on identity transitions.
-Its extended browser audit-view gate is pending.
+Its [extended browser audit-view gate](https://github.com/om306316/QueryPilot/actions/runs/47339433247)
+passed with 47 backend and 11 frontend tests.
+
+Admin access editing now uses
+`PATCH /api/v1/organizations/current/members/{membership_id}` with `role`,
+boolean `enabled` and integer `expected_revision` from the member preview.
+The same Origin/CSRF/rate-limit contract applies. Cross-tenant/unauthorized
+targets return 403 without existence details; stale revisions and last-active-admin
+removal return 409. No changes are automatically retried. Disabling access revokes
+that member's sessions only in the current organization; reenabling requires
+fresh login. Successful membership changes and revocations are atomically audited.
+All membership writers and session issuance serialize on the organization row
+before reauthorization; future invitation/admin writers must preserve this order.
+The name-column UPDATE grant permits this row lock, not arbitrary owner access.
+Membership mutation integration/browser acceptance is pending.
 
 Password reset/verification,
 session cleanup, invitations, API keys, production runtime-role automation and

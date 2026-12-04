@@ -13,7 +13,7 @@ from backend.app.models.authentication import AuthSession, SessionToken
 from backend.app.models.system import utcnow
 from backend.app.security.auth_audit import AuthAction, record_auth_event
 from backend.app.security.authorization import AccessDenied, VerifiedIdentity
-from backend.app.security.tenant_scope import load_tenant_access
+from backend.app.security.tenant_scope import load_tenant_access, lock_tenant_organization
 
 _TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
 _ACCESS_LIFETIME = timedelta(minutes=15)
@@ -91,6 +91,7 @@ class SessionService:
         *,
         action: AuthAction = AuthAction.SESSION_CREATED,
     ) -> SessionSecrets:
+        await lock_tenant_organization(session, identity.organization_id)
         await load_tenant_access(session, identity)
         now = utcnow()
         family = AuthSession(

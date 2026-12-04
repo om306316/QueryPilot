@@ -93,6 +93,51 @@ def test_registration_login_cookies_refresh_and_cross_tenant_denial() -> None:
                         assert [row["user_id"] for row in preview.json()["data"]["items"]] == [
                             data["user_id"]
                         ]
+                        member_path = "/api/v1/organizations/current/members/"
+                        own_member = preview.json()["data"]["items"][0]
+                        change = {"role": "VIEWER", "enabled": True, "expected_revision": 1}
+                        assert (
+                            await client.patch(member_path + own_member["id"], json=change)
+                        ).status_code == 403
+                        assert (
+                            await client.patch(
+                                member_path + own_member["id"], json=change, headers=headers
+                            )
+                        ).status_code == 409
+                        assert (
+                            await client.patch(
+                                member_path + str(fixture.memberships[0]),
+                                json=change,
+                                headers=headers,
+                            )
+                        ).status_code == 403
+                        target_user, target_member = uuid4(), uuid4()
+                        async with async_sessionmaker(fixture.engine).begin() as session:
+                            session.add(
+                                User(id=target_user, email=f"{target_user.hex}@example.invalid")
+                            )
+                            await session.flush()
+                            session.add(
+                                Membership(
+                                    id=target_member,
+                                    user_id=target_user,
+                                    organization_id=UUID(data["organization_id"]),
+                                    role="VIEWER",
+                                )
+                            )
+                        changed = await client.patch(
+                            member_path + str(target_member),
+                            json={**change, "role": "ANALYST"},
+                            headers=headers,
+                        )
+                        assert changed.status_code == 200
+                        assert changed.json()["data"]["role"] == "ANALYST"
+                        assert changed.json()["data"]["revision"] == 2
+                        assert (
+                            await client.patch(
+                                member_path + str(target_member), json=change, headers=headers
+                            )
+                        ).status_code == 409
                         recent = await client.get("/api/v1/organizations/current/audit/recent")
                         assert recent.status_code == 200
                         assert {"auth.register", "auth.login"} <= {

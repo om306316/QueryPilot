@@ -1,6 +1,8 @@
+from uuid import UUID
+
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.app.api.v1.auth import Resources
+from backend.app.api.v1.auth import Mutation, Resources
 from backend.app.repositories.audit import AuditRepository
 from backend.app.repositories.organizations import OrganizationRepository
 from backend.app.schemas.common import Envelope, ErrorEnvelope, Meta
@@ -9,9 +11,11 @@ from backend.app.schemas.organization import (
     AuditPreview,
     MemberData,
     MembersPreview,
+    MemberUpdate,
     OrganizationData,
 )
 from backend.app.security.authorization import AccessDenied, Role, VerifiedIdentity
+from backend.app.security.memberships import MembershipConflict, MembershipService
 from backend.app.security.tenant_scope import load_tenant_access
 
 router = APIRouter(
@@ -21,6 +25,10 @@ router = APIRouter(
         401: {"model": ErrorEnvelope},
         403: {"model": ErrorEnvelope},
         404: {"model": ErrorEnvelope},
+        409: {"model": ErrorEnvelope},
+        422: {"model": ErrorEnvelope},
+        429: {"model": ErrorEnvelope},
+        503: {"model": ErrorEnvelope},
     },
 )
 
@@ -60,12 +68,47 @@ async def members(request: Request, auth: Resources) -> Envelope[MembersPreview]
             raise HTTPException(403) from None
         data = MembersPreview(
             items=[
-                MemberData(id=row.id, user_id=row.user_id, role=Role(row.role), enabled=row.enabled)
+                MemberData(
+                    id=row.id,
+                    user_id=row.user_id,
+                    role=Role(row.role),
+                    enabled=row.enabled,
+                    revision=row.revision,
+                )
                 for row in rows[:25]
             ],
             has_more=len(rows) > 25,
         )
     return Envelope(data=data, meta=Meta(request_id=request.state.request_id))
+
+
+@router.patch("/members/{membership_id}", response_model=Envelope[MemberData])
+async def change_member(
+    membership_id: UUID, payload: MemberUpdate, request: Request, auth: Mutation
+) -> Envelope[MemberData]:
+    identity = await authenticated_identity(request, auth)
+    try:
+        member = await MembershipService(auth.database).change(
+            identity,
+            membership_id,
+            role=payload.role,
+            enabled=payload.enabled,
+            expected_revision=payload.expected_revision,
+        )
+    except AccessDenied:
+        raise HTTPException(403) from None
+    except MembershipConflict:
+        raise HTTPException(409) from None
+    return Envelope(
+        data=MemberData(
+            id=member.id,
+            user_id=member.user_id,
+            role=member.role,
+            enabled=member.enabled,
+            revision=member.revision,
+        ),
+        meta=Meta(request_id=request.state.request_id),
+    )
 
 
 @router.get("/audit/recent", response_model=Envelope[AuditPreview])

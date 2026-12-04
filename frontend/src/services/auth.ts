@@ -43,14 +43,19 @@ export async function fetchIdentity(signal?: AbortSignal): Promise<Identity | nu
   return identity.parse(await response.json()).data;
 }
 
-async function mutate(path: string, payload?: unknown): Promise<Response> {
+export async function fetchCsrfToken(): Promise<string> {
   const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
   if (!csrfResponse.ok) throw new AuthApiError(csrfResponse.status);
   const { data } = csrf.parse(await csrfResponse.json());
+  return data.csrf_token;
+}
+
+async function mutate(path: string, payload?: unknown): Promise<Response> {
+  const token = await fetchCsrfToken();
   const response = await fetch(`/api/v1/auth/${path}`, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": data.csrf_token },
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   if (!response.ok) throw new AuthApiError(response.status);
