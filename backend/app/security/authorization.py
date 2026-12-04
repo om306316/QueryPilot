@@ -1,0 +1,42 @@
+from dataclasses import dataclass
+from enum import StrEnum
+from uuid import UUID
+
+
+class Role(StrEnum):
+    ADMIN = "ADMIN"
+    ANALYST = "ANALYST"
+    VIEWER = "VIEWER"
+
+
+class Permission(StrEnum):
+    READ_ORGANIZATION = "organization.read"
+    READ_MEMBERS = "members.read"
+    READ_AUDIT = "audit.read"
+
+
+class AccessDenied(Exception):
+    """A safe error without resource names, emails or existence details."""
+
+
+@dataclass(frozen=True)
+class VerifiedIdentity:
+    """Internal identity-resolver output, never constructed from HTTP selectors."""
+
+    user_id: UUID
+    organization_id: UUID
+
+
+@dataclass(frozen=True)
+class TenantAccess:
+    user_id: UUID
+    organization_id: UUID
+    membership_id: UUID
+    role: Role
+    membership_revision: int
+
+
+def require_permission(access: TenantAccess, permission: Permission) -> None:
+    if permission == Permission.READ_ORGANIZATION or access.role == Role.ADMIN:
+        return
+    raise AccessDenied("Permission denied.")

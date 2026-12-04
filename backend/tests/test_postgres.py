@@ -3,6 +3,8 @@ import os
 from uuid import UUID
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from kombu.exceptions import OperationalError
 from sqlalchemy import delete, inspect, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -25,7 +27,10 @@ def test_migration_and_postgres_outbox() -> None:
         try:
             async with engine.connect() as connection:
                 version = await connection.scalar(text("SELECT version_num FROM alembic_version"))
-                assert version == "0001_system_jobs"
+                assert (
+                    version
+                    == ScriptDirectory.from_config(Config("backend/alembic.ini")).get_current_head()
+                )
                 tables = await connection.run_sync(lambda conn: inspect(conn).get_table_names())
                 assert {"system_jobs", "outbox_events"} <= set(tables)
             sessions = async_sessionmaker(engine, expire_on_commit=False)

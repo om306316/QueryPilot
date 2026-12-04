@@ -5,8 +5,8 @@ Updated: 2026-12-04
 ## Status policy
 
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
-**Phase 1 is partially implemented and locally unit-verified; its full integration
-acceptance gate is blocked.** Phase 2 onward has not started. There are no benchmark
+**Phase 1's integration gate passed in actual GitHub Actions. Phase 2's tenant
+kernel is under implementation and verification.** Later phases have not started. There are no benchmark
 runs, customer data or production measurements. The README now documents actual
 foundation setup and limitations.
 
@@ -31,7 +31,10 @@ files for existing local link targets, balanced code fences and ASCII content;
 all passed. The README had no diff at that point. Mermaid source was reviewed
 structurally, not rendered. Current implementation evidence follows.
 
-## Phase 1 increment: actual evidence and blockers
+## Phase 1 increment: initial local evidence
+
+The local limitations below are historical. The subsequent cloud acceptance
+section records the actual passing migration/worker/Compose result.
 
 | Area | Actual files | Tests added / executed | Result and known limitations |
 |---|---|---|---|
@@ -91,7 +94,74 @@ checked workspace service/dependency references, expected forwarded app ports,
 absence of published database/broker ports and local Markdown links. Repeated
 frontend typecheck, lint and all 4 tests passed. No Codespace was created, no
 Actions workflow was run, no container was built and no branch was pushed.
-Configuration checks do not clear the Phase 1 integration acceptance gate.
+Those configuration checks alone did not clear the Phase 1 integration gate;
+the actual run below subsequently did.
+
+## Actual Phase 1 cloud acceptance
+
+The branch was pushed to its existing origin after checking the owner's included
+private-repository Actions allowance. Only standard Ubuntu runners were used,
+with a combined 40-minute timeout ceiling per workflow, caches disabled and no
+uploaded artifacts. No account billing, repository visibility or app-port
+visibility setting was changed. `main` stayed at its initial revision.
+
+The [first run](https://github.com/om306316/QueryPilot/actions/runs/47326932022)
+passed PostgreSQL migration/drift checking, real Redis/Celery/outbox completion,
+and full Docker Compose boot/readiness, but **failed** the production npm audit
+on the Zod advisory GHSA-mrhx-c7xc-m3w5. Upgraded Zod to patched v4.6.7 and
+repeated frontend type/tests/build rather than suppressing the advisory.
+
+The [patched acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47327908856)
+at `5b2df147c3074d2d25cba4d92e06b4cc271dfa89` completed with all three jobs
+successful. Observed results:
+
+- Alembic `upgrade head` and `check`: passed; no new upgrade operations.
+- Backend: **17 passed**, including the actual PostgreSQL test (no skip).
+- Real committed outbox -> Redis -> Celery -> PostgreSQL smoke: passed.
+- Docker Compose config, image build, full startup and proxied readiness: passed,
+  returning `status: ready`; cleanup completed.
+- Frontend typecheck/lint/tests/build and generated-contract drift: passed;
+  **4 tests passed**.
+- Python advisory scan and production npm audit: passed; npm reported zero
+  vulnerabilities.
+
+The billing API reported zero net Actions charges after execution. This is
+observed usage, not a promise of unlimited future private CI. No Codespace or
+paid resource was provisioned. The repository remains private: public release
+is held for the unresolved privacy decision about pre-existing non-noreply
+commit identity metadata; no secret values or personal addresses are recorded
+here and no history was rewritten. Secret-scan documentation detections were
+classified as schema-prose false positives, and repository metadata/log exports
+had no secret findings.
+
+## Phase 2 first increment: tenant kernel
+
+Added [tenant entities](../backend/app/models/tenancy.py),
+[migration](../backend/migrations/versions/0002_tenant_kernel.py),
+[server-only identity/RBAC primitives](../backend/app/security/authorization.py),
+[transaction-local tenant scope](../backend/app/security/tenant_scope.py),
+[organization repository](../backend/app/repositories/organizations.py) and
+[append-only audit repository](../backend/app/repositories/audit.py).
+The migration forces RLS on organizations, memberships and audit, enforces a
+same-organization audit-actor composite FK, and prohibits audit mutation with a
+database trigger. User identities remain global. No HTTP identity resolver or
+client-supplied tenant-header authentication was introduced.
+
+[Authorization tests](../backend/tests/test_authorization.py) run locally.
+[PostgreSQL adversarial tests](../backend/tests/test_tenant_postgres.py) exercise
+missing context, cross-tenant raw reads/writes, composite actor ownership,
+append-only audit, database-derived roles/revocation and pooled-connection reuse
+under a non-owner, non-superuser, non-BYPASSRLS role. They require a disposable
+database with test-only role-creation privileges. This capability belongs to the
+test/migration account, never the future API runtime role.
+
+Local checkpoint: strict typing/lint pass; **25 tests pass and 5 PostgreSQL
+integration tests skip** without an authorized local test database.
+Actual cloud verification of the new tenant migration/security suite is pending.
+Authentication/session/CSRF, API keys, invitations, public onboarding, rate limits,
+runtime least-privilege role provisioning and tenant APIs are **not implemented**.
+The development Compose owner role still bypasses RLS; policy existence is not a
+claim that the application's complete tenancy boundary is ready.
 
 ## Feature tracker
 
@@ -106,19 +176,19 @@ additional blocking dependencies are called out where material.
 | 1 | FastAPI application and typed OpenAPI contracts | Implemented | Foundation endpoints only; generated contracts, unit and live HTTP checks |
 | 1 | React shell, routing, themes and accessibility | Partially implemented | Shell/type/build and 4 tests pass; visual/accessibility/browser acceptance remains |
 | 1 | Validated environment configuration/redaction | Implemented | Required secret URLs, exact CORS and safe response/log regression tests |
-| 1 | PostgreSQL, SQLAlchemy and Alembic | Partially implemented | Models/migration authored; real migrated database checks blocked |
-| 1 | Redis, Celery, outbox and worker smoke path | Partially implemented | SQLite transactional/idempotency logic verified; real broker delivery unverified |
-| 1 | Docker Compose, Dockerfiles and Nginx | Partially implemented | YAML/CSP checks pass; no available Docker engine for boot/build |
+| 1 | PostgreSQL, SQLAlchemy and Alembic | Implemented | Actual migration/drift/PostgreSQL checks passed in linked acceptance run |
+| 1 | Redis, Celery, outbox and worker smoke path | Implemented | Actual broker delivery/idempotent smoke passed; analytical execution is separate |
+| 1 | Docker Compose, Dockerfiles and Nginx | Implemented | Actual image build/startup/proxied readiness and cleanup passed |
 | 1 | Structured logs, correlation and health/readiness | Implemented | Typed API tests and live dependency-failure 503; worker readiness separate |
-| 1 | GitHub Actions lint/test/type/build/scan pipeline | Partially implemented | Workflow authored, not run; npm audit proxy rate-limited locally |
+| 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Not implemented | Credential hashing, abuse controls and token lifecycle tests |
 | 2 | Session rotation, refresh, logout and CSRF | Not implemented | Verify refresh reuse revocation and cross-origin rejection |
-| 2 | Organizations, invitations and memberships | Not implemented | Protect last admin; verify invite expiry/ownership |
-| 2 | RBAC and explicit source/report grants | Not implemented | Deny ungranted access for every role/path |
-| 2 | Tenant RLS, composite FKs and worker isolation | Not implemented | Cross-tenant API/job/cache/checkpoint/pool tests required |
+| 2 | Organizations, invitations and memberships | Partially implemented | Internal organization/membership models and scoped reads; invitations/management APIs absent |
+| 2 | RBAC and explicit source/report grants | Partially implemented | Internal role policy exists; authenticated APIs and source/report grants absent |
+| 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/tests authored; actual tenant security run pending; API/worker isolation not complete |
 | 2 | API key lifecycle and scopes | Not implemented | Hash secrets, show once, intersect creator permissions |
-| 2 | Audit trail, rate limiting, CORS and safe headers | Not implemented | Verify no secrets in logs; expensive actions fail closed on limiter outage |
+| 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Safe headers/CORS and internal append-only audit exist; auth/action audit wiring and rate limits absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
 | 3 | Credential encryption, rotation and network policy | Not implemented | Production KMS/egress choices remain open |
@@ -164,7 +234,7 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Complete
-Phase 1 integration acceptance in a suitable authorized environment, then
-continue Phase 2 authentication/tenancy. The current blocker is environment
-capability, not lack of implementation approval. No external customer-source
+Phase 2 tenant-kernel PostgreSQL acceptance in the bounded private Actions
+workflow, then continue authentication/tenancy increments. Phase 1's environment
+blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.

@@ -5,8 +5,10 @@ deployment is not supported or certified. Only platform/health endpoints and
 internal smoke jobs exist; source execution and user onboarding are disabled.
 
 The user-selected cloud-development path is a Codespaces devcontainer with
-PostgreSQL/Redis Compose sidecars, plus push-time GitHub Actions. No Codespace or
-Actions run has been launched/observed in this session. Configuration lives in
+PostgreSQL/Redis Compose sidecars, plus push-time GitHub Actions.
+[Actual Phase 1 Actions acceptance](https://github.com/om306316/QueryPilot/actions/runs/47327908856)
+passed, including real PostgreSQL/Redis and full Compose boot. No Codespace has
+been created. Configuration lives in
 [the devcontainer](../../.devcontainer/devcontainer.json); operational commands
 and cost/privacy precautions are in the [README](../../README.md).
 
@@ -27,8 +29,8 @@ publishes outbox records and a worker handles internal idempotent smoke jobs.
 There is no query-runner deployment because there is no query execution feature.
 Do not create a privileged placeholder runner just to match the future diagram.
 Health/readiness do not claim that a worker is alive: use the real worker smoke
-check for end-to-end delivery. Docker/Compose integration was not executable in
-the initial development environment.
+check for end-to-end delivery. It passed in the linked acceptance run.
+Docker remains unavailable on the local Windows host.
 
 ## Current safeguards
 
@@ -40,7 +42,10 @@ no-store responses and hides OpenAPI in production mode. Public errors do not
 echo input bodies, SQL or database errors.
 
 The database role in Compose is intentionally a local owner; it is **not** the
-future runtime role. There is no tenant data yet and no claim that RLS is active.
+future runtime role. The Phase 2 migration adds forced RLS to tenant tables, but
+the Compose owner role bypasses it. Security tests explicitly use a non-owner,
+non-BYPASSRLS role. Runtime role provisioning and authenticated tenant API wiring
+remain prerequisites; table policies alone do not complete tenant isolation.
 Do not expose Compose to the internet or connect a customer database.
 
 ## Release prerequisites still outstanding

@@ -1,0 +1,33 @@
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.app.models.tenancy import Membership
+from backend.app.security.authorization import AccessDenied, Role, TenantAccess, VerifiedIdentity
+
+
+async def load_tenant_access(session: AsyncSession, identity: VerifiedIdentity) -> TenantAccess:
+    if not session.in_transaction():
+        raise RuntimeError("Tenant access requires an explicit transaction")
+    if session.get_bind().dialect.name != "postgresql":
+        raise RuntimeError("Tenant isolation requires PostgreSQL; no SQLite fallback is permitted")
+    await session.execute(
+        text("SELECT set_config('querypilot.organization_id', :organization_id, true)"),
+        {"organization_id": str(identity.organization_id)},
+    )
+    result = await session.execute(
+        select(Membership).where(
+            Membership.organization_id == identity.organization_id,
+            Membership.user_id == identity.user_id,
+            Membership.enabled.is_(True),
+        )
+    )
+    membership = result.scalar_one_or_none()
+    if membership is None:
+        raise AccessDenied("Membership is unavailable.")
+    return TenantAccess(
+        user_id=membership.user_id,
+        organization_id=membership.organization_id,
+        membership_id=membership.id,
+        role=Role(membership.role),
+        membership_revision=membership.revision,
+    )

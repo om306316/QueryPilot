@@ -7,8 +7,8 @@ question, retrieve authorized schema and approved business definitions, plan an
 analysis, independently validate SQL, execute within strict database limits, then
 present only conclusions grounded in actual results.
 
-**Current state: Phase 1 foundation, partially verified.** This is not yet a
-working AI analyst. Authentication, tenancy, database connectors, SQL generation,
+**Current state: Phase 1 integration passed; Phase 2 tenant kernel in progress.**
+This is not yet a working AI analyst. Authentication, end-to-end tenant APIs, database connectors, SQL generation,
 charts, conversations and evaluations are **not implemented**. No customer data
 or external model is connected. All phases have been approved; implementation
 proceeds incrementally with verification gates, not repeated approval gates.
@@ -23,8 +23,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - React overview with actual API/readiness requests, refresh, responsive layout
   and light/dark theme. It does not display simulated analytics.
 - Dependency lockfiles, generated TypeScript API types, local Compose assets
-  and GitHub Actions checks. Container/integration checks are not yet observed
-  passing in this development environment.
+  and GitHub Actions checks. The [actual acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47327908856)
+  passed real PostgreSQL migrations, Redis/Celery delivery and full Compose boot.
+- A first Phase 2 increment adds tenant-owned organization/membership/audit models,
+  server-only access primitives, composite ownership and forced PostgreSQL RLS.
+  Its security tests must pass under a non-owner role before this increment is
+  marked verified. No identity resolver or authenticated tenant API exists yet.
 
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
@@ -54,8 +58,8 @@ internal deployment smoke jobs, **not analytical queries**.
 ## Local setup: Docker Compose
 
 Requires Docker Engine/Desktop with Compose v2 and available ports 5432, 6379,
-8000 and 8080. Docker was unavailable during initial implementation, so the full
-boot procedure remains an integration acceptance gate, not a claimed success.
+8000 and 8080. Docker is unavailable on the local Windows host; the full boot
+procedure was subsequently observed passing in the linked Linux Actions run.
 
 From PowerShell at the repository root:
 
@@ -84,7 +88,7 @@ Python 3.12, Node 22, pinned uv, PostgreSQL and Redis sidecars. This avoids
 installing databases or Docker on your laptop. It is **configuration-ready, not
 yet validated by an actual Codespaces creation**.
 
-After this branch is pushed to GitHub, select it in the repository's
+Select the pushed `om306316-querypilot-phase-zero-design` branch in the repository's
 **Code > Codespaces** menu and create a 2-core Codespace. Do not select `main`
 until these changes are there. The container's post-create command installs
 locked dependencies and runs migrations. No GitHub cloud resource is created
@@ -135,11 +139,17 @@ PostgreSQL/Redis smoke checks; frontend lint/types/tests/build/generated contrac
 dependency audits; and a full Compose build/startup check. Fork/untrusted code
 does not receive production secrets.
 
-These are authored workflows, **not an observed successful Actions run**. This
-session has not pushed the branch or opened a PR. Once pushed, inspect the run
-before marking the migration/worker/Compose integration gate passed. No PR is
-necessary to trigger the push workflow. Advisory service outages fail the audit
-step rather than being presented as a clean dependency scan.
+The [Phase 1 acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47327908856)
+passed all three jobs. Its predecessor exposed a real Zod advisory; Zod was
+upgraded to patched v4 before the clean rerun. No PR was opened and `main` remains
+unchanged. Jobs use standard Ubuntu runners, bounded timeouts, no uploaded
+artifacts and no persistent caches.
+
+The repository is private. Included allowance was checked before these runs and
+the billing API reported zero net Actions charges afterward; private CI is **not**
+unlimited. Recheck allowance before additional runs. Public release remains on
+hold for historical commit-identity privacy review. No billing settings were
+changed. Advisory outages fail the audit step instead of reporting a clean scan.
 
 Run an internal smoke job and inspect its eventual durable status:
 
@@ -250,8 +260,9 @@ reports unavailable dependencies and disables source execution. Future phases
 cover auth/tenancy, connectors/catalog, SQL governance, controlled agents,
 full analyst UX, evaluation and production hardening. The
 [security model](docs/architecture/security-model.md) is a design, not an audit
-certificate; database source isolation, encryption, RBAC and SQL safety are not
-implemented in this milestone.
+certificate; database source isolation, encryption, authenticated authorization
+and SQL safety are not implemented. Internal tenant/RBAC primitives are a partial
+Phase 2 increment, not a production authentication/tenancy claim.
 
 See [contributing](CONTRIBUTING.md) and
 [deployment limitations](docs/deployment/foundation.md). A project license has
