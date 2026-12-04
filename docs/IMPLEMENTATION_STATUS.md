@@ -5,8 +5,9 @@ Updated: 2026-12-04
 ## Status policy
 
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
-**Phase 1's integration gate passed in actual GitHub Actions. Phase 2's tenant
-kernel is under implementation and verification.** Later phases have not started. There are no benchmark
+**Phase 1's integration gate and Phase 2's current identity/admin slice passed
+actual GitHub Actions. Phase 2 remains incomplete.** An independent offline
+Phase 3 endpoint-admission guard has started; live connectors are not enabled. There are no benchmark
 runs, customer data or production measurements. The README now documents actual
 foundation setup and limitations.
 
@@ -396,8 +397,10 @@ cookie after account-wide sign-out.
 at `be4ca6631c950b9c720bd9dfed9ac0171fee45dd` passed **56 backend tests** and
 **14 frontend tests**, migration/drift, maintenance and worker checks. Chromium
 stopped at an ambiguous `Sign out` locator after the new button was added;
-the selector now uses an exact accessible name. The corrected browser gate is
-pending with the password-change increment below; full acceptance is not claimed.
+the selector now uses an exact accessible name.
+[Corrected acceptance](https://github.com/om306316/QueryPilot/actions/runs/47346191703)
+passed at `6ce765f864c4cd9d03116f06786f0c1896ee3572`, including old-cookie
+replay denial after account-wide sign-out and the password lifecycle below.
 
 ## Phase 2 current-password-backed replacement
 
@@ -418,9 +421,32 @@ CSRF, early and final-audit failure rollback, old-password rejection and fresh
 login. Chromium now exercises the entire replacement/login boundary and the
 corrected exact sign-out locator. Local strict typing/lint/build and **16 frontend
 tests** pass; backend checks pass **39 tests / 18 explicit integration skips**.
-Actual acceptance is pending.
+[Actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47346191703)
+at `6ce765f864c4cd9d03116f06786f0c1896ee3572` passed **57 backend tests**
+without skips, **16 frontend tests**, actual migration/drift/maintenance/worker/
+Compose and Chromium replacement → old-password denial → new-password login.
 This is not account recovery or email verification; those delivery/identity
 proofing workflows and production onboarding remain incomplete.
+
+## Phase 3 offline source endpoint admission
+
+Added [network admission guard](../backend/app/connectors/network.py) and
+[focused tests](../backend/tests/test_source_network.py). Admission requires an
+operator-owned exact hostname/port allowlist and a bounded trusted resolver
+snapshot; it canonicalizes ASCII DNS names and literal IPs, rejects mixed
+public/private answers, private/link-local/loopback/documentation/multicast/
+reserved addresses, Azure's platform endpoint, mapped/6to4/Teredo IPv6 and
+zone identifiers. Empty/oversized snapshots, socket paths, DSN fragments and
+ambiguous endpoints fail closed. No supplied hostname/address appears in errors.
+
+Local strict typing/lint and **75 backend tests pass / 18 integration tests skip**
+without the explicitly configured disposable services. This is an offline
+boundary only: it does not resolve DNS, connect to a source, verify TLS, encrypt
+credentials or enforce database privileges/tenant rows. A future isolated
+connector must obtain the snapshot from a bounded trusted resolver, pin these
+exact addresses without a second DNS lookup, verify the original canonical TLS
+hostname and apply network egress controls. No source-execution API is enabled
+and no DNS-rebinding/driver integration acceptance is claimed.
 
 ## Feature tracker
 
@@ -442,7 +468,7 @@ additional blocking dependencies are called out where material.
 | 1 | GitHub Actions lint/test/type/build/scan pipeline | Implemented | Actual all-job acceptance run passed, including both dependency audits |
 | 1 | Codespaces devcontainer and cloud development workflow | Partially implemented | JSON/Compose references checked; actual Codespace creation/setup and integrations not executed |
 | 2 | Registration, login, verification and recovery | Partially implemented | Development credential HTTP adapter passed real PostgreSQL gate; verification/recovery/public onboarding absent |
-| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Lifecycle and bounded maintenance verified; global self-revocation gate pending; recovery/retention scheduling outstanding |
+| 2 | Session rotation, refresh, logout and CSRF | Partially implemented | Lifecycle, password replacement, global revocation and maintenance verified; recovery/retention scheduling outstanding |
 | 2 | Organizations, invitations and memberships | Partially implemented | Scoped previews and audited membership controls passed PostgreSQL/Chromium; invitations absent |
 | 2 | RBAC and explicit source/report grants | Partially implemented | Authenticated organization/member/audit role checks verified; source/report grants absent |
 | 2 | Tenant RLS, composite FKs and worker isolation | Partially implemented | Kernel policies/restricted-role tests passed real PostgreSQL; API/worker isolation not complete |
@@ -450,7 +476,7 @@ additional blocking dependencies are called out where material.
 | 2 | Audit trail, rate limiting, CORS and safe headers | Partially implemented | Auth throttling and transactional auth action audit verified; global security telemetry absent |
 | 3 | PostgreSQL connector and pooling | Not implemented | Real-engine discovery, read-only and resource cleanup tests |
 | 3 | MySQL connector and cancellation capability | Not implemented | Engine-specific timeout/privilege tests required |
-| 3 | Credential encryption, rotation and network policy | Not implemented | Production KMS/egress choices remain open |
+| 3 | Credential encryption, rotation and network policy | Partially implemented | Offline endpoint/address admission tested; encryption, resolver/driver pinning, TLS and production KMS/egress remain open |
 | 3 | Connection testing and atomic schema discovery | Not implemented | Publish only complete versioned snapshots |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
@@ -493,8 +519,8 @@ additional blocking dependencies are called out where material.
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
-Phase 2 by verifying account-wide self-revocation in real PostgreSQL/Chromium, then
-implementing invitations and remaining identity lifecycle work. Do not expose
+Phase 2 by implementing invitations and remaining identity lifecycle work;
+independent source-boundary foundations may proceed without enabling connections. Do not expose
 this as production onboarding. The earlier tenant/session PostgreSQL gates passed in the
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source

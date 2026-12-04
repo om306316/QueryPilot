@@ -90,7 +90,8 @@ afterward; stale adapters/identities cannot issue new valid sessions. The
 account page exposes this as **Sign out all devices** and clears tenant caches
 only after confirmed success. PostgreSQL acceptance passed 56 backend tests in
 [the initial run](https://github.com/om306316/QueryPilot/actions/runs/47343973087);
-the browser's ambiguous sign-out selector is corrected and awaiting rerun.
+the browser's ambiguous sign-out selector was corrected and the
+[expanded gate passed](https://github.com/om306316/QueryPilot/actions/runs/47346191703).
 
 `POST /password` accepts secret `current_password` and `new_password` fields
 and requires a valid access cookie plus the mutation safeguards. The current
@@ -100,7 +101,11 @@ invalidation and `auth.password.changed` audit commit together. Audit failure
 rolls everything back; successful replacement clears cookies and requires
 fresh login using the replacement. The account page exposes this explicitly
 and never retries automatically. This is not a recovery/reset endpoint and
-does not establish email ownership. Actual integration/browser acceptance is pending.
+does not establish email ownership.
+[Actual integration/browser acceptance](https://github.com/om306316/QueryPilot/actions/runs/47346191703)
+passed 57 backend and 16 frontend tests, including wrong proof, invalid policy,
+early/final audit failure rollback, all-device invalidation, old-password denial
+and successful fresh login with the replacement.
 
 No bearer secrets appear in JSON, logs or browser storage. HTTPS origins use
 Secure, HttpOnly, SameSite=Strict `__Host-` cookies with path `/` and no Domain.
