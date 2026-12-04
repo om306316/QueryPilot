@@ -33,6 +33,10 @@ class CredentialContext:
         )
 
 
+class EnvelopeContext(Protocol):
+    def associated_data(self) -> bytes: ...
+
+
 @dataclass(frozen=True)
 class WrappedDataKey:
     key_id: str
@@ -81,9 +85,7 @@ class CredentialEncryptor:
     def __init__(self, wrapper: DataKeyWrapper) -> None:
         self._wrapper = wrapper
 
-    async def encrypt(
-        self, plaintext: SecretBytes, context: CredentialContext
-    ) -> CredentialEnvelope:
+    async def encrypt(self, plaintext: SecretBytes, context: EnvelopeContext) -> CredentialEnvelope:
         if not 1 <= len(plaintext.get_secret_value()) <= _MAX_PAYLOAD:
             raise CredentialProtectionError()
         associated_data = context.associated_data()
@@ -101,9 +103,7 @@ class CredentialDecryptor:
     def __init__(self, unwrapper: DataKeyUnwrapper) -> None:
         self._unwrapper = unwrapper
 
-    async def decrypt(
-        self, envelope: CredentialEnvelope, context: CredentialContext
-    ) -> SecretBytes:
+    async def decrypt(self, envelope: CredentialEnvelope, context: EnvelopeContext) -> SecretBytes:
         wrapped = WrappedDataKey(envelope.key_id, envelope.wrapped_key)
         _validate_wrapped(wrapped)
         if (

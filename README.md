@@ -99,6 +99,11 @@ proceeds incrementally with verification gates, not repeated approval gates.
 See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
 implemented/partial/not-implemented distinctions and executed checks.
 
+The internal [protected question store](docs/architecture/analysis-questions.md)
+adds owner-bound encrypted inputs and atomic audits, not an analytical API.
+Its temporary immutable lifetime cap and missing production retention/worker
+boundaries are explicit; acceptance evidence is tracked separately.
+
 ## Architecture and technology
 
 The [system design](docs/architecture/system-design.md) contains architecture

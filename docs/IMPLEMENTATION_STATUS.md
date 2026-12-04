@@ -1145,6 +1145,33 @@ net zero inside the verified included allowance. Main remains
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; no analytical dispatch or paid resource
 was enabled.
 
+## Phase 4 prerequisite: protected internal question storage
+
+Added `backend/app/security/analysis_questions.py`,
+`backend/app/models/analysis_questions.py`,
+`backend/app/services/analysis_questions.py` and migration
+`0011_analysis_questions.py`. User-authored questions use the existing envelope
+cryptography with separate wrap/unwrap capabilities and domain-separated
+organization/owner/question/creation-time binding. Forced owner+tenant RLS,
+immutable records, bounded slots and transactional create/read audits are
+implemented without HTTP routes, runtime grants or model/source execution.
+
+The temporary cap is **100 lifetime questions per membership**, not renewable
+storage or production retention. No purge, rotation, durable analysis job,
+worker or API-key analysis scope is implemented. See
+[scope and limitations](architecture/analysis-questions.md).
+
+Focused codec cases cover canonical byte limits, private validation errors,
+context substitution and cross-purpose envelopes. PostgreSQL cases cover
+restricted write/read roles, same-organization and foreign-owner denial,
+transaction/pool context isolation, live identity checks, audit rollback,
+concurrent slots, capacity and actual database constraints/triggers.
+All **17 offline cases** pass. Full local regression passes **598 cases / 98
+integration skips**, including the 19 new PostgreSQL cases that require the
+disposable cloud database. Ruff formatting/checks and mypy (100 files) pass;
+OpenAPI is unchanged. Actual PostgreSQL acceptance remains pending until the
+private Actions run completes.
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue
