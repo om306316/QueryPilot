@@ -1,13 +1,16 @@
 # QueryPilot system design
 
-Status: **Proposed; Phase 0 only. Requires approval before Phase 1.**
+Status: **Design approved for all phases on 2026-12-04.**
+Implementation proceeds through verification gates; see the
+[current tracker](../IMPLEMENTATION_STATUS.md) for what actually exists.
 
 ## 1. Current state and scope
 
-Repository inspection found one tracked file, `README.md`, containing the product
+Initial Phase 0 repository inspection found one tracked file, `README.md`, containing the product
 name, and one initial commit. There are no application modules, dependencies,
-migrations, tests, deployment assets, datasets, or measured benchmarks. This
-proposal defines their intended design; it does not certify implemented controls.
+migrations, tests, deployment assets, datasets, or measured benchmarks at that
+time. This document defines the intended design, not an implementation inventory;
+it does not certify implemented controls.
 
 QueryPilot is a conversational analytics product for business analysts, managers,
 data engineers, and organization administrators. Its distinguishing contract is:
@@ -17,8 +20,10 @@ An investigation can stop as partial and must say which questions remain unteste
 
 Phase 0 delivers this proposal, the [agent workflow](agent-workflow.md),
 [security model](security-model.md), [ADRs](../decisions/), and
-[implementation tracker](../IMPLEMENTATION_STATUS.md). Do not implement the full
-application until the user approves. Forecasting is classified but initially
+[implementation tracker](../IMPLEMENTATION_STATUS.md). The user subsequently
+approved all phases and the proposed defaults, including demo ledger semantics,
+local authentication, source-enforced isolation, managed CSV and bounded result
+storage. No repeated phase approvals are required. Forecasting is classified but initially
 unsupported: it requires a separately approved statistical method and evaluation,
 not extrapolation by a language model.
 
@@ -143,8 +148,8 @@ of production isolation.
 
 ## 4. Proposed repository structure
 
-Only documentation listed in section 1 exists after this phase. The following is
-the target layout, not a claim that directories or files are implemented. Leaf
+The following is the target layout, not a claim that directories or files are
+implemented. Consult the tracker for current files and verification evidence. Leaf
 module groups can be split when there is actual code; avoid empty scaffolding.
 
 ```text
@@ -305,7 +310,7 @@ quantities and a bounded discount. Use decimal, never binary floats for money.
 Source IDs are not control-plane tenant IDs. Each seeded demo source is a
 separate authorized dataset, not a shared table requiring guessed tenant filters.
 
-Proposed, explicit demo definitions to approve:
+Approved, explicit demo definitions:
 
 - All demo amounts are USD. `discount` is a fraction in `[0,1]`.
   Line value is `quantity * unit_price * (1 - discount)` rounded to cents using
@@ -539,7 +544,7 @@ matters. External-provider evaluation is opt-in and quota-limited.
 
 | Priority / phase | Increment and verification gate |
 |---|---|
-| P0 / Phase 0 | Review these boundaries, scope, defaults, semantics and ADRs; approval before implementation |
+| P0 / Phase 0 | Approved: boundaries, scope, defaults, semantics and ADRs; retain this decision record |
 | P0 / Phase 1 | Minimal React shell + FastAPI, validated settings/redaction, PostgreSQL/Alembic, Redis/Celery/outbox skeleton, Docker/Nginx, health/readiness, structured logs, CI; clean checkout boots with documented commands, migration runs, API/worker smoke tests and frontend type/build checks pass |
 | P0 / Phase 2 | Registration/login, rotating sessions, org membership/RBAC, RLS and composite FKs, audit, rate limits; adversarial cross-tenant tests including worker/pool reuse and denied exports |
 | P0 / Phase 3 | PostgreSQL then MySQL connectors, encrypted credentials/rotation, network controls, atomic catalog sync, bounded CSV import; integration tests on real engines, rotation and malformed-file tests |
@@ -576,7 +581,7 @@ readiness.
 
 ## 13. Decisions for approval
 
-Approve Phase 0 before building Phase 1. The proposal keeps the specified stack.
+All planned phases and proposal defaults are approved. The design keeps the specified stack.
 The significant choices are OIDC-ready local session authentication initially,
 externally enforced source row isolation, CSV materialization in managed
 PostgreSQL, bounded control-database result storage, and explicit approval of the

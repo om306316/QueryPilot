@@ -1,0 +1,63 @@
+# Foundation deployment limits
+
+This milestone supplies a **local development** Compose stack. Production
+deployment is not supported or certified. Only platform/health endpoints and
+internal smoke jobs exist; source execution and user onboarding are disabled.
+
+## Local topology
+
+Nginx serves the built React app and proxies API/readiness requests to FastAPI.
+The migration container runs before API/workers. PostgreSQL persists system jobs
+and the transactional outbox; Redis persists broker data with AOF; a separate relay
+publishes outbox records and a worker handles internal idempotent smoke jobs.
+
+There is no query-runner deployment because there is no query execution feature.
+Do not create a privileged placeholder runner just to match the future diagram.
+Health/readiness do not claim that a worker is alive: use the real worker smoke
+check for end-to-end delivery. Docker/Compose integration was not executable in
+the initial development environment.
+
+## Current safeguards
+
+Ports are loopback-bound. Application containers use non-root users and
+`no-new-privileges`. Source files, not a live worktree, are copied into images.
+Nginx uses an explicit CSP with a hash for the early theme script; a test checks
+the hash. Access logs omit raw request URLs. The API sets correlation IDs and
+no-store responses and hides OpenAPI in production mode. Public errors do not
+echo input bodies, SQL or database errors.
+
+The database role in Compose is intentionally a local owner; it is **not** the
+future runtime role. There is no tenant data yet and no claim that RLS is active.
+Do not expose Compose to the internet or connect a customer database.
+
+## Release prerequisites still outstanding
+
+Separate migration/runtime/dispatcher/import/source-runner identities; FORCE
+RLS/composite tenant ownership; authentication, CSRF, account recovery and abuse
+controls; credential encryption/key management; source network policy and TLS;
+SQL safety/cancellation; end-to-end telemetry without secrets; secret and
+dependency scans; pinned/verified image provenance; encrypted backup/restore
+drills; retention and data residency; failover/reconciliation; load testing and
+incident runbooks.
+
+Images currently track major/stable tags and need release digest pinning after
+actual image validation. The Python package build backend must also be pinned in
+the production build toolchain. Do not describe hash-pinned application
+dependencies alone as a reproducible or fully secured image.
+
+## Failure behavior and diagnosis
+
+`/health/live` means the API process responds. `/health/ready` checks migration
+tables and PostgreSQL/Redis connectivity within bounded deadlines; it returns
+503 rather than assuming readiness when a dependency is down. Error logs identify
+the dependency and safe exception class, not connection strings.
+
+If Redis is unavailable before outbox publication, committed events remain
+unpublished and the relay retries later. Duplicate deliveries do not change a
+completed smoke job. A broker crash losing an acknowledged message is not yet
+automatically reconciled. This milestone must not be used for external effects
+or analytical query execution.
+
+On shutdown, the API closes its pool and Redis client. There are no customer
+queries to cancel. Future graceful query cancellation requires the real-engine
+tests described in the security model.

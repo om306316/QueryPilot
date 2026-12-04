@@ -1,0 +1,106 @@
+name: querypilot
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: infrastructure/docker/backend.Dockerfile
+  environment: &backend-env
+    QUERYPILOT_DATABASE_URL: ${QUERYPILOT_DATABASE_URL:?Set QUERYPILOT_DATABASE_URL in .env}
+    QUERYPILOT_BROKER_URL: ${QUERYPILOT_BROKER_URL:-redis://redis:6379/0}
+    QUERYPILOT_ENVIRONMENT: ${QUERYPILOT_ENVIRONMENT:-development}
+    QUERYPILOT_LOG_LEVEL: ${QUERYPILOT_LOG_LEVEL:-INFO}
+    QUERYPILOT_CORS_ORIGINS: ${QUERYPILOT_CORS_ORIGINS:-[]}
+  init: true
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: querypilot
+      POSTGRES_USER: querypilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querypilot -d querypilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=8)"]
+      interval: 10s
+      timeout: 9s
+      retries: 10
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "backend.app.workers.celery_app:celery_app", "worker", "--loglevel=WARNING", "--concurrency=2", "--queues=system", "--without-gossip", "--without-mingle"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  outbox:
+    <<: *backend
+    command: ["python", "-m", "backend.app.workers.outbox"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres-data:
+  redis-data:

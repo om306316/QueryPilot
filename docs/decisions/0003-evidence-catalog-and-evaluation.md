@@ -1,6 +1,6 @@
 # ADR 0003: Versioned semantics, bounded agents and programmatic evidence
 
-Status: **Proposed; awaiting Phase 0 approval.**
+Status: **Accepted, 2026-12-04.**
 
 ## Context
 
@@ -62,7 +62,7 @@ verification does not prove unrestricted natural-language semantics; limit
 claim shapes and expose caveats. Multi-step analysis may end partial when budget,
 quality or execution fails; no claim that unexecuted steps succeeded.
 
-The proposed demo revenue ledger/allocation semantics need explicit approval.
+The demo revenue ledger/allocation semantics were approved with the Phase 0 design.
 They are not automatically definitions for a future customer's business.
 Benchmark scores and performance remain "not run" until reproducible executions.
 

@@ -1,0 +1,80 @@
+name: Continuous integration
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: querypilot
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: querypilot_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U querypilot -d querypilot_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      QUERYPILOT_DATABASE_URL: postgresql+asyncpg://querypilot:ci-only-password@localhost:5432/querypilot_test
+      QUERYPILOT_TEST_DATABASE_URL: postgresql+asyncpg://querypilot:ci-only-password@localhost:5432/querypilot_test
+      QUERYPILOT_BROKER_URL: redis://localhost:6379/0
+      QUERYPILOT_ENVIRONMENT: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.8"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen --group dev
+      - run: uv run --no-sync ruff check backend ai_engine infrastructure/scripts
+      - run: uv run --no-sync ruff format --check backend ai_engine infrastructure/scripts
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync alembic -c backend/alembic.ini upgrade head
+      - run: uv run --no-sync alembic -c backend/alembic.ini check
+      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync python -m infrastructure.scripts.verify_worker
+      - run: uv run --no-sync python -m infrastructure.scripts.export_openapi
+      - run: git diff --exit-code -- docs/api/openapi.json
+      - run: uv run --no-sync pip-audit --skip-editable
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-fund --no-audit
+        working-directory: frontend
+      - run: npm run typecheck && npm run lint && npm test && npm run build
+        working-directory: frontend
+      - run: npm run generate:api && git diff --exit-code -- src/services/api.generated.ts
+        working-directory: frontend
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 240
+      - run: curl --fail http://localhost:8080/health/ready
+      - if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,13 @@
+from fastapi import APIRouter, Request
+
+from backend.app.schemas.common import Envelope, Meta, PlatformData
+
+router = APIRouter(prefix="/api/v1", tags=["platform"])
+
+
+@router.get("/platform", response_model=Envelope[PlatformData])
+async def platform(request: Request) -> Envelope[PlatformData]:
+    return Envelope(
+        data=PlatformData(version=request.app.version),
+        meta=Meta(request_id=request.state.request_id),
+    )

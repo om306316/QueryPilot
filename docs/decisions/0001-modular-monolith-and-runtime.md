@@ -1,6 +1,6 @@
 # ADR 0001: Modular monolith, typed contracts and durable workers
 
-Status: **Proposed; awaiting Phase 0 approval.**
+Status: **Accepted, 2026-12-04.**
 
 ## Context
 

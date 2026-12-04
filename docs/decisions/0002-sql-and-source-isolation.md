@@ -1,6 +1,6 @@
 # ADR 0002: Defense-in-depth SQL admission and source isolation
 
-Status: **Proposed; awaiting Phase 0 approval.**
+Status: **Accepted, 2026-12-04.**
 
 ## Context
 

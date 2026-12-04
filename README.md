@@ -1,1 +1,194 @@
 # QueryPilot
+
+Evidence-backed conversational analytics for enterprise databases.
+
+QueryPilot is being built as a modular enterprise analytics product: understand a
+question, retrieve authorized schema and approved business definitions, plan an
+analysis, independently validate SQL, execute within strict database limits, then
+present only conclusions grounded in actual results.
+
+**Current state: Phase 1 foundation, partially verified.** This is not yet a
+working AI analyst. Authentication, tenancy, database connectors, SQL generation,
+charts, conversations and evaluations are **not implemented**. No customer data
+or external model is connected. All phases have been approved; implementation
+proceeds incrementally with verification gates, not repeated approval gates.
+
+## What works in the foundation
+
+- Typed FastAPI platform and live/readiness endpoints with OpenAPI.
+- Validated environment settings, safe error envelopes and correlation IDs.
+- Structured metadata-only application logs; secret settings are masked.
+- Internal transactional outbox and idempotent smoke-job completion.
+- An Alembic migration for internal jobs/outbox (no user/tenant data yet).
+- React overview with actual API/readiness requests, refresh, responsive layout
+  and light/dark theme. It does not display simulated analytics.
+- Dependency lockfiles, generated TypeScript API types, local Compose assets
+  and GitHub Actions checks. Container/integration checks are not yet observed
+  passing in this development environment.
+
+See the [implementation tracker](docs/IMPLEMENTATION_STATUS.md) for precise
+implemented/partial/not-implemented distinctions and executed checks.
+
+## Architecture and technology
+
+The [system design](docs/architecture/system-design.md) contains architecture
+and question-to-answer diagrams, target repository layout, entities, API contracts,
+trade-offs, risks and the full roadmap. Related references:
+
+- [Controlled agent workflow](docs/architecture/agent-workflow.md)
+- [SQL and tenancy security model](docs/architecture/security-model.md)
+- [Architectural decisions](docs/decisions/)
+- [Current OpenAPI document](docs/api/openapi.json)
+
+The approved stack is React, TypeScript, Vite, Tailwind/shadcn patterns, TanStack
+Query, Zustand, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL, Redis and
+Celery. LangGraph, SQLGlot, additional UI libraries and connectors will be
+introduced when their phases are implemented, not installed merely for a feature
+list. OpenTelemetry/Prometheus integration is planned.
+
+The modular backend and AI engine will share typed interfaces, while restricted
+workers isolate long-running source execution. PostgreSQL owns durable state;
+Redis is not the only copy of a queued job. The current worker handles only
+internal deployment smoke jobs, **not analytical queries**.
+
+## Local setup: Docker Compose
+
+Requires Docker Engine/Desktop with Compose v2 and available ports 5432, 6379,
+8000 and 8080. Docker was unavailable during initial implementation, so the full
+boot procedure remains an integration acceptance gate, not a claimed success.
+
+From PowerShell at the repository root:
+
+```powershell
+Copy-Item .env.example .env
+# Replace the placeholder password in BOTH POSTGRES_PASSWORD and the database URL.
+# Use a random URL-safe password, or percent-encode it in the URL.
+docker compose config --quiet
+docker compose up --build --wait --wait-timeout 240
+```
+
+Open `http://localhost:8080`. Development OpenAPI UI is at
+`http://localhost:8000/docs`. Readiness at `/health/ready` requires a reachable
+broker and migrated control database; process liveness does not.
+
+The `migrate` service must succeed before the API/worker/outbox start. PostgreSQL
+and Redis persist in named volumes. `docker compose down` stops containers without
+deleting data. Do not remove volumes unless you intend to delete local data.
+All published ports bind to loopback. Compose uses a development database owner
+role and unauthenticated internal Redis; it is **not a production deployment**.
+
+Run an internal smoke job and inspect its eventual durable status:
+
+```powershell
+docker compose exec backend python -m backend.app.workers.smoke
+# Substitute the printed UUID below.
+docker compose exec backend python -m backend.app.workers.smoke --status JOB_UUID
+```
+
+An outbox relay publishes committed jobs; the worker's completion update is
+idempotent. This is not an exactly-once source-execution system. Catastrophic
+broker data loss after publish requires future reconciliation controls.
+
+## Local development without containers
+
+Requires Python 3.12+, `uv`, Node 22+ and running PostgreSQL/Redis. On Windows ARM,
+use x64 Python 3.12 if native binary driver wheels are unavailable.
+
+```powershell
+uv sync --frozen --group dev
+npm --prefix frontend ci --no-fund --no-audit
+$env:QUERYPILOT_DATABASE_URL = 'postgresql+asyncpg://querypilot:YOUR_PASSWORD@localhost:5432/querypilot'
+$env:QUERYPILOT_BROKER_URL = 'redis://localhost:6379/0'
+uv run --no-sync alembic -c backend\alembic.ini upgrade head
+uv run --no-sync uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+In another terminal:
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Vite proxies `/api` and `/health` to port 8000; no permissive CORS is necessary.
+Worker/outbox commands (separate terminals with the same environment):
+
+```powershell
+uv run --no-sync celery -A backend.app.workers.celery_app:celery_app worker --pool=solo --queues=system --loglevel=WARNING
+uv run --no-sync python -m backend.app.workers.outbox
+```
+
+The lockfiles were resolved through the environment's anonymous Microsoft
+package proxy. Where `files.pythonhosted.org` fails TLS, the working configured
+equivalent for build dependencies was:
+
+```powershell
+$env:UV_DEFAULT_INDEX = 'https://packagefeedproxy.microsoft.io/pypi/simple/'
+```
+
+Do not disable TLS validation. Docker runtime requirements are exported as
+hash-pinned package names rather than private credential-bearing URLs. Network
+access to the selected package sources is still necessary.
+
+## Environment variables
+
+| Variable | Requirement |
+|---|---|
+| `POSTGRES_PASSWORD` | Local Compose database password; no committed real value |
+| `QUERYPILOT_DATABASE_URL` | Required `postgresql+asyncpg` URL; treated as a secret |
+| `QUERYPILOT_BROKER_URL` | Required `redis`/`rediss` URL; treated as a secret |
+| `QUERYPILOT_ENVIRONMENT` | `development`, `test` or `production`; default development |
+| `QUERYPILOT_LOG_LEVEL` | `DEBUG/INFO/WARNING/ERROR`; production DEBUG rejected |
+| `QUERYPILOT_CORS_ORIGINS` | JSON array of exact origins; default empty; HTTPS in production |
+| `QUERYPILOT_DEPENDENCY_TIMEOUT_SECONDS` | Dependency check timeout, greater than 0 and at most 10; default 3 |
+| `QUERYPILOT_TEST_DATABASE_URL` | Optional disposable migrated PostgreSQL DB for integration tests |
+
+No source credentials, encryption keys or LLM API keys are needed yet. `.env` is
+ignored by git and excluded from Docker build context. Never use real credentials
+or customer data in foundation smoke checks.
+
+## Validation and API regeneration
+
+```powershell
+uv run --no-sync ruff check backend ai_engine infrastructure\scripts
+uv run --no-sync ruff format --check backend ai_engine infrastructure\scripts
+uv run --no-sync mypy
+uv run --no-sync pytest -q
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+uv run --no-sync python -m infrastructure.scripts.export_openapi
+npm --prefix frontend run generate:api
+```
+
+With migrated disposable PostgreSQL and Redis, run:
+
+```powershell
+uv run --no-sync alembic -c backend\alembic.ini check
+uv run --no-sync python -m infrastructure.scripts.verify_worker
+```
+
+SQLite unit tests exercise outbox transaction/idempotency logic only; they do not
+prove PostgreSQL locks, RLS or real broker delivery. The optional PostgreSQL test
+is explicitly skipped without its test URL. CI defines actual PostgreSQL/Redis
+and Compose checks; configuration is not evidence that CI ran successfully.
+
+## Evaluation, demo and limitations
+
+There are **no benchmark results or performance claims**. The future evaluation
+framework will compare >=100 versioned questions with independent reference
+calculations against a seeded commerce database. Metrics include result
+correctness, unsafe SQL rejection, retrieval quality, grounded claims,
+latency/usage and cost. An LLM judge will not be the sole oracle.
+
+No demo screenshots or recorded analytics exist yet. The overview intentionally
+reports unavailable dependencies and disables source execution. Future phases
+cover auth/tenancy, connectors/catalog, SQL governance, controlled agents,
+full analyst UX, evaluation and production hardening. The
+[security model](docs/architecture/security-model.md) is a design, not an audit
+certificate; database source isolation, encryption, RBAC and SQL safety are not
+implemented in this milestone.
+
+See [contributing](CONTRIBUTING.md) and
+[deployment limitations](docs/deployment/foundation.md). A project license has
+not yet been selected; no license grant is implied.
