@@ -108,6 +108,9 @@ passed 696 backend/AI cases, 32 frontend cases and Compose/Chromium.
 Owner-bound idempotent request registration also
 [passed actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47445830800)
 with 715 backend/AI cases and 32 frontend cases; it does not enqueue a worker.
+The [commit/cancellation follow-up](https://github.com/om306316/QueryPilot/actions/runs/47446953450)
+passed 722 backend/AI cases, including real deferred-commit rejection and
+cryptographic deadlines, plus all frontend and Compose/Chromium gates.
 
 ## Architecture and technology
 

@@ -1214,7 +1214,16 @@ caller cancellation after audit flush, and real five-second cryptographic
 deadlines with dependency cancellation. This closes the distinction between
 a mocked pre-commit audit failure and actual commit/rollback behavior.
 Local regression passes **598 cases / 124 integration skips**, with Ruff and
-mypy (102 files) passing. The additional actual PostgreSQL run remains pending.
+mypy (102 files) passing.
+
+Actual private Actions
+[47446953450](https://github.com/om306316/QueryPilot/actions/runs/47446953450)
+passed every job at `d346e617469d2003596150e46dae5931353ef5c5`: **722 backend/AI
+cases**, including the seven real commit/cancellation/deadline cases,
+**32 frontend cases**, migrations/drift, Redis/worker, actual TLS, pip-checked
+Docker, Compose and Chromium. The pre-push Linux snapshot was gross=discount
+6.756, net zero within the verified included allowance. Main and privacy were
+rechecked unchanged; no analytical dispatch or paid resource was enabled.
 
 ## Immediate next milestone and verification gate
 
