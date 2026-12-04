@@ -937,6 +937,24 @@ trusted catalog, prove source row policy or enable runtime connections/queries.
 Private visibility and unchanged main were rechecked; no PR or paid resource was
 created, and each code-push compute snapshot was net zero.
 
+## Canonical schema documents: implementation increment
+
+Added `backend/app/connectors/catalog_document.py` to strictly validate discovered
+metadata before future immutable publication. It shares inventory/name limits
+with discovery, verifies the full selected PK/FK graph, preserves physical/key
+order, produces canonical versioned ASCII JSON and a SHA-256 content digest,
+and bounds the actual escaped payload to one MiB. Strict decode rejects
+corruption, coercion, unknown/duplicate/noncanonical fields and invalid graph
+structure without echoing input. The payload is excluded from wrapper repr.
+
+This is not a signature, source proof, authorized SQL catalog or publication
+service. Tenant/source/credential revision binding, atomic version/head storage,
+logical grants and execution remain absent. Tests cover exact byte boundaries
+with non-ASCII expansion and both encode/decode validation. All 31 codec cases
+pass locally; full backend/AI regression passes **398 cases / 53 integration
+skips**. Ruff and mypy (80 files) pass. Actual cloud acceptance is pending.
+See [format and trust boundary](architecture/catalog-document.md).
+
 ## Immediate next milestone and verification gate
 
 All phases are approved; do not ask for routine repeated approval. Continue

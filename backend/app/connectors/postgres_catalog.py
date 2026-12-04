@@ -8,6 +8,11 @@ from psycopg.pq import TransactionStatus
 from psycopg.rows import TupleRow
 
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}", re.ASCII)
+MAX_RELATIONS = 32
+MAX_COLUMNS_PER_RELATION = 512
+MAX_TOTAL_COLUMNS = 2048
+MAX_FOREIGN_KEYS = 128
+MAX_TYPE_NAME_LENGTH = 256
 
 
 class SourceCatalogRejected(Exception):
@@ -89,21 +94,21 @@ WHERE n.nspname=%s AND c.relname=%s AND c.relkind='r'
   )
   AND NOT pg_catalog.pg_has_role(current_user,c.relowner,'MEMBER')
 """
-_COLUMNS = """
+_COLUMNS = f"""
 SELECT a.attnum, a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod), NOT a.attnotnull
 FROM pg_catalog.pg_attribute a
 WHERE a.attrelid=%s::oid AND a.attnum>0 AND NOT a.attisdropped
-ORDER BY a.attnum LIMIT 513
+ORDER BY a.attnum LIMIT {MAX_COLUMNS_PER_RELATION + 1}
 """
 _PRIMARY_KEY = """
 SELECT conkey FROM pg_catalog.pg_constraint
 WHERE conrelid=%s::oid AND contype='p' LIMIT 2
 """
-_FOREIGN_KEYS = """
+_FOREIGN_KEYS = f"""
 SELECT c.conname,c.conrelid::bigint,c.confrelid::bigint,c.conkey,c.confkey,c.convalidated
 FROM pg_catalog.pg_constraint c
 WHERE c.contype='f' AND c.conrelid=ANY(%s::oid[]) AND c.confrelid=ANY(%s::oid[])
-ORDER BY c.conrelid,c.conname LIMIT 129
+ORDER BY c.conrelid,c.conname LIMIT {MAX_FOREIGN_KEYS + 1}
 """
 
 
@@ -114,7 +119,7 @@ def _name(value: object) -> str:
 
 
 def _positions(value: object, names: dict[int, str]) -> tuple[str, ...]:
-    if not isinstance(value, list) or not 1 <= len(value) <= 512:
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_COLUMNS_PER_RELATION:
         raise SourceCatalogRejected("metadata")
     if any(type(position) is not int or position not in names for position in value):
         raise SourceCatalogRejected("metadata")
@@ -129,7 +134,7 @@ async def discover_postgres_catalog(
     """Internal metadata-only inspection; caller still owes live source/object authorization."""
     if (
         type(selection) is not tuple
-        or not 1 <= len(selection) <= 32
+        or not 1 <= len(selection) <= MAX_RELATIONS
         or any(
             not isinstance(name, RelationName)
             or not isinstance(name.schema, str)
@@ -174,7 +179,10 @@ async def discover_postgres_catalog(
                 oid = row[0]
                 rows = await (await connection.execute(_COLUMNS, (oid,))).fetchall()
                 total_columns += len(rows)
-                if not 1 <= len(rows) <= 512 or total_columns > 2048:
+                if (
+                    not 1 <= len(rows) <= MAX_COLUMNS_PER_RELATION
+                    or total_columns > MAX_TOTAL_COLUMNS
+                ):
                     raise SourceCatalogRejected("bound")
                 names: dict[int, str] = {}
                 columns: list[DiscoveredColumn] = []
@@ -184,7 +192,7 @@ async def discover_postgres_catalog(
                         or position <= 0
                         or position in names
                         or not isinstance(type_name, str)
-                        or not 1 <= len(type_name) <= 256
+                        or not 1 <= len(type_name) <= MAX_TYPE_NAME_LENGTH
                         or type(nullable) is not bool
                     ):
                         raise SourceCatalogRejected("metadata")
@@ -202,7 +210,7 @@ async def discover_postgres_catalog(
             rows = await (
                 await connection.execute(_FOREIGN_KEYS, (identifiers, identifiers))
             ).fetchall()
-            if len(rows) > 128:
+            if len(rows) > MAX_FOREIGN_KEYS:
                 raise SourceCatalogRejected("bound")
             foreign_keys: list[DiscoveredForeignKey] = []
             for key, source_oid, target_oid, source_positions, target_positions, validated in rows:
