@@ -1557,3 +1557,11 @@ typecheck/lint and test inventory pass (three browser cases in two files).
 Workflow YAML parses with standard runners and cleanup retained.
 Actual enabled-browser acceptance is pending.
 The fixture composes already-tested services without changing their behavior.
+
+Initial [run 47475685867](https://github.com/om306316/QueryPilot/actions/runs/47475685867)
+passed frontend and both Compose browser stages, including enabled metadata
+delivery. Backend recorded **1045 passes / one failure**: the new seed regression
+created a third synthetic organization outside the two-owner fixture and left
+two sessions visible to an existing global session-token assertion. Its finally
+cleanup now removes only that newly generated organization's fixture sessions;
+retained source/catalog/audit history and application behavior are unchanged.

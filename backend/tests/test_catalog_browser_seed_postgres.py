@@ -1,7 +1,10 @@
 import asyncio
 
 import pytest
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from backend.app.models import AuthSession
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.source_policy import SourceScope
@@ -27,15 +30,23 @@ def test_disposable_fixture_uses_real_auth_and_explicit_column_policy_without_qu
             policy_store(fixture, services) as (_, policies),
         ):
             value = await seed(settings(), services.sessions, confirm_disposable=True)
-            auth = LocalAuthService(services.sessions)
-            tokens = await auth.login(value.email, SYNTHETIC_PASSWORD, value.organization_id)
-            identity = await auth.sessions.authenticate(tokens.access_token)
-            metadata = await policies.read_metadata(identity, value.source_id)
-            assert [row.name for row in metadata.relations[0].columns] == ["id"]
-            assert metadata.relations[0].primary_key == ("id",)
-            with pytest.raises(AccessDenied):
-                await SourceGrantService(services.sessions).authorize(
-                    identity, value.source_id, SourceScope.QUERY_EXECUTE
-                )
+            try:
+                auth = LocalAuthService(services.sessions)
+                tokens = await auth.login(value.email, SYNTHETIC_PASSWORD, value.organization_id)
+                identity = await auth.sessions.authenticate(tokens.access_token)
+                metadata = await policies.read_metadata(identity, value.source_id)
+                assert [row.name for row in metadata.relations[0].columns] == ["id"]
+                assert metadata.relations[0].primary_key == ("id",)
+                with pytest.raises(AccessDenied):
+                    await SourceGrantService(services.sessions).authorize(
+                        identity, value.source_id, SourceScope.QUERY_EXECUTE
+                    )
+            finally:
+                async with async_sessionmaker(fixture.engine).begin() as session:
+                    await session.execute(
+                        delete(AuthSession).where(
+                            AuthSession.organization_id == value.organization_id
+                        )
+                    )
 
     asyncio.run(run())
