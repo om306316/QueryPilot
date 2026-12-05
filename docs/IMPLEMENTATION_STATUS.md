@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Exact single-metric model consent: local gates passed, cloud acceptance pending
+
+`models/metric_model_consent.py`, `services/metric_model_consent.py` and migration22
+add immutable consent for one exact approved definition, separate from existing
+question-text consent. The current actor must be both administrator/source
+operator and exact request owner. The receipt binds current request/question
+consent/profile, source/catalog/metric digest and grant/policy IDs/revisions.
+It never renews or switches an existing consent. Current authority and exact
+pins are checked again before audited metadata resolution.
+No model/key/source client, external-effect marker, HTTP delivery or job dispatch
+is connected; returned definitions retain `requires_dispatch_gates`.
+
+Nine actual PostgreSQL cases cover absent and question-only consent, exact
+idempotent registration, selected columns and grant/metric/profile/owner
+invalidation, same-tenant admin/foreign-owner denial, deferred audit failure on
+consent and resolution, digest INSERT guard and immutable history.
+Existing request/question/schema TRUNCATE cases include the new dependent table
+so FK preflight cannot mask their exact original immutable-trigger assertions.
+Local backend gate: **744 passed,360 PostgreSQL skips**, Ruff check/format,
+strict mypy **136 application files**, OpenAPI generation and diff checks passed.
+Frontend generated contracts, typecheck/lint, all **47 cases in one single-worker
+run** and production build passed; existing upstream build warnings remain.
+Actual migration/drift and PostgreSQL acceptance remain pending, not inferred
+from skipped tests. The workflow is intentionally admin-owned and single-metric;
+analyst delegation, consent UI, full-schema consent and combined-scope dispatch
+remain unimplemented.
+[Exact scope and limitations](architecture/model-policy.md#separate-single-metric-definition-consent).
+
 ## Approved metric SQL planning: accepted
 
 `services/metric_plans.py` adds deterministic single-relation sum/count SQLGlot

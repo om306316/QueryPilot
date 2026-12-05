@@ -1,10 +1,11 @@
 # Provider policy, owner consent and issued markers
 
 These are internal libraries, not live model dispatch or source-egress approval.
-The approved scope is **question text only**. Neither an intake metric inventory,
+The original policy/issued-marker scope is **question text only**. Neither an intake metric inventory,
 source schema, descriptions, sample rows, SQL results nor arbitrary tool input is
 covered. The existing intake graph sends metric definitions, so this scope is
-insufficient to connect that graph.
+insufficient to connect that graph. Separate single-definition consent is
+described below; it does not broaden the existing issued marker.
 
 ## Immutable policy and consent
 
@@ -62,3 +63,49 @@ connected to these services. Shared application DB roles/GUC setters remain
 trusted, not authentication for arbitrary SQL clients. Source/metadata consent,
 real worker identity, isolated key handling, complete graph delivery and
 analytical outcome/evidence finalization remain separate requirements.
+
+## Separate single-metric definition consent
+
+`MetricModelConsentService` adds an internal, narrower bridge rather than
+implicitly upgrading question-text consent. The current actor must be both
+the exact request owner and an active administrator; this deliberately restricted
+admin-owned workflow supplies explicit source-operator and question-owner consent
+in one action. Another administrator cannot consent on that owner's behalf.
+Delegated analyst consent and a disclosure/approval UI are not implemented.
+
+The request must already have live question-text consent to an exact live provider
+profile. The administrator independently needs current `catalog.read` eligibility
+and selected-column policy covering the exact latest approved metric definition.
+Explicit consent binds one request, question-consent UUID, profile UUID,
+source/catalog/metric UUIDs, canonical definition SHA-256 and both source-grant
+and column-policy IDs/revisions. There is one immutable consent per request.
+Replay neither switches definitions/profiles nor extends its deadline.
+Expiration is clipped to the existing question/profile consent, at most
+300 seconds from the new record's creation.
+
+Migration22 enforces owner+tenant RLS, composite request/question/profile/source/
+catalog FKs, bounded revisions/hash/key/lifetime and immutable
+UPDATE/DELETE/TRUNCATE guards. Its INSERT guard independently requires the
+current admin-owner request, unrevoked current profile, exact question consent,
+current source/catalog/grant/policy and exact latest approved definition digest.
+Grant/policy IDs are historical observations, not live FK capabilities; replacing
+their IDs or revisions invalidates resolution even if columns are unchanged.
+
+Resolution rechecks current authority and exact pins, commits a metadata-only
+audit before releasing the definition, and returns `requires_dispatch_gates`.
+A missing, hidden, revised or revoked binding rejects rather than rebinding.
+Consent and resolution fail closed on deferred audit-commit failure. Neither
+operation reads question ciphertext, decrypts keys, creates a provider client,
+marks an external effect, enqueues work or sends data.
+
+The scope is **single_metric_definition_only**: one approved typed definition,
+including its explicit relation/column identifiers, description and approved
+filter constants. It does not cover a whole schema inventory, arbitrary tool
+inputs, sample rows, SQL results or other metric definitions. Query execution
+still needs its independent scope/policy; metadata consent cannot grant it.
+Existing question-text issued markers remain insufficient for this payload.
+A future dispatcher needs a separately validated combined scope and irreversible
+effect boundary, current consent/source policy checks at send time, exact provider/
+credential resolution and existing cost/lease/cancellation gates. No HTTP
+consent or execution route, live graph dispatch or schema-egress permission is
+enabled by this library.

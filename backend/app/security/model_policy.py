@@ -14,6 +14,8 @@ class ModelPolicyAction(StrEnum):
     REGISTERED = "model.profile.registered"
     REVOKED = "model.profile.revoked"
     CONSENTED = "model.question.consented"
+    METRIC_CONSENTED = "model.metric.consented"
+    METRIC_RESOLVED = "model.metric.resolved"
 
 
 class ModelPolicyUnavailable(AccessDenied):
