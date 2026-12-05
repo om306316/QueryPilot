@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from backend.app.models import QueryReservation, SourceProbeIssuedEffect
 from backend.app.repositories.audit import AuditRepository
+from backend.app.security.analysis_jobs import StaleJobLease
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.source_probe_effects import SourceProbeConflict, SourceProbeUnavailable
 from backend.app.security.tenant_scope import set_tenant_context
@@ -72,7 +73,7 @@ def test_unowned_revoked_or_cancelled_reservations_cannot_issue_a_probe(monkeypa
     async def run():
         async with probes(monkeypatch) as (
             f,
-            _,
+            inputs,
             jobs,
             lease,
             mapping,
@@ -87,8 +88,19 @@ def test_unowned_revoked_or_cancelled_reservations_cannot_issue_a_probe(monkeypa
                 await revoker.revoke(identity, mapping.id)
             else:
                 await jobs.cancel(identity, lease.job_id)
-            with pytest.raises(AccessDenied):
+            calls = inputs.unwrapper.calls
+            with pytest.raises((AccessDenied, StaleJobLease)):
                 await ledger.mark_issued(identity, lease, reservation.id)
+            assert inputs.unwrapper.calls == calls
+            async with async_sessionmaker(f.engine).begin() as session:
+                assert (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(SourceProbeIssuedEffect)
+                        .where(SourceProbeIssuedEffect.id == reservation.id)
+                    )
+                    == 0
+                )
 
     asyncio.run(run())
 

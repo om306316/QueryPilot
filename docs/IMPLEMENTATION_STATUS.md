@@ -36,6 +36,13 @@ cancelled denial, immutable mutations, audit rollback, post-unwrap revocation,
 owner/tenant RLS and native kind/expiry rejection. One result-codec case adds
 lossless UTF8, null/bool/int/signed-zero/Decimal/date/aware-datetime readback.
 Actual native migration/integration acceptance is pending.
+Initial [Actions 47544872733](https://github.com/om306316/QueryPilot/actions/runs/47544872733)
+passed frontend/containers and migrations/drift, with1375 backend cases passing.
+One cancellation fixture expected only `AccessDenied`, while the existing live
+job gate correctly raises `StaleJobLease`. The fixture now accepts these two
+explicit repository denial types and additionally verifies no unwrap or issued
+marker. Production lease/authorization behavior is unchanged; corrected native
+acceptance remains pending.
 No source connection, credential resolver, probe observation, cost approval,
 issued SELECT, protected result persistence or default dispatch is registered.
 
