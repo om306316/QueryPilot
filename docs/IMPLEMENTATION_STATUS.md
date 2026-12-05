@@ -19,6 +19,30 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Bounded scoped source-query primitive: integration pending
+
+`connectors/postgres_query_reader.py` composes exact SQL re-admission, the locked
+forced-RLS transaction and strict non-ANALYZE estimates before SELECT. Review
+and hard rejection stop before the server cursor. Results are fetched in batches
+of at most32 under the admitted row cap, with at most32 unique identifier columns,
+lossless typed scalar cells using existing4KiB text/precision bounds, and a
+complete serialized result ceiling of131,072 bytes. Oversize/unsupported rows
+reject without partial output or coercion. SQL/rows stay repr-hidden; the returned
+status requires protected result persistence. Shared estimate dispatch can run
+inside the already established scoped transaction without releasing its lock.
+
+Eight offline cases cover unsupported/oversized cells, row-width mismatch and
+exact complete byte-cap acceptance versus one-byte rejection. Five PostgreSQL
+cases cover actual server-cursor RLS-filtered Decimal aggregate results,
+review/hard estimate stops and cell/complete result rejection with connection
+recovery. This is an explicitly supplied-connection primitive, not control-plane
+authority: source mapping, immutable query effects/approvals/current credentials/
+permissions/cancellation and protected evidence/results remain separate gates.
+No default API/worker or customer-source connection is enabled.
+Actual integration acceptance is pending.
+Local backend: **833 passed,446 PostgreSQL skips**, Ruff check/format, strict
+mypy **147 application files**, OpenAPI generation and diff checks passed.
+
 ## Native fixed-tenant source RLS boundary: accepted
 
 `connectors/postgres_row_scope.py` holds a bounded read-only transaction and

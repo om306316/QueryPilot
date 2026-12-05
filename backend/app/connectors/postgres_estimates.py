@@ -59,17 +59,30 @@ async def estimate_postgres_query(
                 )
             )
             await require_postgres_relation(connection, name)
-            async with connection.cursor() as cursor:
-                # Preserve the wire JSON for strict duplicate/numeric/budget validation.
-                set_json_loads(lambda raw: raw, context=cursor)
-                await cursor.execute(
-                    "EXPLAIN (FORMAT JSON, ANALYZE FALSE, VERBOSE FALSE, COSTS TRUE) "
-                    + admission.sql,
-                    {binding.name: binding.value for binding in admission.bindings},
-                )
-                rows = await cursor.fetchmany(2)
-            if len(rows) != 1 or len(rows[0]) != 1 or type(rows[0][0]) is not bytes:
-                raise ExplainRejected("invalid_document")
-            return assess_postgres_explain(rows[0][0], policy=policy)
+            return await assess_admitted_statement(connection, admission, relation, policy=policy)
     except (psycopg.Error, TimeoutError):
         raise SourceEstimateUnavailable() from None
+
+
+async def assess_admitted_statement(
+    connection: psycopg.AsyncConnection[TupleRow],
+    admission: SQLAdmission,
+    relation: AuthorizedRelation,
+    *,
+    policy: EstimatePolicy | None = None,
+) -> ExplainAssessment:
+    """Internal plain EXPLAIN within an already established source transaction."""
+    require_exact_admission(admission, relation)
+    if connection.info.transaction_status != TransactionStatus.INTRANS:
+        raise SourceCatalogRejected("reader")
+    async with connection.cursor() as cursor:
+        # Preserve the wire JSON for strict duplicate/numeric/budget validation.
+        set_json_loads(lambda raw: raw, context=cursor)
+        await cursor.execute(
+            "EXPLAIN (FORMAT JSON, ANALYZE FALSE, VERBOSE FALSE, COSTS TRUE) " + admission.sql,
+            {binding.name: binding.value for binding in admission.bindings},
+        )
+        rows = await cursor.fetchmany(2)
+    if len(rows) != 1 or len(rows[0]) != 1 or type(rows[0][0]) is not bytes:
+        raise ExplainRejected("invalid_document")
+    return assess_postgres_explain(rows[0][0], policy=policy)

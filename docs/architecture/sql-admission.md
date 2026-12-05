@@ -137,3 +137,25 @@ current control-plane plan/grants, cost approval or query/result budgets.
 Those independent gates must be bound before live execution. No production
 selection can originate from an arbitrary API/model payload, and this context
 is not registered in the default API/worker.
+
+## Bounded scoped query transport primitive
+
+`read_postgres_scoped_query` requires an exactly re-admitted statement and
+explicit trusted relation/scope on a supplied source connection. It holds the
+RLS transaction/structural lock across non-ANALYZE EXPLAIN and server-cursor
+SELECT. Review or hard estimates reject rather than becoming automatic approval.
+The primitive uses driver parameters and fetches at most32 rows per batch under
+the admitted row limit. Output columns must be at most32 unique ASCII identifiers.
+Cells preserve typed scalar representations with existing binding bounds;
+unsupported binary/UUID/nonfinite/unbounded values reject, not silently convert.
+The complete result JSON, including columns/estimate/policy/status/type tags,
+is capped at131,072 UTF-8 bytes. Any budget/shape failure rejects the whole
+result; no partial answer or truncation-shaped success is returned.
+
+This low-level transport is **not registered** or connected to source credentials.
+An actual service must independently bind the business tenant mapping, current
+owned job/plan/grants/catalog/credentials, immutable effect/approval/deadline
+and cancellation/reconciliation before invoking it. Estimate disposition is
+not approval; a passing RLS predicate is not organization-to-source mapping.
+Returned rows require protected result persistence and evidence validation,
+and do not complete an analytical job or prove a conclusion.
