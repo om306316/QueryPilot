@@ -19,7 +19,13 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Driver-backed cost assessment: native acceptance pending
+## Driver-backed cost assessment: accepted
+
+Implementation `069e3ebc15159fdb9ce0c07ac0a25adaf13bd084` passed
+[Actions 47558360291](https://github.com/om306316/QueryPilot/actions/runs/47558360291):
+1,518 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All thirteen cost cases passed; review and hard rejection remained non-authorizing.
 
 `services/source_probe_costs.py` requires an exact owned durable driver
 observation matching every staged estimate pin before protected reads.
@@ -38,7 +44,7 @@ Thirteen native cases cover all three outcomes, unverified caller staging,
 denial before protected reads, post-read cancellation/mapping revocation/
 retention expiry, immediate/deferred cost-audit rollback and changed trusted
 policy. Full local gates: 945 passes, 573 native skips; Ruff/format, mypy 165,
-OpenAPI export and diff checks passed. Native acceptance is pending.
+OpenAPI export and diff checks passed. Native acceptance passed above.
 Durable explicit review approval, SELECT issuance/execution and results remain
 unfinished and disabled.
 
