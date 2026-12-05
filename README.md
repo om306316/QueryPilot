@@ -131,6 +131,12 @@ adds exact owner question-text consent and non-replayable potential-effect recor
 Its [actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47457898479)
 passed 890 backend/AI cases and all integration gates. It does not authorize
 source metadata or connect a provider client.
+An internal [protected key and question-only classification boundary](docs/architecture/model-credentials.md)
+now composes exact-version key resolution with one structured call, durable
+accounting and encrypted stage storage. Local checks pass; actual PostgreSQL
+acceptance is pending. Its provider factory is injected and tests use HTTP mock
+transport. No live provider, API/worker delivery, metric-bearing graph, SQL
+execution or analytical answer is enabled.
 
 ## Architecture and technology
 

@@ -1357,3 +1357,39 @@ metadata consent, isolated dispatch and graph delivery remain unimplemented.
 CI will validate this coherent batch, not each substep. Before a triggering push,
 check the included-minute meter and preserve the coordinator's 150-minute final
 acceptance reserve. No paid billing, public release or Codespaces is authorized.
+
+## Batched protected model keys and question-only classification: acceptance pending
+
+Migration `0018_model_credentials`, the model/security/service `model_credentials.py`
+modules and `ProviderProfile.from_settings` add canonical encrypted environment
+key versions, exact consented-descriptor binding, current registrar checks,
+seven-day/100-slot bounds and immutable one-time resolution with atomic audit.
+Separate readers/writers and tenant/owner RLS preserve the existing boundaries.
+Parent TRUNCATE tests include the new resolution FK child.
+
+`ai_engine/intake/question_only.py` and `services/question_classifier.py` compose
+the protected owner question, durable reservation/issue/resolution, an explicitly
+injected structured provider, exact accounting and encrypted stage checkpoint.
+The actual adapter is exercised only over synthetic HTTP mock transport.
+The pre-dispatch gate rechecks current authority and subtracts monotonic commit
+time from the database-derived window. Every successful class is rejected,
+unsupported or requires clarification, never an analytical candidate/answer.
+Reported input-token overshoot and unknown failed/cancelled usage remain explicit.
+See [the implemented boundary and limitations](architecture/model-credentials.md).
+
+New codec/classification offline cases and PostgreSQL tests cover one-time
+delivery, sealed-key substitution, role separation, stale registrar, RLS/context
+reset, immutable records, concurrent resolution, real/lock-delayed expiry,
+deferred commit/cancellation, payload confinement, failed/oversized responses,
+late key delivery and slow dispatch commits. The local gate passed **680
+backend/AI cases / 282 PostgreSQL skips**, Ruff, strict mypy **123 files** and
+unchanged OpenAPI; frontend typecheck/lint/**32 tests**/build passed.
+The additional actual-adapter offline regression also passed. Actual migration/drift,
+PostgreSQL, Redis-worker and Compose/Chromium acceptance remains pending.
+
+This is a coherent codec/registry/resolution/classification batch, not substep
+CI pushes. The latest meter showed **1177/2000** included Linux minutes, fully
+discounted with zero net cost, preserving the 150-minute reserve; metering can
+lag. No billing, visibility, main, PR, live vendor or application-port change.
+No default network factory, API/worker delivery, metadata-bearing graph,
+clarification lifecycle, SQL execution or analytical completion has been added.

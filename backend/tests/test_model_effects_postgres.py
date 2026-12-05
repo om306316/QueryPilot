@@ -369,7 +369,7 @@ def test_cancellation_after_audit_flush_rolls_back_issued_marker(monkeypatch) ->
     [
         "UPDATE model_issued_effects SET id = id",
         "DELETE FROM model_issued_effects",
-        "TRUNCATE model_issued_effects",
+        "TRUNCATE model_issued_effects, model_key_resolutions",
     ],
 )
 def test_issued_markers_are_immutable_even_with_write_privileges(statement) -> None:
@@ -402,6 +402,9 @@ def test_issued_markers_are_immutable_even_with_write_privileges(statement) -> N
                         "GRANT UPDATE, DELETE, TRUNCATE ON model_issued_effects "
                         f"TO {fixture.quoted_role}"
                     )
+                )
+                await session.execute(
+                    text(f"GRANT TRUNCATE ON model_key_resolutions TO {fixture.quoted_role}")
                 )
             with pytest.raises(DBAPIError, match="model issued markers are immutable"):
                 async with services.writes.begin() as session:

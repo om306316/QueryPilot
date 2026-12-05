@@ -510,7 +510,7 @@ def test_job_insert_cannot_forge_parent_owner_initial_state_context_or_deadline(
     [
         "DELETE FROM analysis_jobs WHERE false",
         "TRUNCATE analysis_jobs, model_attempts, model_attempt_observations, intake_checkpoints, "
-        "model_issued_effects",
+        "model_issued_effects, model_key_resolutions",
     ],
 )
 def test_job_remove_statement_guards_are_reached_with_test_privileges(statement: str) -> None:
@@ -526,7 +526,7 @@ def test_job_remove_statement_guards_are_reached_with_test_privileges(statement:
                 await session.execute(
                     text(
                         "GRANT TRUNCATE ON model_attempts, model_attempt_observations, "
-                        "intake_checkpoints, model_issued_effects "
+                        "intake_checkpoints, model_issued_effects, model_key_resolutions "
                         f"TO {fixture.quoted_role}"
                     )
                 )

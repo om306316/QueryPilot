@@ -5,6 +5,7 @@ from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
 from backend.app.models.column_policy import SourceColumnPolicy
 from backend.app.models.model_attempts import ModelAttempt, ModelAttemptObservation
+from backend.app.models.model_credentials import ModelCredential, ModelKeyResolution
 from backend.app.models.model_effects import ModelIssuedEffect
 from backend.app.models.model_policy import (
     ModelProfile,
@@ -25,6 +26,8 @@ __all__ = [
     "IntakeCheckpoint",
     "ModelAttempt",
     "ModelAttemptObservation",
+    "ModelCredential",
+    "ModelKeyResolution",
     "ModelIssuedEffect",
     "ModelProfile",
     "ModelProfileRevocation",

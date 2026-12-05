@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKeyConstraint, Uuid
+from sqlalchemy import CheckConstraint, DateTime, ForeignKeyConstraint, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.system import Base
@@ -10,6 +10,9 @@ from backend.app.models.system import Base
 class ModelIssuedEffect(Base):
     __tablename__ = "model_issued_effects"
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "creator_membership_id", "id", name="uq_model_effect_owner"
+        ),
         ForeignKeyConstraint(
             ["organization_id", "creator_membership_id", "id"],
             [

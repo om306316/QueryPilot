@@ -429,7 +429,10 @@ def test_accounting_statement_immutability_is_reached_with_test_privileges(
                     )
                 )
                 await session.execute(
-                    text(f"GRANT TRUNCATE ON model_issued_effects TO {fixture.quoted_role}")
+                    text(
+                        "GRANT TRUNCATE ON model_issued_effects, model_key_resolutions "
+                        f"TO {fixture.quoted_role}"
+                    )
                 )
             if operation == "UPDATE":
                 statement = f"UPDATE {table} SET id = id WHERE false"
@@ -437,7 +440,8 @@ def test_accounting_statement_immutability_is_reached_with_test_privileges(
                 statement = f"DELETE FROM {table} WHERE false"
             else:
                 statement = (
-                    "TRUNCATE model_attempts, model_attempt_observations, model_issued_effects"
+                    "TRUNCATE model_attempts, model_attempt_observations, "
+                    "model_issued_effects, model_key_resolutions"
                     if table == "model_attempts"
                     else f"TRUNCATE {table}"
                 )

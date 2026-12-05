@@ -1,0 +1,66 @@
+# Protected model keys and question-only classification
+
+## Implemented internal boundary
+
+Migration `0018_model_credentials` adds immutable, encrypted model-key versions
+and one resolution journal entry per exact issued effect. A current non-API-key
+administrator registers validated environment settings through a wrapping-only
+service. The sealed payload contains the exact provider/model/Azure target,
+opaque credential UUID, API key and request deadline. Normal serialization masks
+the key; explicit plaintext serialization is used only inside encryption.
+Canonical versioned UTF-8 JSON and domain-separated authenticated context bind
+tenant, registrar, credential UUID and UTC microsecond creation instant.
+Each organization has 100 lifetime registration slots, with seven-day expiry.
+Changing an environment key requires a new registered version and consented
+profile; it does not replace the material inside an existing version.
+
+A separate unwrap service requires the exact current request owner, live job
+lease, unobserved issued marker, active question-text consent/profile and current
+key registrar authority. The decrypted descriptor must equal the consented
+descriptor, not merely name the same provider. An immutable resolution entry and
+audit commit precede secret return. Concurrent/replayed resolutions cannot
+return another key. A lost committed receipt deliberately cannot be redelivered.
+Database guards recheck real expiry after acquiring the job lock.
+
+The metadata-only `QuestionClassifier` composes the protected question reader,
+reservation, irreversible issue, one-time resolution, structured provider and
+encrypted checkpoint store. Its provider factory is explicitly injected; there
+is no default network factory or API/worker registration. Providers must dispatch
+only in `generate`, not construction/context entry. The classifier:
+
+- Sends only the exact owned question in an untrusted JSON field and a fixed
+  classification instruction/schema. No metric, schema, source sample, result,
+  arbitrary prompt or tool channel is accepted.
+- Uses the sealed key, never a key substituted through configuration metadata.
+  Current lease/request/consent/profile/key registrar authority is checked again
+  before `generate`. Monotonic elapsed time subtracts transaction/commit delay
+  from the database-derived window without assuming synchronized host clocks.
+- Makes one call, with no retries after issue or lost acknowledgement. Structured
+  failures and cancellation preserve unknown usage rather than inventing zero.
+  Known accounting is committed before the checkpoint; reported input-token
+  overshoot is retained and produces a token-budget failure.
+- Rejects mutation intent, marks forecast/exploration unsupported and requires
+  clarification for every other class. There is no analytical candidate,
+  generated SQL, numerical answer, source execution or job-success transition.
+
+## Explicit limitations
+
+The accepted tests use synthetic keys and HTTP mock transport, not authorized
+live vendors or customer data. The existing metric-bearing LangGraph is not
+connected under question-text-only consent. Source/metadata egress consent,
+worker/API delivery, clarification lifecycle and analytical completion still
+require separate implementation.
+
+An issue/resolution journal is a conservative potential-effect record, not proof
+of HTTP delivery, remote cancellation, billing or completion. Revocation cannot
+undo a request already sent. Late/failed persistence can leave an issued call
+without a checkpoint; reissue is prohibited, and missing usage remains unknown.
+Expired leases cannot persist a stage output even if late accounting is known.
+Invalid/conflicting provider accounting surfaces an error rather than producing
+a successful outcome.
+
+The shared application role and transaction-local tenant/owner settings are
+trusted application context, not authentication for arbitrary SQL clients.
+Metadata-only writers and unwrap readers are separate capabilities, not deployed
+process isolation. The development envelope manager is not a production KMS.
+Python object masking does not guarantee in-memory secret erasure.

@@ -86,6 +86,32 @@ class ProviderProfile(BaseModel):
         if not matches:
             raise ModelPolicyUnavailable()
 
+    @classmethod
+    def from_settings(
+        cls, settings: ModelProviderSettings, credential_version_id: UUID
+    ) -> "ProviderProfile":
+        if not settings.enabled or settings.api_key is None:
+            raise ModelPolicyUnavailable()
+        if settings.provider == ProviderKind.OPENAI and settings.model is not None:
+            return cls(
+                provider=settings.provider,
+                model_reference=settings.model,
+                credential_version_id=credential_version_id,
+            )
+        if (
+            settings.provider == ProviderKind.AZURE_OPENAI
+            and settings.azure_deployment is not None
+            and settings.azure_resource is not None
+        ):
+            return cls(
+                provider=settings.provider,
+                model_reference=settings.azure_deployment,
+                credential_version_id=credential_version_id,
+                azure_resource=settings.azure_resource,
+                azure_api_version=settings.azure_api_version,
+            )
+        raise ModelPolicyUnavailable()
+
 
 @dataclass(frozen=True)
 class ProfileReceipt:
