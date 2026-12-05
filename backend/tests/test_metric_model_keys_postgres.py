@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
 
 
 @asynccontextmanager
-async def metric_keys(*, metric_issue=True):
+async def metric_keys(*, metric_issue=True, newer_metric=False):
     async with (
         metrics() as (
             fixture,
@@ -73,6 +73,23 @@ async def metric_keys(*, metric_issue=True):
                 )
             )
         metric = await approved(fixture, source, catalog, semantic)
+        if newer_metric:
+            newer = await semantic.draft(
+                fixture.identity(),
+                source.id,
+                definition(),
+                expected_revision=1,
+                expected_catalog_version_id=catalog.id,
+            )
+            await semantic.approve(
+                fixture.identity(),
+                source.id,
+                newer.key,
+                newer.id,
+                expected_revision=2,
+                expected_catalog_version_id=catalog.id,
+            )
+            metric = newer
         metadata = await MetricModelConsentService(inputs.writes).consent(
             fixture.identity(),
             lease.job_id,

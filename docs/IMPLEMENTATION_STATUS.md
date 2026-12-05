@@ -19,6 +19,29 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Exact scoped intake context: local gates passed, integration pending
+
+`services/metric_intake_context.py` binds one protected owned question to the
+exact currently consented approved metric. It requires a live owned lease,
+checks and audits source/metric/profile authority before question decrypt and
+again before returning, and preserves source/catalog/metric UUIDs, digest,
+actual metric version revision and clipped expiry. Frozen clock/timezone stay
+local; the dedicated model payload includes only the question and one approved
+monetary vocabulary projection. COUNT metrics reject explicitly rather than
+acquiring an invented currency. Returned context requires current dispatch
+gates and is not a signed/executable capability.
+No model key, provider, graph, worker/API dispatch or source query is connected.
+
+Five offline cases cover exact vocabulary/version/currency, explicit COUNT
+rejection, payload shape/masking and invalid consent IDs before any decrypt.
+Six PostgreSQL cases cover actual version2 binding, wrong/revoked/cancelled
+authority before decrypt, revocation after question read and deferred metadata
+audit failure. Actual PostgreSQL acceptance is pending.
+Local backend: **753 passed,387 PostgreSQL skips**, Ruff check/format, strict
+mypy **137 application files**, OpenAPI generation and diff checks passed.
+No frontend/API contract changed; the previous frontend acceptance remains
+unchanged, and full CI will recheck the integrated application.
+
 ## Explicit metric-scoped key resolution: accepted
 
 `ModelKeyResolver.resolve_metric` requires an exact metric consent UUID and
@@ -60,8 +83,8 @@ passed every job at `fcaac1db65e4fdb38f88adcf127ded3b0e99772d`:
 This includes actual migration/drift, scoped key/metadata authority,
 post-crypto invalidation, independent scope/permission checks, deferred audit
 rollback, TLS, Redis worker, Compose, audits and generated contracts.
-No model or customer-source dispatch occurred. Combined payload construction,
-scoped graph delivery and live analytics remain unimplemented.
+No model or customer-source dispatch occurred. Scoped graph delivery and live
+analytics remain unimplemented; the separate context builder is recorded above.
 [Scope and remaining delivery gates](architecture/model-credentials.md#explicit-metric-scoped-resolution).
 
 ## Metric-scoped issued markers: accepted

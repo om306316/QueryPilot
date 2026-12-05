@@ -75,6 +75,33 @@ single-definition payload construction, fresh authority checks immediately
 before send, existing cost/lease/cancellation gates and conservative accounting.
 No default model client, worker/API dispatch or live analytical graph is enabled.
 
+## Exact scoped intake context
+
+`MetricIntakeContextBuilder` separately composes current metadata authorization
+and the protected question reader under an exact live owned job lease. It checks
+and audits the exact consent/source/catalog/columns/definition/profile binding
+before decrypting the question, then checks again after the question reader's
+independent audited transaction. No nested organization-lock transactions are
+held across the reader. Revocation, expiry, cancellation or an audit-commit
+failure rejects rather than returning a stale context.
+
+The context pins the source/catalog/metric UUIDs, canonical digest, actual metric
+version revision and the minimum consent/job/captured-lease expiry. Its frozen
+reference clock and IANA timezone are local planning inputs. Only the dedicated
+`model_payload_json` projection is within the question-plus-single-definition
+egress scope: the owned question and one approved metric's exact friendly ID,
+revision, description, currency and dimension names. It contains no clock,
+timezone, source identifiers, SQL, samples or other metrics.
+
+This monetary intake slice supports explicitly currency-bound SUM metrics only.
+COUNT remains available in the deterministic planner but cannot acquire an
+invented currency to fit this intake contract. It rejects as unsupported.
+Context objects are masked, not signed capabilities, and still require current
+send-time authority, exact scope/key/payload agreement, bounded durable model
+accounting and graph/checkpoint integration. Do not send the broader
+`IntakeInput.context_json` under this consent scope. No provider, key resolution,
+worker/API or default graph dispatch is activated by this builder.
+
 ## Explicit limitations
 
 The accepted tests use synthetic keys and HTTP mock transport, not authorized
