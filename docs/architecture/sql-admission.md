@@ -193,3 +193,41 @@ credential/plan/effect/approval/lease/cancellation gates and verify that selecti
 inside `postgres_row_scoped_transaction` on the pinned source reader connection.
 No native mapping probe, connection factory, HTTP route or analytical worker
 registration is enabled by this increment.
+
+## Immutable selected-statement reservations
+
+`QueryReservationWriter.reserve` takes only the verified identity, owned lease,
+mapping ID and exact integer statement index. It decrypts/recomputes the current
+owned staged plan, independently resolves the mapping and re-admits the selected
+statement against that exact mapped relation. No caller supplies SQL, parameters,
+source selectors or a tenant filter. A fresh owner-locked transaction rechecks
+the live plan/current pins and immutable nonrevoked mapping before inserting an
+audited reservation.
+
+Migration27 adds one immutable slot per plan/index with forced tenant/owner RLS,
+the exact job/lease and source/mapping FKs, current native insertion guards and
+a10-second expiry clipped to plan/job/lease deadlines. Native admission limits
+indices to0-5; the service and eventual dispatcher must also enforce the actual
+decrypted plan's statement count. A reservation is intent only, not a successful
+query, reusable execution token, cost approval or issued marker. SELECT requires
+independent native source/RLS/credential/estimate/effect/deadline/cancellation
+gates and durable observation. No query connection is opened here.
+
+## Protected complete result contracts
+
+`SourceResultEncryptor` validates complete canonical `SourceQueryResult` bytes,
+typed cells/column alignment, exact SQL/row cap, within-policy bounded estimates
+and the131,072-byte total limit before any key wrap. At most eight chunks use
+the existing16KiB `CredentialEncryptor`; source credential limits are not widened.
+Chunk AAD binds a unique encryption-bundle UUID, index/count/total plaintext
+length and purpose-bound result context. Missing, duplicate, reordered or
+cross-bundle chunks fail; neither partial results nor truncation are released.
+
+Context binds exact organization/owner/job/lease/plan/query-effect/mapping/
+source/catalog/credential/result IDs, SQL digest, row cap and UTC creation/expiry.
+Equivalent timezone offsets preserve the instant; naive/nonpositive or over
+one-hour retention intervals reject. Unwrap checks envelope bounds, every chunk,
+actual complete length and canonical typed result again. Encryption authenticates
+these supplied bindings; it does not establish their control-plane authority.
+The caller still owes live issued-effect/owner/source gates and atomic encrypted
+storage/read audit. This codec has no database persistence, API or worker binding.

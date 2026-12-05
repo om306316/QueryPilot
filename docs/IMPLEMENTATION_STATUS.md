@@ -19,6 +19,39 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Protected result contracts and immutable query reservations: integration pending
+
+`services/source_result_payloads.py` validates the complete typed result shape,
+canonical scalar encoding, exact SQL digest, admitted row cap and bounded
+within-policy estimates before encryption. Full results up to131,072 bytes
+use at most eight existing16KiB credential envelopes. A unique bundle ID,
+chunk index/count/complete length and purpose-bound owner/job/lease/plan/effect/
+mapping/source/catalog/credential/result/SQL/row-limit/clocks prevent missing,
+reordered or cross-encryption spliced chunks. Credential encryption limits
+are unchanged. Retention context is bounded to one hour. This is a protected
+contract, not durable result storage or proof that a query ran.
+
+Migration27 and `models/query_reservations.py` persist one immutable statement
+slot per owned staged plan. `services/query_reservations.py` reads the protected
+current plan, resolves the current mapping, re-admits the selected SQL against
+that exact relation and rechecks mapping/plan/current pins under the owner lock.
+Reservations contain no plaintext SQL/parameters/results, require audit commit,
+and expire within10 seconds clipped to plan/job/lease limits. Native INSERT
+checks live owner/lease/source/catalog/grants/column policy/approved metric and
+nonrevoked matching mapping. Forced owner/tenant RLS, uniqueness and immutable
+UPDATE/DELETE/TRUNCATE protect the ledger. All directly dependent immutability
+fixtures include the new FK child without changing guard assertions.
+
+Thirty-one result codec cases and five offline/fourteen native reservation
+cases cover exact full-size bounds, all cryptographic pins, bundle splicing,
+shape/estimate validation, invalid indices before unwrap, current authority,
+owner RLS, clipped distinct statement slots, native revocation checks,
+post-resolution revocation, exact mapped SQL and audit rollback.
+Actual migration/integration acceptance is pending. Estimates, review approvals,
+issued/observed effects, source credential dispatch, durable protected results,
+reconciliation/finalization and default analytical registration remain incomplete.
+No model/customer-source calls or live registration are enabled.
+
 ## Explicit protected source tenant mappings: accepted
 
 Migration26 and `models/source_row_mapping.py` add immutable administrator

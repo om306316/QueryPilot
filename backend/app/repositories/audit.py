@@ -15,6 +15,7 @@ from backend.app.security.model_attempts import ModelAttemptAction
 from backend.app.security.model_credentials import ModelCredentialAction
 from backend.app.security.model_effects import ModelEffectAction
 from backend.app.security.model_policy import ModelPolicyAction
+from backend.app.security.query_reservations import QueryReservationAction
 from backend.app.security.source_policy import SourceAction
 from backend.app.security.source_row_mapping import SourceMappingAction
 
@@ -37,7 +38,8 @@ class AuditRepository:
         | ModelEffectAction
         | ModelCredentialAction
         | MetricPlanAction
-        | SourceMappingAction,
+        | SourceMappingAction
+        | QueryReservationAction,
         outcome: Literal["allowed", "denied"],
         resource_id: UUID | None = None,
     ) -> UUID:
