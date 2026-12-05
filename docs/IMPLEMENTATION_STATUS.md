@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Bounded scoped source-query primitive: integration pending
+## Bounded scoped source-query primitive: accepted
 
 `connectors/postgres_query_reader.py` composes exact SQL re-admission, the locked
 forced-RLS transaction and strict non-ANALYZE estimates before SELECT. Review
@@ -39,7 +39,14 @@ recovery. This is an explicitly supplied-connection primitive, not control-plane
 authority: source mapping, immutable query effects/approvals/current credentials/
 permissions/cancellation and protected evidence/results remain separate gates.
 No default API/worker or customer-source connection is enabled.
-Actual integration acceptance is pending.
+Actual [Actions 47538992311](https://github.com/om306316/QueryPilot/actions/runs/47538992311)
+passed every job at `cd37805c11e17c448fe9a40c38b8ad1bb86bb426`:
+**1279 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This accepts actual scoped server-cursor/Decimal/cell/result/review boundaries,
+plus unchanged source RLS/estimates, migrations/drift, TLS, Redis worker,
+Compose, contracts and browser gates. No live model/customer-source call occurred.
+Next: immutable source tenant mapping/approval/effect and protected result
+storage before any default analytical dispatch.
 Local backend: **833 passed,446 PostgreSQL skips**, Ruff check/format, strict
 mypy **147 application files**, OpenAPI generation and diff checks passed.
 
