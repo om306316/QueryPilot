@@ -57,6 +57,15 @@ Both new policy-change fixtures used floats despite the trusted policy's strict
 Only those fixture values are corrected to `Decimal`; production policy and
 authority guards are unchanged. Corrected native acceptance is pending.
 
+[Actions 47564904937](https://github.com/om306316/QueryPilot/actions/runs/47564904937)
+at `3fd4cd716dd96c92b295c13b319b8fe96c3ab120` passed 1,579 backend/AI
+cases and all frontend/container jobs, with one remaining new assertion failure.
+The retained cost reader correctly classified a changed sealed policy as
+`SourceProbeObservationProtectionError`, not ordinary access denial. The test
+now expects that precise existing protection error for only the policy case;
+all other denial assertions and the no-source-unwrap/no-resolution checks remain.
+No production guard is changed. Final corrected native acceptance is pending.
+
 ## Separate immutable SELECT intent: accepted
 
 Implementation `a1f8c08876700803facffa1a9475f65cfe702cef` passed

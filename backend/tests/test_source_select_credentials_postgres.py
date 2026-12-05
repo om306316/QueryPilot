@@ -16,6 +16,7 @@ from backend.app.repositories.audit import AuditRepository
 from backend.app.security.analysis_jobs import StaleJobLease
 from backend.app.security.authorization import AccessDenied
 from backend.app.security.source_probe_effects import SourceProbeAction
+from backend.app.security.source_probe_observations import SourceProbeObservationProtectionError
 from backend.app.security.tenant_scope import set_tenant_context
 from backend.app.services import source_select_credentials
 from backend.app.services.source_select_credentials import (
@@ -122,7 +123,12 @@ def test_current_select_authority_precedes_source_credential_unwrap(monkeypatch,
                     soft_total_cost=Decimal("0.1"), hard_total_cost=Decimal("0.5")
                 )
             calls = resolver._decryptor._unwrapper.calls
-            with pytest.raises((AccessDenied, StaleJobLease)):
+            expected_error = (
+                SourceProbeObservationProtectionError
+                if change == "policy"
+                else (AccessDenied, StaleJobLease)
+            )
+            with pytest.raises(expected_error):
                 await resolver.resolve(identity, lease, reservation.id)
             assert resolver._decryptor._unwrapper.calls == calls
             assert await count(f, reservation.id) == 0
