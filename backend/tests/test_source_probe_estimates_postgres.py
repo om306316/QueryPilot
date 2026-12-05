@@ -67,7 +67,10 @@ async def estimates(monkeypatch, *, resolved=True):
         quoted = f.engine.dialect.identifier_preparer.quote(role)
         async with async_sessionmaker(f.engine).begin() as session:
             await session.execute(
-                text(f"GRANT SELECT (id) ON source_probe_estimate_records TO {quoted}")
+                text(
+                    "GRANT SELECT (id,organization_id,creator_membership_id) "
+                    f"ON source_probe_estimate_records TO {quoted}"
+                )
             )
             await session.execute(
                 text(f"GRANT INSERT ON source_probe_estimate_records TO {quoted}")

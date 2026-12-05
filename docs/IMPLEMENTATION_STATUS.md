@@ -21,6 +21,14 @@ tests never counts as a working live provider.
 
 ## Immutable protected estimate staging: native acceptance pending
 
+Initial [Actions 47551096163](https://github.com/om306316/QueryPilot/actions/runs/47551096163)
+at `0047d3f39ac500dd897aa5387071cebe98099467` passed migrations/drift,
+frontend/containers and1,463 cases. Eight staging cases stopped at privilege
+preflight: the fixture granted ID SELECT but not the organization/owner columns
+used in its duplicate-query predicates. The fixture now grants only those three
+metadata columns; ciphertext SELECT stays denied. Production guards and original
+test expectations are unchanged. Corrected native acceptance is pending.
+
 Migration30 and `models/source_probe_estimates.py` persist one encrypted estimate
 per exact owned issued probe and one-time credential resolution. Forced tenant/
 owner RLS, immutable-table guards and exact resolution/probe/reservation/current-
@@ -33,7 +41,7 @@ the new FK child without changing their original guard assertions.
 SQL digest from the current protected selected statement, revalidates mapping/
 admission and current resolution before wrapping, then rechecks current authority
 before atomic audited INSERT. It never selects staged ciphertext; the native
-writer fixture grants only record-ID reads and verifies ciphertext SELECT denies.
+writer fixture grants only ID/owner-key metadata reads and verifies ciphertext SELECT denies.
 Duplicate staging denies before further plan/mapping unwrap.
 
 The receipt deliberately requires current driver evidence and a cost gate:
