@@ -40,6 +40,14 @@ tenant RLS, immutable update/delete/truncate, independent query authorization
 and audit rollback. The catalog immutability fixture includes the new FK
 dependents without weakening its original guard assertion.
 Actual native migration/integration acceptance remains pending.
+Initial [Actions 47540910643](https://github.com/om306316/QueryPilot/actions/runs/47540910643)
+passed frontend and containers, including migrations/drift and browser gates.
+Backend passed1312 cases but two new native fixture assertions failed:
+changing the copied insert's membership revision made a stale catalog grant
+mask the administrator guard; missing `user_revision` SELECT made privilege
+preflight mask the immutable UPDATE trigger. The copied stale actor stamp and
+explicit test-only column SELECT are corrected without weakening assertions
+or production guards. Corrected native acceptance remains pending.
 Local backend: **849 passed,465 PostgreSQL skips**, Ruff check/format,
 strict mypy **150 application files**, OpenAPI generation and diff checks pass.
 This is internal explicit operator attestation, not a client/model-declared

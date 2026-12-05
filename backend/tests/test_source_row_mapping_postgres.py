@@ -208,7 +208,6 @@ def test_native_mapping_insert_requires_current_admin_and_source_pins(change):
                         ),
                         {"id": f.memberships[0]},
                     )
-                    values["membership_revision"] += 1
                 elif change == "actor_revision":
                     values["user_revision"] += 1
                 else:
@@ -303,6 +302,12 @@ def test_native_mapping_and_revocation_are_immutable_even_with_write_privileges(
                         text(
                             f"GRANT UPDATE,DELETE,TRUNCATE ON source_row_mappings, "
                             f"source_row_mapping_revocations TO {f.quoted_role}"
+                        )
+                    )
+                    await session.execute(
+                        text(
+                            "GRANT SELECT (user_revision) ON source_row_mappings "
+                            f"TO {f.quoted_role}"
                         )
                     )
                 statement = {
