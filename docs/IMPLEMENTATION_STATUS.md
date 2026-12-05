@@ -1435,3 +1435,36 @@ After acceptance the included Linux meter showed **1195/2000**, net zero
 (805 observed minutes remaining). Private visibility and unchanged main were
 reverified. Clarification continuation, source/model metadata consent,
 analytical plans/execution/evidence and API/worker delivery remain incomplete.
+
+## Batched internal native metadata composition: acceptance pending
+
+`services/catalog_discovery.py`, shared early selection admission in
+`connectors/postgres_catalog.py`, the secret-free source resolution audit action
+and migration `0020_source_targets` compose exact encrypted source credentials,
+immutable targets, fresh source fences, bounded pinned-TLS metadata inspection
+and compare-and-swap catalog publication. See
+[the implemented boundary](architecture/source-grants.md#internal-metadata-discovery-composition).
+No live external source, analytical SQL, model metadata egress, API route or
+worker delivery is enabled.
+
+`test_catalog_discovery.py` adds 15 offline codec/admission regressions.
+`test_catalog_discovery_postgres.py` covers separate reader/publisher roles,
+tenant/identity/grant/revocation denial, envelope/canonical failures,
+audit/cancellation rollback, actual deferred commit failures, changes after
+secret commit/during discovery, catalog races, timeout sanitization, untrusted
+returned metadata and privileged target/revision/revocation bypass.
+`test_source_transport_postgres.py` also composes the actual native metadata
+port with disposable pinned TLS and the isolated source reader. Only that test
+substitutes admitted loopback; production network admission is unchanged.
+The existing source FK test now advances revision once so it continues testing
+cross-source credential linkage rather than failing at the new revision guard.
+
+The final full local gate passed Ruff, strict mypy **124 files**, **695
+backend/AI passes / 333 PostgreSQL skips**, unchanged OpenAPI and frontend
+typecheck/lint/**32 tests**/build. Offline migration SQL rendering passed using
+synthetic required settings, without a database connection. Import-order lint
+failures were fixed locally before the final gate. Actual PostgreSQL/CI
+acceptance remains pending.
+Latest observed included Linux usage is **1195/2000**, fully discounted/net
+zero; the 150-minute reserve is preserved. Actual migration/native/TLS
+composition acceptance is not claimed until the batched Actions result.

@@ -2,6 +2,7 @@ import asyncio
 import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 import psycopg
 import pytest
@@ -10,11 +11,18 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from pydantic import SecretStr
 
+from ai_engine.demo.postgres import initialize_demo
+from backend.app.connectors.catalog_document import decode_catalog_document
 from backend.app.connectors.network import AdmittedEndpoint
+from backend.app.connectors.postgres_catalog import RelationName
 from backend.app.connectors.postgres_transport import (
     SourceTransportUnavailable,
     _pinned_postgres_transport,
 )
+from backend.app.services.catalog_discovery import NativeMetadataReader, SourceTarget
+from backend.app.services.source_credentials import PostgresCredentials
+from backend.tests.demo_database import demo_database
+from backend.tests.test_source_catalog_postgres import reader
 
 CA_PATH = os.environ.get("QUERYPILOT_TEST_SOURCE_CA")
 pytestmark = pytest.mark.skipif(
@@ -100,3 +108,46 @@ def test_real_transport_pins_ip_checks_tls_hostname_and_enforces_readonly_defaul
                 pytest.fail("Untrusted server certificate must not connect")
 
     asyncio.run(run())
+
+
+def test_native_metadata_port_composes_actual_tls_and_bounded_catalog(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert CA_PATH is not None
+    ca = Path(CA_PATH)
+    with demo_database() as operator:
+        initialize_demo(operator)
+        with reader(operator) as (role, _):
+            target = SourceTarget(
+                uuid4(), uuid4(), "source.example.test", 5432, operator.info.dbname
+            )
+
+            def fixture_transport(host, port, **arguments):
+                assert host == target.host and port == target.port
+                assert arguments.pop("allowed_endpoints") == frozenset({(target.host, target.port)})
+                return _pinned_postgres_transport(
+                    AdmittedEndpoint(host, port, ("127.0.0.1",)), **arguments
+                )
+
+            # Only the disposable fixture bypasses production loopback admission.
+            monkeypatch.setattr(
+                "backend.app.services.catalog_discovery.postgres_source_transport",
+                fixture_transport,
+            )
+
+            async def run() -> None:
+                native = NativeMetadataReader(
+                    allowed_endpoints=frozenset({(target.host, target.port)}), trusted_ca=ca
+                )
+                value = await native.discover(
+                    target,
+                    PostgresCredentials(username=role, password="catalog-ci-only-password"),
+                    (RelationName("commerce", "orders"),),
+                )
+                catalog = decode_catalog_document(value)
+                assert len(catalog.relations) == 1
+                assert catalog.relations[0].primary_key == ("order_id",)
+                assert len(catalog.relations[0].columns) == 5
+                assert catalog.foreign_keys == ()
+
+            asyncio.run(run())

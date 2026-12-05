@@ -11,6 +11,7 @@ class SourceAction(StrEnum):
     CATALOG_PUBLISHED = "source.catalog.published"
     COLUMNS_CHANGED = "source.columns.changed"
     CATALOG_READ = "source.catalog.read"
+    CREDENTIAL_RESOLVED = "source.credential.resolved"
 
 
 class SourceScope(StrEnum):

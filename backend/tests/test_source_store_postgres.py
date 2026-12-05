@@ -243,6 +243,7 @@ def test_source_scope_rls_composite_fk_and_immutable_versions() -> None:
                         .where(DataSource.id == source.id)
                         .values(
                             current_credential_id=other.credential_version_id,
+                            revision=DataSource.revision + 1,
                         )
                     )
             for statement in (

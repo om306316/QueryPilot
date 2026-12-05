@@ -65,3 +65,43 @@ Actual PostgreSQL, metadata HTTP and connected Chromium acceptance passed in
 [run 47407816056](https://github.com/om306316/QueryPilot/actions/runs/47407816056).
 The browser created eligibility, observed it become stale after credential
 replacement and explicitly disabled it; no query or source connection ran.
+
+## Internal metadata discovery composition
+
+`CatalogDiscovery` now composes an explicitly injected ciphertext reader,
+decryptor, fixed metadata port and versioned publisher. It has no API route,
+worker registration or default source connection. Selection admission happens
+before any credential access: one to 32 distinct ordinary relation names, with
+no system schemas or arbitrary SQL. Catalog capacity is checked before unwrap.
+
+The owning caller must have both an explicit current `catalog.read` grant and
+source-management permission. The reader decrypts only the exact current
+organization/source/credential-version envelope and accepts only canonical
+username/password JSON. Its secret-free resolution audit must commit before
+credentials can reach the native port. A separate fresh transaction rechecks
+user/member/grant/source revisions and the exact target before dispatch.
+Migration `0020_source_targets` freezes source identity, ownership, creation
+time, dialect, host, port and database; source updates advance the revision
+exactly once and revoked sources cannot be updated or reactivated.
+
+`NativeMetadataReader` uses the existing operator-allowlisted, DNS-admitted,
+IP-pinned TLS transport and bounded PostgreSQL metadata inspector. No row
+samples, arbitrary queries, model calls or source SQL approvals are introduced.
+The composition validates returned canonical metadata and requires its exact
+relation set to match the selection. Publication reauthorizes after discovery
+and compares both the captured source fence and observed catalog head revision.
+It returns only a publication receipt; invalid output, stale authority,
+competing publication and audit/commit failure cannot return a success receipt.
+The overall operation has a 30-second deadline and secret unwrap a five-second
+deadline; timeout errors are sanitized, while cancellation remains cancellation.
+
+The fresh dispatch check is an eligibility observation, not instantaneous
+revocation of a connection already being opened or metadata already being read.
+There is no distributed source-side cancellation/lease protocol. Changes after
+dispatch prevent publication when observed by its fresh authorization gate;
+the operation must not be presented as an analytical execution capability.
+The decrypting role needs ciphertext SELECT, metadata authority and audit INSERT
+plus the existing organization serialization-lock permission, but not source
+credential INSERT or catalog publication. The metadata publisher needs no
+ciphertext SELECT. Application-injected trusted ports are internal capabilities,
+not untrusted plugin/tool endpoints.

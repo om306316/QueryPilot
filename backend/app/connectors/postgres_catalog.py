@@ -128,10 +128,7 @@ def _positions(value: object, names: dict[int, str]) -> tuple[str, ...]:
     return tuple(names[position] for position in value)
 
 
-async def discover_postgres_catalog(
-    connection: psycopg.AsyncConnection[TupleRow], selection: tuple[RelationName, ...]
-) -> DiscoveredCatalog:
-    """Internal metadata-only inspection; caller still owes live source/object authorization."""
+def validate_catalog_selection(selection: tuple[RelationName, ...]) -> None:
     if (
         type(selection) is not tuple
         or not 1 <= len(selection) <= MAX_RELATIONS
@@ -148,6 +145,13 @@ async def discover_postgres_catalog(
         or len(set(selection)) != len(selection)
     ):
         raise SourceCatalogRejected("selection")
+
+
+async def discover_postgres_catalog(
+    connection: psycopg.AsyncConnection[TupleRow], selection: tuple[RelationName, ...]
+) -> DiscoveredCatalog:
+    """Internal metadata-only inspection; caller still owes live source/object authorization."""
+    validate_catalog_selection(selection)
     if connection.info.transaction_status != TransactionStatus.IDLE:
         raise SourceCatalogRejected("reader")
     if not 170000 <= connection.info.server_version < 180000:
