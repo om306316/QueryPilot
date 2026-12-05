@@ -1639,5 +1639,10 @@ Frontend lint, generated types, typecheck and build passed. The full single-work
 suite had 37 passes and five existing Account timeouts on the shared host;
 all seven Account cases then passed in isolation with unchanged timeouts and
 assertions. All 42 cases therefore passed across those runs, not one full run.
-Cloud acceptance is pending. See
+Initial cloud run [47485970563](https://github.com/om306316/QueryPilot/actions/runs/47485970563)
+passed backend and frontend; connected browser registration received the correct
+429 because the earlier browser stage had consumed the shared ten-per-minute
+peer budget. CI now waits 61 seconds between these disposable independent stages,
+preserving the production limiter, test assertions and no-retry behavior.
+Corrected cloud acceptance is pending. See
 [precise grants and limitations](architecture/analysis-questions.md#owner-scoped-intake-registration-and-observation).

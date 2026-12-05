@@ -186,6 +186,8 @@ jobs:
           docker compose up --wait --wait-timeout 120 backend
           docker compose restart frontend
           docker compose up --no-deps --wait --wait-timeout 60 frontend
+      - name: Separate disposable browser authentication rate windows
+        run: sleep 61
       - name: Verify enabled browser metadata delivery
         run: npx playwright test e2e/catalog-enabled.spec.ts
         working-directory: frontend
