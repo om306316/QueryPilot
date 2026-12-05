@@ -191,13 +191,16 @@ def test_native_reservations_are_immutable_with_explicit_mutation_privileges(
             quoted = f.engine.dialect.identifier_preparer.quote(role)
             async with async_sessionmaker(f.engine).begin() as session:
                 await session.execute(
-                    text(f"GRANT UPDATE,DELETE,TRUNCATE ON query_reservations TO {quoted}")
+                    text(
+                        "GRANT UPDATE,DELETE,TRUNCATE ON query_reservations, "
+                        f"source_probe_issued_effects TO {quoted}"
+                    )
                 )
             statement = {
                 "UPDATE": "UPDATE query_reservations SET statement_index=statement_index "
                 "WHERE false",
                 "DELETE": "DELETE FROM query_reservations WHERE false",
-                "TRUNCATE": "TRUNCATE query_reservations",
+                "TRUNCATE": "TRUNCATE query_reservations, source_probe_issued_effects",
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:

@@ -231,3 +231,23 @@ actual complete length and canonical typed result again. Encryption authenticate
 these supplied bindings; it does not establish their control-plane authority.
 The caller still owes live issued-effect/owner/source gates and atomic encrypted
 storage/read audit. This codec has no database persistence, API or worker binding.
+
+## Irreversible plain-EXPLAIN probe intent
+
+`SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
+source selectors or a caller-declared successful estimate. It checks live current
+authority before key unwrap, independently reads/recomputes the protected plan
+and exact mapping, re-admits the selected statement and rechecks authority in the
+final audited transaction. Migration28 admits only the exact reservation's
+owner/job/lease/plan/source/mapping/index with no extended expiry. The native
+current-source guard is shared with reservations; forced owner/tenant RLS,
+one-to-one reservation FK/primary key and immutable mutation triggers prevent
+replay or rewriting.
+
+An issued marker is `issued_unknown`, not an observed connection/EXPLAIN/SELECT
+or job completion. It precedes any future external source probe and cannot be
+substituted for SELECT issuance or cost approval. A later dispatch boundary must
+recheck current marker/lease/source/mapping/credentials before connecting, preserve
+uncertainty after issuance failures, record the actual bounded probe observation
+and obtain independent SELECT gates. No external source call or default binding
+is added by this ledger.

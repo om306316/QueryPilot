@@ -1,6 +1,6 @@
 import asyncio
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -98,6 +98,35 @@ def test_one_byte_result_overshoot_rejects_before_any_key_wrap():
                 result(exact_cap=True, overshoot=1), context()
             )
         assert spy.await_count == 0
+
+    asyncio.run(run())
+
+
+def test_result_codec_preserves_typed_scalar_values_and_utf8_bytes():
+    async def run():
+        values = (
+            None,
+            True,
+            1,
+            -0.0,
+            Decimal("1.2300"),
+            date(2026, 1, 1),
+            datetime(2026, 1, 1, tzinfo=timezone(timedelta(hours=5, minutes=30))),
+            '\u00e9\n"',
+        )
+        columns = tuple(f"value{index}" for index in range(len(values)))
+        value = SourceQueryResult(
+            sql_sha256="a" * 64,
+            estimate=estimate(),
+            columns=columns,
+            rows=(encode_result_row(values, columns)[0],),
+        )
+        wraps, reads = cryptography()
+        pins = context()
+        envelope = await SourceResultEncryptor(wraps).encrypt(value, pins)
+        restored = await SourceResultDecryptor(reads).decrypt(envelope, pins)
+        assert restored.model_dump_json() == value.model_dump_json()
+        assert [cell.binding().value for cell in restored.rows[0]] == list(values)
 
     asyncio.run(run())
 

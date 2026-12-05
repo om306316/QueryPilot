@@ -1,0 +1,33 @@
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from typing import Literal
+from uuid import UUID
+
+from backend.app.security.authorization import AccessDenied
+
+
+class SourceProbeAction(StrEnum):
+    ISSUED = "source.probe.issued"
+
+
+class SourceProbeUnavailable(AccessDenied):
+    def __init__(self) -> None:
+        super().__init__("Source probe effect is unavailable.")
+
+
+class SourceProbeConflict(Exception):
+    def __init__(self) -> None:
+        super().__init__("Source probe effect is already issued.")
+
+
+@dataclass(frozen=True)
+class SourceProbeReceipt:
+    id: UUID
+    plan_id: UUID
+    mapping_id: UUID
+    statement_index: int
+    created_at: datetime
+    expires_at: datetime
+    kind: Literal["plain_explain"] = "plain_explain"
+    status: Literal["issued_unknown"] = "issued_unknown"

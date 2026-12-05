@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from ai_engine.sql.admission import AuthorizedRelation, SQLAdmission, SQLRejected
 from backend.app.connectors.postgres_estimates import require_exact_admission
+from backend.app.connectors.postgres_row_scope import SourceRowScope
 from backend.app.models import (
     MetricPlanRecord,
     QueryReservation,
@@ -21,12 +22,38 @@ from backend.app.security.query_reservations import (
     QueryReservationReceipt,
     QueryReservationUnavailable,
 )
+from backend.app.services.metric_plan_payloads import PlanStatement
 from backend.app.services.metric_plan_records import (
     MetricPlanReader,
     _current_pins,
     _live_job,
 )
 from backend.app.services.source_row_mapping import SourceMappingReader
+
+
+def require_mapped_statement(statement: PlanStatement, scope: SourceRowScope) -> None:
+    try:
+        require_exact_admission(
+            SQLAdmission(
+                statement.sql,
+                statement.sql_sha256,
+                tuple(binding.binding() for binding in statement.bindings),
+                statement.schema_version_id,
+                statement.resolved_columns,
+                statement.row_limit,
+                statement.dialect,
+                statement.status,
+                statement.policy_version,
+            ),
+            AuthorizedRelation(
+                statement.schema_version_id,
+                scope.relation.schema,
+                scope.relation.table,
+                frozenset(statement.resolved_columns),
+            ),
+        )
+    except SQLRejected:
+        raise QueryReservationUnavailable() from None
 
 
 class QueryReservationWriter:
@@ -60,28 +87,7 @@ class QueryReservationWriter:
             expected_credential_version_id=payload.source_fence.credential_version_id,
         )
         statement = payload.queries[statement_index]
-        try:
-            require_exact_admission(
-                SQLAdmission(
-                    statement.sql,
-                    statement.sql_sha256,
-                    tuple(binding.binding() for binding in statement.bindings),
-                    statement.schema_version_id,
-                    statement.resolved_columns,
-                    statement.row_limit,
-                    statement.dialect,
-                    statement.status,
-                    statement.policy_version,
-                ),
-                AuthorizedRelation(
-                    statement.schema_version_id,
-                    scope.relation.schema,
-                    scope.relation.table,
-                    frozenset(statement.resolved_columns),
-                ),
-            )
-        except SQLRejected:
-            raise QueryReservationUnavailable() from None
+        require_mapped_statement(statement, scope)
         async with self._sessions.begin() as session:
             access, now, deadline = await _live_job(session, identity, lease)
             row = await session.scalar(

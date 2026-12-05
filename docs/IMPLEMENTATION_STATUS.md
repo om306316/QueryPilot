@@ -19,6 +19,26 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Immutable plain-EXPLAIN probe issuance: integration pending
+
+Migration28 and `models/source_probe_effects.py` persist one irreversible
+`plain_explain` issued marker per owned reservation. The marker remains
+`issued_unknown`: it does not claim a connection, EXPLAIN, SELECT or completed
+job. `services/source_probe_effects.py` checks the current reservation/owner/
+lease/source/plan/mapping before decrypting, re-reads the current protected plan
+and mapping, re-admits the selected SQL and rechecks authority before an audited
+atomic INSERT. Native exact-reservation and shared current-source guards bind
+all metadata, prevent expiry extension/SELECT substitution and enforce forced
+tenant/owner RLS. Existing immutable-table FK fixtures include the new child.
+
+Eleven native cases cover uniqueness/unknown state/live job, unowned/revoked/
+cancelled denial, immutable mutations, audit rollback, post-unwrap revocation,
+owner/tenant RLS and native kind/expiry rejection. One result-codec case adds
+lossless UTF8, null/bool/int/signed-zero/Decimal/date/aware-datetime readback.
+Actual native migration/integration acceptance is pending.
+No source connection, credential resolver, probe observation, cost approval,
+issued SELECT, protected result persistence or default dispatch is registered.
+
 ## Protected result contracts and immutable query reservations: accepted
 
 `services/source_result_payloads.py` validates the complete typed result shape,

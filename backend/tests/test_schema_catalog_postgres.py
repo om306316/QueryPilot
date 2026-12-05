@@ -487,7 +487,8 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                         "GRANT TRUNCATE ON source_column_policies, metric_versions, "
                         "metric_approvals, metric_model_consents, model_issued_effects, "
                         "model_key_resolutions, metric_plan_records, source_row_mappings, "
-                        "source_row_mapping_revocations, query_reservations "
+                        "source_row_mapping_revocations, query_reservations, "
+                        "source_probe_issued_effects "
                         f"TO {fixture.quoted_role}"
                     )
                 )
@@ -499,7 +500,8 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                 "TRUNCATE schema_versions, source_catalog_heads, source_column_policies, "
                 "metric_versions, metric_approvals, metric_model_consents, "
                 "model_issued_effects, model_key_resolutions, metric_plan_records, "
-                "source_row_mappings, source_row_mapping_revocations, query_reservations",
+                "source_row_mappings, source_row_mapping_revocations, query_reservations, "
+                "source_probe_issued_effects",
             ):
                 with pytest.raises(DBAPIError, match="schema history cannot"):
                     async with services.sessions.begin() as session:
