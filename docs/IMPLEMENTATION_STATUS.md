@@ -1601,3 +1601,10 @@ The existing synthetic Compose browser stages now check disabled question
 delivery first, then explicit question-writer grants and an ephemeral masked
 test key for real stored-only submission. This grants no question ciphertext
 read, model/source permission or production activation.
+
+Initial [run 47481387389](https://github.com/om306316/QueryPilot/actions/runs/47481387389)
+passed frontend, but backend and gated Compose startup exposed a new shared-role
+guard bug: the table bind mapping had been inserted into SQL text rather than
+passed to `connection.scalar`. The guard failed closed instead of allowing a
+reader role; parameter placement is corrected without weakening the privilege
+check. Actual corrected integration acceptance remains pending.

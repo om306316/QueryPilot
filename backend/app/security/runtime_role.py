@@ -40,11 +40,11 @@ async def _require_no_ciphertext_reader(
                     ]) AS secret(column_name)
                     WHERE has_column_privilege(
                         current_user, :table, secret.column_name, 'SELECT'
-                    ),
-                    {"table": table},
+                    )
                 )
                 """
-            )
+            ),
+            {"table": table},
         )
     if secret_access is not False:
         raise RuntimeError(message)
