@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Native admitted-query estimates: integration pending
+## Native admitted-query estimates: accepted
 
 `connectors/postgres_estimates.py` re-admits exact canonical SQL against a trusted
 query-visible relation before touching the supplied connection. Shared catalog
@@ -33,7 +33,14 @@ by table-level privilege probes. The shared relation check now rejects column
 INSERT/UPDATE/REFERENCES rights too. Existing catalog behavior retains its tests.
 No default connection factory, source credential resolution, source row-isolation
 proof, API/worker registration or analytical SELECT is introduced.
-Actual integration acceptance is pending.
+Actual [Actions 47524984979](https://github.com/om306316/QueryPilot/actions/runs/47524984979)
+passed every job at `7024a19f13a843501f5106e55e1381f546baba1a`:
+**1188 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This verifies actual parameterized EXPLAIN at each estimate disposition,
+column-only write-role rejection and unchanged source catalog behavior, plus
+the full PostgreSQL migration/drift, TLS, Redis worker, Compose and browser gates.
+No live model/customer-source call or analytical query dispatch was enabled.
+Next: protected immutable SQL staging and independently verified execution gates.
 Local backend: **771 passed,417 PostgreSQL skips**, Ruff check/format, strict
 mypy **141 application files**, OpenAPI generation and diff checks passed.
 
