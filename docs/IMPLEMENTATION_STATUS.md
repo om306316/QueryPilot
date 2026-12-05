@@ -4,6 +4,12 @@ Updated: 2026-12-05
 
 ## Status policy
 
+The user has redirected the remaining work to a complete resume/showcase MVP,
+not a production-ready deployment. Further production-hardening ledgers are
+paused. Preserve the verified foundations, prioritize a synthetic end-to-end
+question/SQL/evidence/chart demo, and state its limits without implying live
+customer integrations, general-purpose LLM analysis or production readiness.
+
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
 actual GitHub Actions. Phase 2 remains incomplete.** Independent Phase 3
@@ -19,7 +25,14 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Encrypted SELECT result staging: local gates passed, native acceptance pending
+## Encrypted SELECT result staging: accepted; further hardening paused
+
+Implementation `7da232c920813bf9d360bc692d51ede2642691c8` passed
+[Actions 47569922002](https://github.com/om306316/QueryPilot/actions/runs/47569922002):
+1,620 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All twenty staging cases passed. This finishes the batch already in flight
+before the user-directed showcase pivot; it is not production-readiness evidence.
 
 Migration35 and `models/source_results.py` add one immutable encrypted result
 per exact SELECT credential resolution. Native guards require current exact
@@ -47,7 +60,7 @@ immutable mutation, native frame/retention/cipher caps and exact tenant/owner
 metadata RLS. Dependent mutation fixtures include the new FK child without
 changing their original assertions or granting result ciphertext SELECT.
 Local regression: 965 passed, 655 native skips; Ruff/format and mypy 174 pass.
-Actual migration/drift and PostgreSQL acceptance remain pending.
+Actual migration/drift and PostgreSQL acceptance passed above.
 Staging is not sufficient evidence for SELECT success; a separate trusted
 driver observation and current-authority result read remain required.
 
