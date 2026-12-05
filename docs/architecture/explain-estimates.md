@@ -71,3 +71,38 @@ producer. Implement immutable approvals/expiry, tenant-owned jobs and effect
 records, source-enforced row isolation, restricted objects/types/roles, read-only
 transactions, server settings/timeouts, bounded fetch/cells/results and
 cancel/reconciliation. This parser is only one offline prerequisite.
+
+## Internal native estimate adapter
+
+`backend/app/connectors/postgres_estimates.py` now obtains plain EXPLAIN through
+an explicitly supplied connection and trusted query-visible `AuthorizedRelation`.
+It re-admits the canonical SQL and compares all admission fields before any
+connection access, rejecting stale digests/catalog pins/projections/limits.
+Bindings remain driver parameters, never interpolated SQL. It fixes
+`ANALYZE FALSE`, `VERBOSE FALSE` and `FORMAT JSON`; no analytical SELECT is sent.
+The JSON loader preserves wire bytes for the existing strict parser. Only the
+bounded assessment is returned, not raw filter/SQL/relation/index details.
+
+The PostgreSQL 17 adapter requires an idle connection, repeatable-read/read-only
+transaction, fixed `pg_catalog` search path, five-second statement/idle timeouts,
+one-second lock timeout and a ten-second overall bound. Shared native catalog
+guards reject privileged or switched/member roles, database CREATE/TEMP rights,
+relation ownership/table or column write/MAINTAIN rights,
+ungranted/non-base/inherited tables.
+An ACCESS SHARE lock holds the inspected relation against concurrent structural
+changes during planning. Transaction/context errors return static failures;
+the caller owns connection closure and cancellation/reconciliation.
+
+This is **not registered in an API/worker or connected to a credential resolver**.
+The supplied relation is a trusted internal input, not caller-declared authority.
+The adapter does not establish source-enforced tenant row isolation, current
+control-plane grants, exact parameter/artifact signatures, approval/expiry or
+safe source policy/type/function semantics. Read-only EXPLAIN is not a sandbox
+for adversarial source objects or policy functions. These independent gates must
+precede any live planning; estimate disposition never grants query execution.
+
+Seven offline cases reject altered admission fields or query-column projection
+before connection access. Seven native cases cover actual parameterized
+non-ANALYZE plans at all three estimate dispositions and unsafe source
+roles/transactions, while retaining a usable connection after rollback.
+Actual integration acceptance is recorded in the implementation tracker.

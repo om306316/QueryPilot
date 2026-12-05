@@ -60,7 +60,9 @@ read-only database privileges/transactions, independent timeouts/cancellation,
 result byte/cell caps and cross-tenant artifact fencing remain separate gates.
 No caller may execute the returned SQL merely because syntax admission passed.
 A separate [bounded EXPLAIN estimate parser](explain-estimates.md) now implements
-offline assessment only, not plan dispatch, origin verification or approval.
+assessment and an internal, default-unregistered native plain-EXPLAIN adapter.
+Neither establishes current control-plane authority, tenant row isolation,
+artifact integrity or execution approval.
 
 The PostgreSQL acceptance test runs canonical output with real bound values
 against a disposable synthetic schema under SELECT-only/read-only controls.

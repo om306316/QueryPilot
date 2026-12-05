@@ -92,6 +92,7 @@ WHERE n.nspname=%s AND c.relname=%s AND c.relkind='r'
   AND NOT pg_catalog.has_table_privilege(
       current_user,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'
   )
+  AND NOT pg_catalog.has_any_column_privilege(current_user,c.oid,'INSERT,UPDATE,REFERENCES')
   AND NOT pg_catalog.pg_has_role(current_user,c.relowner,'MEMBER')
 """
 _COLUMNS = f"""
@@ -147,6 +148,21 @@ def validate_catalog_selection(selection: tuple[RelationName, ...]) -> None:
         raise SourceCatalogRejected("selection")
 
 
+async def require_postgres_reader(connection: psycopg.AsyncConnection[TupleRow]) -> None:
+    if await (await connection.execute(_READER)).fetchone() != (True,):
+        raise SourceCatalogRejected("reader")
+
+
+async def require_postgres_relation(
+    connection: psycopg.AsyncConnection[TupleRow], name: RelationName
+) -> int:
+    validate_catalog_selection((name,))
+    row = await (await connection.execute(_RELATION, (name.schema, name.table))).fetchone()
+    if row is None or len(row) != 1 or type(row[0]) is not int or row[0] <= 0:
+        raise SourceCatalogRejected("relation")
+    return row[0]
+
+
 async def discover_postgres_catalog(
     connection: psycopg.AsyncConnection[TupleRow], selection: tuple[RelationName, ...]
 ) -> DiscoveredCatalog:
@@ -163,24 +179,14 @@ async def discover_postgres_catalog(
             await connection.execute("SET LOCAL statement_timeout = '5s'")
             await connection.execute("SET LOCAL lock_timeout = '1s'")
             await connection.execute("SET LOCAL idle_in_transaction_session_timeout = '5s'")
-            if await (await connection.execute(_READER)).fetchone() != (True,):
-                raise SourceCatalogRejected("reader")
+            await require_postgres_reader(connection)
             relations: list[DiscoveredRelation] = []
             by_oid: dict[int, tuple[RelationName, dict[int, str]]] = {}
             total_columns = 0
             for name in sorted(selection):
-                row = await (
-                    await connection.execute(_RELATION, (name.schema, name.table))
-                ).fetchone()
-                if (
-                    row is None
-                    or len(row) != 1
-                    or type(row[0]) is not int
-                    or row[0] <= 0
-                    or row[0] in by_oid
-                ):
+                oid = await require_postgres_relation(connection, name)
+                if oid in by_oid:
                     raise SourceCatalogRejected("relation")
-                oid = row[0]
                 rows = await (await connection.execute(_COLUMNS, (oid,))).fetchall()
                 total_columns += len(rows)
                 if (

@@ -19,7 +19,25 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Durable candidate to selected SQL planning: integration pending
+## Native admitted-query estimates: integration pending
+
+`connectors/postgres_estimates.py` re-admits exact canonical SQL against a trusted
+query-visible relation before touching the supplied connection. Shared catalog
+reader/relation guards enforce actual nonprivileged SELECT-only source posture;
+fixed read-only transaction/settings, structural lock and timeouts bound plain
+non-ANALYZE EXPLAIN. Wire JSON passes through the strict bounded estimate parser;
+only assessment metadata returns. Seven offline and seven native cases cover
+admission tampering/projection changes, actual estimate tiers and unsafe
+source role/transaction rejection, including column-only UPDATE grants missed
+by table-level privilege probes. The shared relation check now rejects column
+INSERT/UPDATE/REFERENCES rights too. Existing catalog behavior retains its tests.
+No default connection factory, source credential resolution, source row-isolation
+proof, API/worker registration or analytical SELECT is introduced.
+Actual integration acceptance is pending.
+Local backend: **771 passed,417 PostgreSQL skips**, Ruff check/format, strict
+mypy **141 application files**, OpenAPI generation and diff checks passed.
+
+## Durable candidate to selected SQL planning: accepted
 
 `services/candidate_metric_plans.py` routes the encrypted owned candidate through
 current independent `query.execute` authorization using its immutable request
@@ -38,7 +56,15 @@ grants, independent model/query authority, owner/cancellation denial before
 decrypt, post-decrypt query revocation, revision/currency/window tampering and
 deferred planning audit rollback. A separate actual synthetic read-only query
 checks the cross-region total with unused-region permission absent.
-Actual integration acceptance is pending.
+Actual [Actions 47518169426](https://github.com/om306316/QueryPilot/actions/runs/47518169426)
+passed every job at `4be3a1093af0d8f8f025e7d05c93be76b72f1599`:
+**1174 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+The coordinator verified the completed run/logs after this session's watcher
+lost GitHub connectivity; no rerun was needed. This accepts actual candidate
+planning, independent query authority and synthetic total semantics, plus
+unchanged migrations/drift, TLS, Redis worker, Compose and browser gates.
+Next: source-bound estimates and immutable execution/approval/result gates;
+no analytical execution or default live dispatch is enabled.
 Local backend: **764 passed,410 PostgreSQL skips**, Ruff check/format, strict
 mypy **140 application files**, OpenAPI generation and diff checks passed.
 
