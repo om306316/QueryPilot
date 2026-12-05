@@ -321,3 +321,11 @@ belongs only to a trusted driver process. A crash or failed commit can leave
 staging without verified driver evidence; the irreversible issuance/resolution
 remains uncertain and must not be retried blindly. This is not cost approval,
 SELECT issuance, durable analytical results, reconciliation or job completion.
+
+The unregistered `SourceProbeCostReader` requires an exact owned immutable driver
+observation before unwrapping staged estimates. It binds all observation/estimate
+pins, uses the current-authority retained reader, requires the trusted current
+cost policy and rechecks context/authority/retention before audited return.
+Within-policy estimates still require separate SELECT issuance; review requires
+explicit durable cost approval; hard rejection remains rejected. This assessment
+does not approve costs or dispatch SQL and cannot renew the expired probe window.

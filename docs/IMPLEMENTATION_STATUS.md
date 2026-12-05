@@ -19,6 +19,29 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Driver-backed cost assessment: native acceptance pending
+
+`services/source_probe_costs.py` requires an exact owned durable driver
+observation matching every staged estimate pin before protected reads.
+It uses the current-authority retained reader, pins the trusted current cost
+policy, then rechecks current observation/context/retention before atomic
+cost-read audit and return. Caller-staged estimates without driver observations
+deny before unwrap. No tenant lock is held across protected key operations.
+
+The result distinguishes within-estimate/requires-SELECT-issuance,
+review/requires-explicit-cost-approval and hard rejection. It is an assessment,
+not durable approval, SELECT authority, a renewed dispatch window or job
+completion. Default registration remains absent; review and hard rejection
+cannot turn into automatic execution.
+
+Thirteen native cases cover all three outcomes, unverified caller staging,
+denial before protected reads, post-read cancellation/mapping revocation/
+retention expiry, immediate/deferred cost-audit rollback and changed trusted
+policy. Full local gates: 945 passes, 573 native skips; Ruff/format, mypy 165,
+OpenAPI export and diff checks passed. Native acceptance is pending.
+Durable explicit review approval, SELECT issuance/execution and results remain
+unfinished and disabled.
+
 ## Trusted plain-EXPLAIN driver: accepted
 
 Corrected implementation `e0c877e263eeac91dbb2cbd5825d08ce8f70e3d9` passed
