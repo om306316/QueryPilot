@@ -258,6 +258,14 @@ not itself prove current control-plane probe/resolution/deadline authority or
 persist an observation. The future driver owes those gates and uncertainty
 reconciliation before this can become an executable analytical workflow.
 
+Protected probe estimates use a separate purpose-bound canonical16KiB envelope.
+`SourceProbeEstimatePayload` reclassifies numeric evidence using the shared
+native estimate classifier and rejects altered disposition/reasons. AAD binds
+the exact owner, job/lease, plan/probe, source/mapping/catalog/credential,
+observation identity, statement index, SQL digest and retention clocks.
+This is a contract only: encryption cannot prove EXPLAIN ran, authorize a cost
+override or replace current native ledger/driver checks.
+
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current
 authority before key unwrap, independently reads/recomputes the protected plan

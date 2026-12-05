@@ -19,6 +19,33 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Protected probe-estimate contract: integration pending
+
+`security/source_probe_observations.py` defines a strict canonical protected
+estimate contract, not an observed connection or durable source result.
+It revalidates estimate shape, finite exact cost, node/row/volume budgets and
+recomputes all within-estimate/review/hard-rejected reasons. A caller cannot
+downgrade a rejected estimate or remove/duplicate its reasons.
+`ai_engine/sql/explain.py` shares the same validated classifier with the native
+raw EXPLAIN parser; valid native parsing and threshold behavior are unchanged.
+
+The unchanged16KiB credential envelope uses a separate purpose and binds exact
+organization/owner/job/lease/plan/probe/mapping/source/catalog/credential/
+observation IDs, selected statement index, SQL digest and canonical UTC clocks.
+Retention is positive and at most one hour; equivalent timezone offsets retain
+the same AAD. Decryption rejects noncanonical authenticated documents and
+cross-context swaps before exposing the contract.
+
+Thirty-seven new offline cases cover all cost dispositions, identity/index/
+SQL/clock swaps, malformed estimates, classification forgery, invalid contexts,
+noncanonical plaintext and exact SQL pin mismatch. Targeted gates:422 passes,
+9 native skips including AI-engine and protected result regression cases;
+Full local gates:942 passes,513 native skips; Ruff/format, mypy160,
+OpenAPI export and diff checks passed. Native integration acceptance is
+pending. No source driver, observation table, cost approval or SELECT activation
+is implemented by this contract; current authority and trusted driver evidence
+remain necessary before durable observation.
+
 ## One-time issued-probe credential resolution: accepted
 
 Initial [Actions 47547321627](https://github.com/om306316/QueryPilot/actions/runs/47547321627)

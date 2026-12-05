@@ -216,6 +216,27 @@ def assess_postgres_explain(
     """Assess untrusted plain-EXPLAIN estimates, never approve or execute SQL."""
     limits = policy if policy is not None else EstimatePolicy()
     estimate = _estimate(raw)
+    disposition, reasons = classify_explain_estimate(estimate, limits)
+    return ExplainAssessment(
+        disposition, reasons, estimate, limits, hashlib.sha256(raw).hexdigest()
+    )
+
+
+def classify_explain_estimate(
+    estimate: ExplainEstimate, limits: EstimatePolicy
+) -> tuple[EstimateDisposition, tuple[EstimateReason, ...]]:
+    """Validate and classify extracted estimates; not proof of an observed source plan."""
+    limits.__post_init__()
+    if type(estimate.total_cost) is not Decimal:
+        raise ExplainRejected("invalid_cost_estimate")
+    _cost(estimate.total_cost)
+    _integer(estimate.max_node_rows, 2**63 - 1)
+    _integer(estimate.max_row_volume_bytes, (2**63 - 1) * (2**31 - 1))
+    if (
+        not 1 <= _integer(estimate.node_count, _MAX_NODES)
+        or not 1 <= _integer(estimate.depth, _MAX_DEPTH) <= estimate.node_count
+    ):
+        raise ExplainRejected("plan_budget")
     reasons: list[EstimateReason] = []
     hard_exceeded = False
     for observed, soft, hard, soft_reason, hard_reason in (
@@ -253,6 +274,4 @@ def assess_postgres_explain(
         if reasons
         else EstimateDisposition.WITHIN_ESTIMATE
     )
-    return ExplainAssessment(
-        disposition, tuple(reasons), estimate, limits, hashlib.sha256(raw).hexdigest()
-    )
+    return disposition, tuple(reasons)
