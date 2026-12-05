@@ -19,7 +19,15 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Protected bounded typed result codec: local gates passed, cloud regression pending
+## Protected bounded typed result codec: accepted
+
+Implementation `2e039b02597b7c6fc1b6812c78e1c1f606249a72` passed
+[Actions 47568088623](https://github.com/om306316/QueryPilot/actions/runs/47568088623):
+1,600 backend/AI cases, 47 frontend cases, all three Chromium cases and all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All twenty result-codec cases and existing native envelope users passed.
+`main` was independently verified unchanged at
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d`.
 
 `security/source_results.py` adds a domain-separated envelope codec for the
 existing typed `SourceQueryResult`. It authenticates all eleven execution UUIDs,
@@ -49,7 +57,7 @@ overshoot, unchanged credential encryption/decryption ceiling, result-domain
 and context tampering, malformed cells/shape/classification, hard/unapproved
 review denial, noncanonical authenticated JSON, ciphertext corruption and
 invalid generic budgets. Actual cryptographic readback passes locally; cloud
-regression of the shared envelope implementation is pending.
+regression of the shared envelope implementation passed above.
 Full local gates: 965 passed, 635 native skips; Ruff/format, mypy 172,
 OpenAPI export and diff checks passed. No native skip is counted as a pass.
 
