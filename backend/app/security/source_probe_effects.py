@@ -9,6 +9,7 @@ from backend.app.security.authorization import AccessDenied
 
 class SourceProbeAction(StrEnum):
     ISSUED = "source.probe.issued"
+    CREDENTIAL_RESOLVED = "source.probe.credential_resolved"
 
 
 class SourceProbeUnavailable(AccessDenied):
@@ -19,6 +20,11 @@ class SourceProbeUnavailable(AccessDenied):
 class SourceProbeConflict(Exception):
     def __init__(self) -> None:
         super().__init__("Source probe effect is already issued.")
+
+
+class SourceProbeCredentialAlreadyResolved(Exception):
+    def __init__(self) -> None:
+        super().__init__("Source probe credential was already resolved.")
 
 
 @dataclass(frozen=True)

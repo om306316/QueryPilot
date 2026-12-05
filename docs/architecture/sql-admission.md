@@ -238,10 +238,17 @@ The internal `PostgresCredentials.from_plaintext` decoder accepts only the
 existing canonical protected credential JSON and unchanged 16KiB bound. Strict
 validation and byte-for-byte canonical comparison reject duplicate fields,
 coercion and alternate encodings without leaking input in protection errors.
-Decoding is not unwrap authorization or source authority: the future resolver
-must independently enforce current issued marker, lease, exact credential and
-attested reader identity, with one-time durable resolution and committed audit
-before releasing ephemeral connection secrets. No resolver is registered.
+Decoding is not unwrap authorization or source authority. The internal
+`SourceProbeCredentialResolver` independently enforces current issued marker,
+lease, exact credential, protected statement admission and attested reader
+identity. Migration29 records a one-time immutable resolution with current native
+probe/reservation/source guards and committed audit before ephemeral secret
+release. Duplicate release is denied before unwrap; secrets are not persisted.
+No resolver or connection driver is registered. A future driver must recheck
+current resolution/lease/pins/deadline immediately before DNS/TLS connection,
+prove the actual source role and exact forced UUID policy in the read-only
+transaction, perform only bounded plain EXPLAIN and durably reconcile failures.
+Resolution is neither a connection nor SELECT/cost approval.
 
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current

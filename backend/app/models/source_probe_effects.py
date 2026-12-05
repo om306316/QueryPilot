@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Integer,
     String,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,6 +18,9 @@ from backend.app.models.system import Base
 class SourceProbeIssuedEffect(Base):
     __tablename__ = "source_probe_issued_effects"
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "creator_membership_id", "id", name="uq_source_probe_owner"
+        ),
         ForeignKeyConstraint(
             ["organization_id", "creator_membership_id", "id"],
             [

@@ -19,7 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Protected source credential decoding: locally verified; resolver incomplete
+## One-time issued-probe credential resolution: native acceptance pending
+
+Migration29 and `models/source_probe_credentials.py` add an immutable one-per-
+probe credential-resolution ledger with forced exact organization/owner RLS,
+same-owner probe and same-source credential FKs. Native exact issued-probe,
+reservation and current-source guards bind all pins and clip the resolution
+to the original probe deadline. Existing FK mutation fixtures include the new
+child so preflight does not mask the original immutable-trigger assertions.
+
+`services/source_probe_credentials.py` requires a live owned job/reservation/
+issued plain-EXPLAIN marker, current protected plan/mapping and configured
+endpoint before unwrap. It independently revalidates the protected statement
+index/SQL, decrypts only the exact current source credential, rejects a username
+different from the attested reader, and rechecks current authority after unwrap.
+Secrets remain ephemeral and are returned only after the immutable resolution
+and audit commit. Duplicate resolution fails before any additional unwrap.
+No plaintext credentials, SQL or source results are stored in this ledger.
+
+Twenty new native cases cover uniqueness, current-authority denial before
+unwrap, exact reader mismatch, post-unwrap user revocation, audit/commit
+rollback, immutability, tenant/owner RLS and forged credential/index/deadline
+pins. Full local gates:902 backend/AI passes,510 native skips; Ruff/format,
+mypy159, OpenAPI export and diff checks passed. Native migration/drift and
+integration acceptance remains pending. No source connection or default
+resolver/driver registration, EXPLAIN observation, cost approval or SELECT
+dispatch is implemented by this increment.
+
+## Protected source credential decoding: locally verified
 
 `PostgresCredentials.from_plaintext` is the narrow internal decoder needed by
 the forthcoming issued-probe credential resolver. It accepts only the existing
@@ -30,11 +57,12 @@ redacted protection error. A protected round trip preserves Unicode and
 escaped password characters without exposing them in representations.
 This decoder does not unwrap by itself, authorize a source, record a resolution,
 connect or enable dispatch. Current issued-effect/lease/mapping/reader-role
-checks and one-time audited resolution still need implementation.
+checks and one-time audited resolution are implemented above, with native
+acceptance still pending.
 Sixteen new decoder cases passed. Full local validation:902 backend/AI passes,
 490 native PostgreSQL skips; Ruff/format and mypy157 passed. This pure decoder
-was added after the probe-issuance acceptance push; it has not yet been included
-in a native CI run and will accompany the next batched implementation.
+was added after the probe-issuance acceptance push and accompanies the pending
+one-time credential-resolution native acceptance run.
 
 ## Immutable plain-EXPLAIN probe issuance: accepted
 

@@ -117,12 +117,16 @@ def test_probe_issued_marker_is_immutable_even_for_privileged_mutation_grants(
             quoted = f.engine.dialect.identifier_preparer.quote(role)
             async with async_sessionmaker(f.engine).begin() as session:
                 await session.execute(
-                    text(f"GRANT UPDATE,DELETE,TRUNCATE ON source_probe_issued_effects TO {quoted}")
+                    text(
+                        "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_issued_effects, "
+                        f"source_probe_credential_resolutions TO {quoted}"
+                    )
                 )
             statement = {
                 "UPDATE": "UPDATE source_probe_issued_effects SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_probe_issued_effects WHERE false",
-                "TRUNCATE": "TRUNCATE source_probe_issued_effects",
+                "TRUNCATE": "TRUNCATE source_probe_issued_effects, "
+                "source_probe_credential_resolutions",
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:
