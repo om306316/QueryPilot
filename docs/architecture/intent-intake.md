@@ -79,12 +79,13 @@ accuracy results.
 
 No checkpointer, graph-owned persistent job/lease, audit finalizer,
 resume, user clarification API, schema retrieval, SQL generation/execution,
-claim verifier or analytical UI is implemented here. Current counters are
-in-memory only: cancellation/worker death requires a future durable attempt
-ledger before any production dispatch. Before connecting this library, implement
+claim verifier or analytical UI is implemented here. current counters are
+in-memory only. A separate [durable accounting library](model-accounting.md)
+records reservations and known/unknown usage, but is not wired to this graph.
+Before connecting this library, implement
 reauthorization, exact context-version ownership and metadata-egress consent,
 durable effect/accounting boundaries, pricing/tokenizer policy and the independent
 source/execution gates described in the [full agent design](agent-workflow.md).
 The separate [internal job-control library](analysis-jobs.md) supplies durable
 owner-bound leases and state fencing, but is not connected to this graph and
-does not yet persist its model attempts or outcomes.
+does not yet persist graph execution or outcomes.

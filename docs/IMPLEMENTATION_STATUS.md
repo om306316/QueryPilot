@@ -1263,7 +1263,7 @@ this as production onboarding. The earlier tenant/session PostgreSQL gates passe
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.
-## Durable model accounting: local implementation, integration pending
+## Durable model accounting: verified independent library
 
 Migration `0014_model_attempts`, models/security/services `model_attempts.py`,
 immutable job budgets and focused offline/PostgreSQL tests add reservation
@@ -1275,4 +1275,11 @@ See [the accounting boundary](architecture/model-accounting.md).
 
 Local acceptance: **622 passed / 184 PostgreSQL skips**, mypy **108 files**,
 unchanged generated OpenAPI. The skipped database cases are not acceptance.
-Actual migration/drift/RLS/Compose acceptance remains pending for this increment.
+Actual private [Actions run 47452414239](https://github.com/om306316/QueryPilot/actions/runs/47452414239)
+passed all jobs at `95e83e8b98ee887c52e41a2a809b70e30e74ec2e`: **806 backend/AI
+cases**, **32 frontend cases**, actual migration/drift, restricted PostgreSQL
+RLS/history/expiry/transaction cases, source TLS fixture, Redis worker,
+dependency audits, pip-checked Docker and Compose/Chromium acceptance.
+The Linux usage snapshot before push remained fully discounted with zero net
+cost and below the verified included-budget guard; metering can lag.
+Repository visibility and main were not changed.

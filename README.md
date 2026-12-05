@@ -116,6 +116,11 @@ single-attempt leases, revision fencing and cancellation/uncertainty states;
 it is not wired to analytical delivery, successful outcomes or external effects.
 Its [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47449563394)
 passed 761 backend/AI cases, 32 frontend cases and all integration gates.
+The independent [model-accounting ledger](docs/architecture/model-accounting.md)
+adds immutable budgets and reservations, unknown-usage blocking and append-only
+settlement, without authorizing or dispatching a provider request.
+Its [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47452414239)
+passed 806 backend/AI cases, 32 frontend cases and all integration gates.
 
 ## Architecture and technology
 
