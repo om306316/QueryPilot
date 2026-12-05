@@ -115,7 +115,9 @@ def test_exact_probe_credentials_are_released_once_only_after_durable_audit(monk
                 await load_question_owner(session, f.identity())
                 assert (
                     await session.scalar(
-                        select(func.count()).select_from(SourceProbeCredentialResolution)
+                        select(func.count())
+                        .select_from(SourceProbeCredentialResolution)
+                        .where(SourceProbeCredentialResolution.id == reservation.id)
                     )
                     == 1
                 )
@@ -206,7 +208,9 @@ def test_attested_reader_mismatch_never_records_a_resolution(monkeypatch):
             async with async_sessionmaker(f.engine).begin() as session:
                 assert (
                     await session.scalar(
-                        select(func.count()).select_from(SourceProbeCredentialResolution)
+                        select(func.count())
+                        .select_from(SourceProbeCredentialResolution)
+                        .where(SourceProbeCredentialResolution.id == reservation.id)
                     )
                     == 0
                 )
@@ -247,7 +251,9 @@ def test_authority_change_after_credential_unwrap_prevents_secret_release(monkey
             async with async_sessionmaker(f.engine).begin() as session:
                 assert (
                     await session.scalar(
-                        select(func.count()).select_from(SourceProbeCredentialResolution)
+                        select(func.count())
+                        .select_from(SourceProbeCredentialResolution)
+                        .where(SourceProbeCredentialResolution.id == reservation.id)
                     )
                     == 0
                 )
@@ -283,7 +289,9 @@ def test_resolution_audit_failure_rolls_back_without_releasing_credentials(monke
             async with async_sessionmaker(f.engine).begin() as session:
                 assert (
                     await session.scalar(
-                        select(func.count()).select_from(SourceProbeCredentialResolution)
+                        select(func.count())
+                        .select_from(SourceProbeCredentialResolution)
+                        .where(SourceProbeCredentialResolution.id == reservation.id)
                     )
                     == 0
                 )
@@ -312,7 +320,9 @@ def test_deferred_audit_commit_failure_prevents_secret_release(monkeypatch):
             async with async_sessionmaker(f.engine).begin() as session:
                 assert (
                     await session.scalar(
-                        select(func.count()).select_from(SourceProbeCredentialResolution)
+                        select(func.count())
+                        .select_from(SourceProbeCredentialResolution)
+                        .where(SourceProbeCredentialResolution.id == reservation.id)
                     )
                     == 0
                 )

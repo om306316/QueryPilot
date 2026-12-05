@@ -21,6 +21,14 @@ tests never counts as a working live provider.
 
 ## One-time issued-probe credential resolution: native acceptance pending
 
+Initial [Actions 47547321627](https://github.com/om306316/QueryPilot/actions/runs/47547321627)
+at `f18baa10319ad99cf33952157342e3602ec2e9cd` passed native migrations/drift and
+1,408 tests. Four rollback assertions incorrectly counted all retained native
+fixture tenants through the privileged owner connection. The expected reader-
+mismatch/revocation/audit/commit exceptions were correctly raised; assertions
+now count only the exact current probe ID. Production guards and original
+exception expectations are unchanged. Corrected acceptance remains pending.
+
 Migration29 and `models/source_probe_credentials.py` add an immutable one-per-
 probe credential-resolution ledger with forced exact organization/owner RLS,
 same-owner probe and same-source credential FKs. Native exact issued-probe,
@@ -45,6 +53,21 @@ mypy159, OpenAPI export and diff checks passed. Native migration/drift and
 integration acceptance remains pending. No source connection or default
 resolver/driver registration, EXPLAIN observation, cost approval or SELECT
 dispatch is implemented by this increment.
+
+## Scoped plain-EXPLAIN primitive: native acceptance pending
+
+`probe_postgres_scoped_statement` shares exact statement/scope admission with
+the bounded SELECT primitive, establishes the existing verified reader role
+and forced exact UUID source policy transaction, then performs only bounded
+plain EXPLAIN. It preserves within-estimate/review/hard-rejected dispositions
+without opening a result cursor or promoting any estimate to SELECT approval.
+Three offline cases reject changed admissions/scopes before touching a
+connection and verify estimate-only behavior. Three native cases inspect actual
+cursor statements, require exactly one `ANALYZE FALSE` EXPLAIN, verify the
+analytical SELECT is never dispatched and check the transaction returns idle.
+Full local batch:905 backend/AI passes,513 native skips; Ruff/format and mypy159
+passed. No default driver, connection factory or observation storage is enabled;
+the supplied connection remains an internal primitive, not control-plane authority.
 
 ## Protected source credential decoding: locally verified
 

@@ -250,6 +250,14 @@ prove the actual source role and exact forced UUID policy in the read-only
 transaction, perform only bounded plain EXPLAIN and durably reconcile failures.
 Resolution is neither a connection nor SELECT/cost approval.
 
+`probe_postgres_scoped_statement` is the corresponding supplied-connection
+primitive: exact admission and relation scope, actual forced UUID source-policy
+verification, then plain EXPLAIN only. It returns review/hard-rejected estimates
+unchanged and never opens a SELECT result cursor. It is not registered and does
+not itself prove current control-plane probe/resolution/deadline authority or
+persist an observation. The future driver owes those gates and uncertainty
+reconciliation before this can become an executable analytical workflow.
+
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current
 authority before key unwrap, independently reads/recomputes the protected plan

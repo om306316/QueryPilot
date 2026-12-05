@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -7,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from ai_engine.sql.admission import AuthorizedRelation, admit_postgres
+from ai_engine.sql.admission import AuthorizedRelation, SQLRejected, admit_postgres
 from ai_engine.sql.explain import assess_postgres_explain
 from backend.app.connectors.postgres_catalog import RelationName
 from backend.app.connectors.postgres_query_reader import (
@@ -15,6 +16,7 @@ from backend.app.connectors.postgres_query_reader import (
     SourceQueryResult,
     SourceResultRejected,
     encode_result_row,
+    probe_postgres_scoped_statement,
     read_postgres_scoped_query,
 )
 from backend.app.connectors.postgres_row_scope import SourceRowScope
@@ -32,6 +34,44 @@ def estimate():
     return assess_postgres_explain(
         b'[{"Plan":{"Node Type":"Seq Scan","Total Cost":1.0,"Plan Rows":32,"Plan Width":8}}]'
     )
+
+
+@pytest.mark.parametrize("change", ["scope", "admission"])
+def test_probe_rejects_changed_scope_or_admission_before_touching_connection(change):
+    relation, scope, admission = selection()
+    if change == "scope":
+        scope = replace(scope, relation=RelationName("commerce", "different_entries"))
+    else:
+        admission = replace(admission, sql_sha256="0" * 64)
+    connection = MagicMock()
+    with pytest.raises((SourceResultRejected, SQLRejected)):
+        asyncio.run(probe_postgres_scoped_statement(connection, admission, relation, scope))
+    assert connection.mock_calls == []
+
+
+def test_probe_returns_estimate_without_opening_result_cursor(monkeypatch):
+    relation, scope, admission = selection()
+    assessed = estimate()
+
+    @asynccontextmanager
+    async def scoped(connection, captured):
+        assert captured == scope
+        yield None
+
+    monkeypatch.setattr(
+        "backend.app.connectors.postgres_query_reader.postgres_row_scoped_transaction", scoped
+    )
+    assessor = AsyncMock(return_value=assessed)
+    monkeypatch.setattr(
+        "backend.app.connectors.postgres_query_reader.assess_admitted_statement", assessor
+    )
+    connection = MagicMock()
+    assert (
+        asyncio.run(probe_postgres_scoped_statement(connection, admission, relation, scope))
+        == assessed
+    )
+    assert connection.mock_calls == []
+    assessor.assert_awaited_once_with(connection, admission, relation, policy=None)
 
 
 @pytest.mark.parametrize("value", ["A" * 4097, b"binary", uuid4(), float("inf"), Decimal("NaN")])

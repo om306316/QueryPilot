@@ -70,6 +70,30 @@ def encode_result_row(
         raise SourceResultRejected() from None
 
 
+def _require_scoped_admission(
+    admission: SQLAdmission,
+    relation: AuthorizedRelation,
+    scope: SourceRowScope,
+) -> None:
+    require_exact_admission(admission, relation)
+    if scope.relation != RelationName(relation.schema, relation.table):
+        raise SourceResultRejected()
+
+
+async def probe_postgres_scoped_statement(
+    connection: psycopg.AsyncConnection[TupleRow],
+    admission: SQLAdmission,
+    relation: AuthorizedRelation,
+    scope: SourceRowScope,
+    *,
+    policy: EstimatePolicy | None = None,
+) -> ExplainAssessment:
+    """Plain EXPLAIN only; caller owes current probe/resolution/deadline authority."""
+    _require_scoped_admission(admission, relation, scope)
+    async with postgres_row_scoped_transaction(connection, scope):
+        return await assess_admitted_statement(connection, admission, relation, policy=policy)
+
+
 async def read_postgres_scoped_query(
     connection: psycopg.AsyncConnection[TupleRow],
     admission: SQLAdmission,
@@ -79,9 +103,7 @@ async def read_postgres_scoped_query(
     policy: EstimatePolicy | None = None,
 ) -> SourceQueryResult:
     """Internal supplied-connection primitive; caller owes current control-plane effect gates."""
-    require_exact_admission(admission, relation)
-    if scope.relation != RelationName(relation.schema, relation.table):
-        raise SourceResultRejected()
+    _require_scoped_admission(admission, relation, scope)
     async with postgres_row_scoped_transaction(connection, scope):
         estimate = await assess_admitted_statement(connection, admission, relation, policy=policy)
         if estimate.disposition != EstimateDisposition.WITHIN_ESTIMATE:
