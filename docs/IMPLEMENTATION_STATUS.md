@@ -49,6 +49,14 @@ Local regression: 945 passed, 635 native cases skipped; Ruff/format, mypy 171,
 OpenAPI export and diff checks passed. Native migration/drift and PostgreSQL
 acceptance remain pending, not inferred from local skips.
 
+Initial [Actions 47563387716](https://github.com/om306316/QueryPilot/actions/runs/47563387716)
+at `2dbf3e7a80ebb139971120f454f6ace687670ef3` passed migration/drift,
+frontend and containers, with 1,578 backend/AI passes and two failures.
+Both new policy-change fixtures used floats despite the trusted policy's strict
+`Decimal` contract, so policy construction rejected before those assertions.
+Only those fixture values are corrected to `Decimal`; production policy and
+authority guards are unchanged. Corrected native acceptance is pending.
+
 ## Separate immutable SELECT intent: accepted
 
 Implementation `a1f8c08876700803facffa1a9475f65cfe702cef` passed

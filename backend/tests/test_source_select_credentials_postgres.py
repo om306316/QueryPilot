@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from pydantic import SecretBytes
@@ -117,7 +118,9 @@ def test_current_select_authority_precedes_source_credential_unwrap(monkeypatch,
 
                 monkeypatch.setattr(source_select_credentials, "database_clock", expired_clock)
             elif change == "policy":
-                resolver._costs._policy = EstimatePolicy(soft_total_cost=0.1, hard_total_cost=0.5)
+                resolver._costs._policy = EstimatePolicy(
+                    soft_total_cost=Decimal("0.1"), hard_total_cost=Decimal("0.5")
+                )
             calls = resolver._decryptor._unwrapper.calls
             with pytest.raises((AccessDenied, StaleJobLease)):
                 await resolver.resolve(identity, lease, reservation.id)
@@ -140,7 +143,7 @@ def test_revocation_during_unwrap_never_releases_select_credentials(monkeypatch,
                     await revoker.revoke(f.identity(), mapping.id)
                 else:
                     resolver._costs._policy = EstimatePolicy(
-                        soft_total_cost=0.1, hard_total_cost=0.5
+                        soft_total_cost=Decimal("0.1"), hard_total_cost=Decimal("0.5")
                     )
                 return plaintext
 
