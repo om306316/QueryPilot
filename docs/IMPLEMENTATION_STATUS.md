@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Native fixed-tenant source RLS boundary: integration pending
+## Native fixed-tenant source RLS boundary: accepted
 
 `connectors/postgres_row_scope.py` holds a bounded read-only transaction and
 relation lock while verifying PostgreSQL17 source-enforced RLS. An explicit
@@ -40,7 +40,12 @@ used by catalog/estimate/RLS code; the catalog mock now models real BEGIN/exit
 transaction state. No operator tenant-mapping attestation/registration, source
 credential resolver, analytical query/approval/effect/result or default API/
 worker is added. Customer/source calls remain disabled.
-Actual integration acceptance is pending.
+Actual [Actions 47537892146](https://github.com/om306316/QueryPilot/actions/runs/47537892146)
+passed every job at `34fc935ae70190a152a233022f9778e33a69e7a4`:
+**1266 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This accepts actual forced-RLS cross-tenant filtering/rejection and unchanged
+catalog/estimate behavior, plus full migration/drift, TLS, Redis worker,
+Compose and browser gates. No live model/customer-source call occurred.
 Local backend: **825 passed,441 PostgreSQL skips**, Ruff check/format, strict
 mypy **146 application files**, OpenAPI generation and diff checks passed.
 
