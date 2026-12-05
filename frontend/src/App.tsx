@@ -8,6 +8,7 @@ import { Sources } from "./components/Sources";
 import { Catalog } from "./components/Catalog";
 import { Questions } from "./components/Questions";
 import { Metrics } from "./components/Metrics";
+import { Showcase } from "./components/Showcase";
 import { fetchPlatform, fetchReadiness } from "./services/platform";
 import { usePreferences } from "./stores/preferences";
 
@@ -38,9 +39,11 @@ function Foundation() {
         <p className="eyebrow">QUERYPILOT / FOUNDATION</p>
         <h2>Evidence first.<br />Intelligence with boundaries.</h2>
         <p>The platform foundation is available for engineering verification.
-          Database connections and analytical queries are not enabled yet.</p>
+          Customer database connections and live-source analytical queries are not enabled.
+          The synthetic analyst demo runs separately.</p>
         <span className="badge"><ShieldCheck size={14} aria-hidden />Source execution disabled</span>
         <p><Link to="/account">Account and development workspace</Link></p>
+        <p><Link to="/">Open the synthetic analyst demo</Link></p>
       </section>
       <section className="status-grid" aria-label="Live service status" aria-live="polite">
         <article className="card">
@@ -75,9 +78,10 @@ export default function App() {
     <div className="layout">
       <aside className="sidebar">
         <Link className="brand" to="/"><span className="brand-icon">Q</span>QueryPilot</Link>
-        <p className="workspace-label">ENGINEERING WORKSPACE</p>
+        <p className="workspace-label">SYNTHETIC SHOWCASE</p>
         <nav aria-label="Main navigation">
-          <NavLink end className={({ isActive }) => isActive ? "nav-active" : undefined} to="/"><Activity size={18} aria-hidden />Overview</NavLink>
+          <NavLink end className={({ isActive }) => isActive ? "nav-active" : undefined} to="/"><Activity size={18} aria-hidden />Analyst demo</NavLink>
+          <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/engineering"><Activity size={18} aria-hidden />Engineering</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/account"><ShieldCheck size={18} aria-hidden />Account</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/organization"><Database size={18} aria-hidden />Organization</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/sources"><Database size={18} aria-hidden />Sources</NavLink>
@@ -85,7 +89,7 @@ export default function App() {
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/metrics"><Database size={18} aria-hidden />Metrics</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/questions"><ShieldCheck size={18} aria-hidden />Protected input</NavLink>
         </nav>
-        <div className="sidebar-bottom"><span className="badge">Foundation milestone</span>
+        <div className="sidebar-bottom"><span className="badge">Portfolio showcase</span>
           <p>Synthetic development only.<br />No customer data connected.</p>
           <Button variant="outline" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
             {theme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}Change theme
@@ -94,7 +98,8 @@ export default function App() {
       </aside>
       <main>
         <Routes>
-          <Route path="/" element={<Foundation />} />
+          <Route path="/" element={<Showcase />} />
+          <Route path="/engineering" element={<Foundation />} />
           <Route path="/account" element={<Account />} />
           <Route path="/organization" element={<Organization />} />
           <Route path="/sources" element={<Sources />} />

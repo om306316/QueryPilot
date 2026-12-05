@@ -24,6 +24,7 @@ from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
 from backend.app.api.v1.questions import router as questions_router
 from backend.app.api.v1.semantic_metrics import router as metrics_router
+from backend.app.api.v1.showcase import router as showcase_router
 from backend.app.api.v1.sources import router as sources_router
 from backend.app.connectors.credentials import CredentialEncryptor, DevelopmentKeyManager
 from backend.app.core.config import Settings, get_settings
@@ -162,7 +163,11 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"] if config.local_auth_enabled else ["GET"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"]
+        if config.local_auth_enabled
+        else ["GET", "POST"]
+        if config.showcase_enabled
+        else ["GET"],
         allow_headers=["Content-Type", "X-Request-ID", "X-CSRF-Token", "Authorization"],
         expose_headers=["X-Request-ID"],
     )
@@ -176,6 +181,8 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(questions_router)
     app.include_router(intake_router)
     app.include_router(metrics_router)
+    if config.showcase_enabled:
+        app.include_router(showcase_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

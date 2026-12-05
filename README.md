@@ -1,18 +1,64 @@
 # QueryPilot
 
-Evidence-backed conversational analytics for enterprise databases.
+Evidence-backed analytics / a runnable synthetic-data portfolio showcase.
 
 QueryPilot is being built as a modular enterprise analytics product: understand a
 question, retrieve authorized schema and approved business definitions, plan an
 analysis, independently validate SQL, execute within strict database limits, then
 present only conclusions grounded in actual results.
 
-**Current state: verified development identity, tenant administration and source foundations.**
-This is not yet a working AI analyst. Production identity, runtime source discovery,
-analytical execution, SQL generation, charts, conversations and evaluations are
-**not implemented**. No customer data
-or external model is connected. All phases have been approved; implementation
-proceeds incrementally with verification gates, not repeated approval gates.
+**Current scope: resume/showcase MVP, not production readiness.**
+The analyst demo connects supported natural-language questions to actual read-only
+SQLite SELECTs over reproducible synthetic commerce, charts, SQL/bindings, result
+tables and Markdown/CSV exports. Its planner selects curated recipes; it is
+**not general-purpose LLM Text-to-SQL**. No customer database, model API or paid
+resource is connected. Existing PostgreSQL/authentication/source foundations are
+preserved separately; their live analytical execution remains disabled.
+
+## Run the showcase without Docker, PostgreSQL or API keys
+
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node 22+.
+From the repository root, install the locked Python dependencies, then start the
+synthetic-only backend on loopback:
+
+```powershell
+uv sync --frozen --group dev
+uv run --no-sync uvicorn backend.app.showcase:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```powershell
+Set-Location frontend
+npm ci --no-fund --no-audit
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Ask **“Why did captured revenue decline last month?”**
+or choose one of the six suggested questions. The API executes SQL: February
+captured revenue is $10,000 and March is $8,500, a 15% decline concentrated in the
+synthetic Latin America region. Net revenue differs because refunds are recognized
+by payment date. Inspect the chart, executed rows and SQL, then export the report
+or exact-cent CSV.
+
+The demo clock is fixed at **1 April 2026 UTC**, not today's date. Monthly trends
+span January 2025 through March 2026. It supports captured/net revenue comparison,
+trends and regional breakdown, refunds, customer counts and product units. Other
+phrasing, custom filters/dates/SQL, forecasts and private details return clarification
+instead of a guessed answer. Recent questions live only in the current browser
+session. Contributions are synthetic decompositions, not causal explanations.
+
+The standalone entrypoint exposes only `/api/v1/demo/catalog`,
+`/api/v1/demo/analyze` and API docs. It does not expose account/admin/source APIs
+or pretend PostgreSQL/Redis readiness. SQLite is **demo-only**, with parameterized
+curated SELECTs, SQLGlot structural checks, read-only execution and bounded output;
+the original platform still uses PostgreSQL. No source database is auto-seeded.
+
+For the full Docker Compose platform, set `QUERYPILOT_SHOWCASE_ENABLED=true` in
+your development `.env` before starting. It is otherwise off and rejected in
+production. `/engineering` retains the foundation overview; account/source
+screens still require their separately configured development services. Keep all
+application ports private/loopback.
 
 ## What works in the foundation
 
@@ -21,7 +67,7 @@ proceeds incrementally with verification gates, not repeated approval gates.
 - Structured metadata-only application logs; secret settings are masked.
 - Internal transactional outbox and idempotent smoke-job completion.
 - Alembic migrations for internal jobs/outbox and tenant/authentication state.
-- React overview with actual API/readiness requests, refresh, responsive layout
+- React engineering overview with actual API/readiness requests, refresh, responsive layout
   and light/dark theme. It does not display simulated analytics.
 - Dependency lockfiles, generated TypeScript API types, local Compose assets
   and GitHub Actions checks. The [actual acceptance run](https://github.com/om306316/QueryPilot/actions/runs/47327908856)

@@ -8,7 +8,7 @@ import App from "../src/App";
 const meta = { request_id: "35042fe2-e649-4d19-8aba-e902312bc755", next_cursor: null };
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><MemoryRouter><App /></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/engineering"]}><App /></MemoryRouter></QueryClientProvider>);
 }
 
 afterEach(() => vi.unstubAllGlobals());

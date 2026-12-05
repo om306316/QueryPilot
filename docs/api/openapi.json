@@ -373,6 +373,287 @@
         "title": "CsrfData",
         "type": "object"
       },
+      "DemoAnalysis": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "chart": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoChart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "elapsed_ms": {
+            "title": "Elapsed Ms",
+            "type": "number"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "mode": {
+            "const": "synthetic_showcase",
+            "default": "synthetic_showcase",
+            "title": "Mode",
+            "type": "string"
+          },
+          "planner": {
+            "const": "curated deterministic planner",
+            "default": "curated deterministic planner",
+            "title": "Planner",
+            "type": "string"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/DemoQuery"
+            },
+            "title": "Queries",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reference_clock": {
+            "title": "Reference Clock",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "answered",
+              "needs_clarification"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "status",
+          "answer",
+          "metric",
+          "elapsed_ms",
+          "dataset_sha256",
+          "reference_clock"
+        ],
+        "title": "DemoAnalysis",
+        "type": "object"
+      },
+      "DemoCatalog": {
+        "properties": {
+          "captured_revenue_cents": {
+            "title": "Captured Revenue Cents",
+            "type": "integer"
+          },
+          "customers": {
+            "title": "Customers",
+            "type": "integer"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "dialect": {
+            "const": "sqlite",
+            "default": "sqlite",
+            "title": "Dialect",
+            "type": "string"
+          },
+          "mode": {
+            "const": "synthetic_showcase",
+            "default": "synthetic_showcase",
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "default": "Synthetic commerce",
+            "title": "Name",
+            "type": "string"
+          },
+          "net_revenue_cents": {
+            "title": "Net Revenue Cents",
+            "type": "integer"
+          },
+          "planner": {
+            "default": "Curated deterministic planner; no LLM or API key",
+            "title": "Planner",
+            "type": "string"
+          },
+          "prompts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "reference_clock": {
+            "title": "Reference Clock",
+            "type": "string"
+          },
+          "row_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Row Counts",
+            "type": "object"
+          },
+          "tables": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Tables",
+            "type": "object"
+          }
+        },
+        "required": [
+          "reference_clock",
+          "dataset_sha256",
+          "tables",
+          "row_counts",
+          "prompts",
+          "captured_revenue_cents",
+          "net_revenue_cents",
+          "customers"
+        ],
+        "title": "DemoCatalog",
+        "type": "object"
+      },
+      "DemoChart": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "bar",
+              "line"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "USD cents",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "string"
+          },
+          "y": {
+            "title": "Y",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "unit"
+        ],
+        "title": "DemoChart",
+        "type": "object"
+      },
+      "DemoQuery": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sql": {
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "sql",
+          "parameters",
+          "columns",
+          "rows"
+        ],
+        "title": "DemoQuery",
+        "type": "object"
+      },
+      "DemoQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "default": "captured",
+            "enum": [
+              "captured",
+              "net"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "DemoQuestion",
+        "type": "object"
+      },
       "DraftMetricData": {
         "properties": {
           "catalog_version_id": {
@@ -499,6 +780,38 @@
           "meta"
         ],
         "title": "Envelope[CsrfData]",
+        "type": "object"
+      },
+      "Envelope_DemoAnalysis_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DemoAnalysis"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DemoAnalysis]",
+        "type": "object"
+      },
+      "Envelope_DemoCatalog_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DemoCatalog"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DemoCatalog]",
         "type": "object"
       },
       "Envelope_DraftMetricData_": {
@@ -789,6 +1102,19 @@
           "meta"
         ],
         "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
         "type": "object"
       },
       "HealthData": {
@@ -2028,6 +2354,46 @@
           "currency"
         ],
         "title": "SumFormula",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     }
@@ -4459,6 +4825,68 @@
         "summary": "Approve",
         "tags": [
           "semantic-metrics"
+        ]
+      }
+    },
+    "/api/v1/demo/analyze": {
+      "post": {
+        "operationId": "demo_analyze_api_v1_demo_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DemoAnalysis_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Demo Analyze",
+        "tags": [
+          "synthetic showcase"
+        ]
+      }
+    },
+    "/api/v1/demo/catalog": {
+      "get": {
+        "operationId": "demo_catalog_api_v1_demo_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DemoCatalog_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo Catalog",
+        "tags": [
+          "synthetic showcase"
         ]
       }
     },

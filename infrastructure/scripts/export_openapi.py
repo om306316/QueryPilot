@@ -11,6 +11,7 @@ settings = Settings(
     _env_file=None,
     database_url=SecretStr("postgresql+asyncpg://localhost/documentation"),
     broker_url=SecretStr("redis://localhost:6379/0"),
+    showcase_enabled=True,
 )
 target = Path("docs/api/openapi.json")
 target.parent.mkdir(parents=True, exist_ok=True)

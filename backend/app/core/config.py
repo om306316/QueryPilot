@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     question_submission_enabled: bool = False
     intake_registration_enabled: bool = False
     semantic_catalog_enabled: bool = False
+    showcase_enabled: bool = False
     question_wrapping_key: SecretStr | None = None
     source_wrapping_key: SecretStr | None = None
     source_allowed_endpoints: list[tuple[str, StrictInt]] = Field(
@@ -99,6 +100,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.showcase_enabled and self.environment == "production":
+            raise ValueError("Synthetic showcase is development-only")
         if self.semantic_catalog_enabled and (
             self.environment == "production" or not self.local_auth_enabled
         ):

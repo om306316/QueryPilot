@@ -112,6 +112,32 @@ footer { color: var(--cp-text-soft); font-size: 11px; padding-top: 36px; }
 .session-details dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 .session-details code { font-family: Consolas, "Courier New", Courier, monospace; font-size: 13px; }
 .organization-page > .card { margin-bottom: 24px; }
+.demo-intro { color: var(--cp-text-muted); max-width: 800px; }
+.demo-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.demo-kpis h2 { font-size: 32px; margin: 12px 0; letter-spacing: -1px; }
+.demo-ask form { display: grid; gap: 12px; }
+.demo-ask label { font-size: 13px; font-weight: 600; }
+.demo-ask textarea, .demo-ask select { padding: 12px; border: 1px solid var(--cp-border-strong); border-radius: 0.625rem; color: var(--cp-text); background: var(--cp-bg-elevated); font: inherit; }
+.demo-ask textarea { width: 100%; resize: vertical; }
+.demo-form-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.demo-form-actions label { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.demo-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.demo-prompts .button { text-align: left; height: auto; white-space: normal; }
+.demo-answer, .demo-catalog { margin-top: 24px; }
+.demo-answer h2 { font-size: 22px; }
+.demo-answer .demo-summary { font-size: 17px !important; color: var(--cp-text) !important; line-height: 1.7; }
+.demo-chart { margin: 28px 0; width: 100%; min-width: 0; }
+.demo-chart figcaption { text-align: center; color: var(--cp-text-muted); font-size: 12px; }
+.demo-evidence { border-top: 1px solid var(--cp-border); margin-top: 24px; padding-top: 12px; }
+.demo-evidence .section-heading { align-items: flex-start; }
+.showcase details { min-width: 0; }
+.showcase summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.showcase pre { overflow-x: auto; padding: 16px; background: var(--cp-surface-soft); border-radius: 0.625rem; font-size: 12px; max-width: 100%; }
+.demo-caveats { margin-top: 28px; color: var(--cp-text-muted); font-size: 13px; }
+.demo-caveats li { margin-bottom: 8px; }
+.demo-hash { overflow-wrap: anywhere; font-size: 11px; }
+.demo-history { margin-top: 24px; font-size: 13px; color: var(--cp-text-muted); }
+@media (max-width: 720px) { .demo-kpis { grid-template-columns: 1fr; } .demo-evidence .section-heading, .demo-answer > .section-heading { flex-direction: column; align-items: flex-start; } }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .table-scroll { overflow-x: auto; margin: 16px 0; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }

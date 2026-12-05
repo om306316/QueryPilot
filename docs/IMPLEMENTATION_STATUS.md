@@ -10,6 +10,34 @@ paused. Preserve the verified foundations, prioritize a synthetic end-to-end
 question/SQL/evidence/chart demo, and state its limits without implying live
 customer integrations, general-purpose LLM analysis or production readiness.
 
+## Resume/showcase MVP: local end-to-end accepted; Compose acceptance pending
+
+The root analyst screen now connects supported questions to actual curated
+SQLite SELECTs over the existing immutable commerce-v1 synthetic fixture.
+Six question families cover captured/net revenue comparison and trends,
+regional revenue, refunds, customer counts and product units. The API returns
+the executed SQL, bound dates, exact-cent rows, source hash and explicit limits.
+Recharts renders those rows; Markdown reports and CSV exports preserve evidence.
+Unsupported phrasing, dates/filters, forecasts, custom SQL and private details
+return clarification without opening an execution database.
+
+`backend.app.showcase:app` is a standalone synthetic-only entrypoint requiring
+no PostgreSQL, Redis, model API key or source setup. It does not register the
+platform/admin/source APIs or fake their readiness. The full platform can enable
+the same demo router through development-only `QUERYPILOT_SHOWCASE_ENABLED`;
+its default remains false and production rejects activation. SQLite is a
+demo-only setup simplification, not a replacement for the PostgreSQL platform.
+The `/engineering` screen and existing protected foundations remain intact.
+
+Local acceptance passed 986 backend/AI cases (655 native PostgreSQL cases
+correctly skipped), Ruff/format and mypy across 177 source files; all 51 frontend
+cases, lint, TypeScript build and runtime dependency audit passed. A real Chromium
+browser against the standalone API and Vite loopback proxy passed question,
+15% captured decline, regional evidence, bar/line charts, actual report/CSV
+download contents and unsupported-question clarification. Generated API types
+are current. Full Compose/PostgreSQL/Redis acceptance of this batch is pending
+the next coherent standard-runner Actions push.
+
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
 actual GitHub Actions. Phase 2 remains incomplete.** Independent Phase 3

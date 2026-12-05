@@ -364,6 +364,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo Analyze */
+        post: operations["demo_analyze_api_v1_demo_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo Catalog */
+        get: operations["demo_catalog_api_v1_demo_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intake-requests/{request_id}": {
         parameters: {
             query?: never;
@@ -693,6 +727,133 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** DemoAnalysis */
+        DemoAnalysis: {
+            /** Answer */
+            answer: string;
+            /** Caveats */
+            caveats?: string[];
+            chart?: components["schemas"]["DemoChart"] | null;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
+            /** Elapsed Ms */
+            elapsed_ms: number;
+            /** Metric */
+            metric: string;
+            /**
+             * Mode
+             * @default synthetic_showcase
+             * @constant
+             */
+            mode: "synthetic_showcase";
+            /**
+             * Planner
+             * @default curated deterministic planner
+             * @constant
+             */
+            planner: "curated deterministic planner";
+            /** Queries */
+            queries?: components["schemas"]["DemoQuery"][];
+            /** Question */
+            question: string;
+            /** Reference Clock */
+            reference_clock: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "needs_clarification";
+        };
+        /** DemoCatalog */
+        DemoCatalog: {
+            /** Captured Revenue Cents */
+            captured_revenue_cents: number;
+            /** Customers */
+            customers: number;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
+            /**
+             * Dialect
+             * @default sqlite
+             * @constant
+             */
+            dialect: "sqlite";
+            /**
+             * Mode
+             * @default synthetic_showcase
+             * @constant
+             */
+            mode: "synthetic_showcase";
+            /**
+             * Name
+             * @default Synthetic commerce
+             */
+            name: string;
+            /** Net Revenue Cents */
+            net_revenue_cents: number;
+            /**
+             * Planner
+             * @default Curated deterministic planner; no LLM or API key
+             */
+            planner: string;
+            /** Prompts */
+            prompts: string[];
+            /** Reference Clock */
+            reference_clock: string;
+            /** Row Counts */
+            row_counts: {
+                [key: string]: number;
+            };
+            /** Tables */
+            tables: {
+                [key: string]: string[];
+            };
+        };
+        /** DemoChart */
+        DemoChart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bar" | "line";
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "USD cents" | "count";
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+        };
+        /** DemoQuery */
+        DemoQuery: {
+            /** Columns */
+            columns: string[];
+            /** Label */
+            label: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: string;
+            };
+            /** Rows */
+            rows: {
+                [key: string]: string | number | null;
+            }[];
+            /** Sql */
+            sql: string;
+        };
+        /** DemoQuestion */
+        DemoQuestion: {
+            /**
+             * Metric
+             * @default captured
+             * @enum {string}
+             */
+            metric: "captured" | "net";
+            /** Question */
+            question: string;
+        };
         /** DraftMetricData */
         DraftMetricData: {
             /**
@@ -749,6 +910,16 @@ export interface components {
         /** Envelope[CsrfData] */
         Envelope_CsrfData_: {
             data: components["schemas"]["CsrfData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[DemoAnalysis] */
+        Envelope_DemoAnalysis_: {
+            data: components["schemas"]["DemoAnalysis"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[DemoCatalog] */
+        Envelope_DemoCatalog_: {
+            data: components["schemas"]["DemoCatalog"];
             meta: components["schemas"]["Meta"];
         };
         /** Envelope[DraftMetricData] */
@@ -842,6 +1013,11 @@ export interface components {
         ErrorEnvelope: {
             error: components["schemas"]["ErrorDetail"];
             meta: components["schemas"]["Meta"];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
         };
         /** HealthData */
         HealthData: {
@@ -1411,6 +1587,19 @@ export interface components {
              * @enum {string}
              */
             operator: "sum";
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -3441,6 +3630,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    demo_analyze_api_v1_demo_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DemoAnalysis_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_catalog_api_v1_demo_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DemoCatalog_"];
                 };
             };
         };

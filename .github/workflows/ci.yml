@@ -102,6 +102,8 @@ jobs:
   containers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      QUERYPILOT_SHOWCASE_ENABLED: "true"
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env

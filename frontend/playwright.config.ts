@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 0,
   reporter: "line",
   use: {
-    baseURL: "http://localhost:8080",
+    baseURL: process.env.QUERYPILOT_E2E_BASE_URL ?? "http://localhost:8080",
     browserName: "chromium",
     trace: "off",
     screenshot: "off",
