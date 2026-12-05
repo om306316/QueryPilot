@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Metric-scoped issued markers: local backend passed, cloud acceptance pending
+## Metric-scoped issued markers: accepted
 
 The model-effect ledger adds a separate `mark_metric_issued` operation and
 receipt scope, preserving default question-text-only behavior. It reuses
@@ -37,11 +37,16 @@ audit failure, independent database policy checks and API/database rejection
 by the question-only key path. Related immutable TRUNCATE tests explicitly
 include new FK dependents while preserving their original trigger assertions.
 Local backend: **744 passed,369 PostgreSQL skips**, Ruff check/format, strict
-mypy **136 application files** and OpenAPI generation passed. Actual migration/
-PostgreSQL acceptance remains pending, not inferred from skips.
+mypy **136 application files** and OpenAPI generation passed.
 Frontend generated contracts/typecheck/lint, all **47 cases in one single-worker
 run**, production build and diff checks passed. Existing upstream build warnings
 remain.
+Actual [Actions 47502846071](https://github.com/om306316/QueryPilot/actions/runs/47502846071)
+passed every job at `2181b3ba4e353ebab4d5263d23dd96a003be8b51`:
+**1113 backend/AI cases,47 frontend cases and three connected Chromium cases**,
+including migration/drift, scoped issuance, no-upgrade/replay, independent
+metadata and question-key scope guards, deferred audit failure, TLS, Redis worker,
+Compose, audits and generated contracts. No model/source dispatch occurred.
 [Scope and remaining activation gates](architecture/model-policy.md#explicit-combined-scope-issuance).
 
 ## Exact single-metric model consent: accepted

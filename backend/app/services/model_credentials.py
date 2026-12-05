@@ -135,7 +135,7 @@ class ModelKeyWriter:
 
 
 class ModelKeyResolver:
-    """Separate unwrap capability, restricted to an exact live issued effect."""
+    """Question-only unwrap capability, restricted to an exact live issued effect."""
 
     def __init__(
         self, sessions: async_sessionmaker[AsyncSession], decryptor: ModelKeyDecryptor

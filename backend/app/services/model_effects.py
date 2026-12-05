@@ -30,7 +30,7 @@ from backend.app.services.model_policy import load_question_consent
 
 
 class ModelEffectLedger:
-    """One irreversible issued marker; no HTTP, credential resolution or plaintext access."""
+    """One irreversible issued marker; no HTTP or question/key decryption."""
 
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
