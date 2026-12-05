@@ -89,7 +89,7 @@ class SourceProbeObservationContext:
             self.observation_id,
         )
         if (
-            any(type(identifier) is not UUID for identifier in identifiers)
+            any(not isinstance(identifier, UUID) for identifier in identifiers)
             or type(self.statement_index) is not int
             or not 0 <= self.statement_index <= 5
             or type(self.sql_sha256) is not str

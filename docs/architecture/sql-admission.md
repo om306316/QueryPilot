@@ -278,6 +278,14 @@ evidence or cost/SELECT approval. A trusted bounded connection driver, current
 source-policy proof, durable uncertainty handling and separate cost/SELECT gates
 remain necessary; no default driver or staged-estimate reader is registered.
 
+The unregistered `SourceProbeEstimateReader` independently checks current owned
+job/lease/source/catalog/credential/column-policy/metric authority, exact active
+mapping and retention before protected reads. It re-admits the current protected
+statement, compares its SQL digest, unwraps the exact contextual estimate and
+rechecks current authority/retention before audited commit and return.
+Its hidden-payload receipt remains unverified driver evidence. Reading retained
+staging does not revive the ten-second dispatch window or authorize SELECT.
+
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current
 authority before key unwrap, independently reads/recomputes the protected plan

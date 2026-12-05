@@ -6,6 +6,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from asyncpg.pgproto.pgproto import UUID as PostgresUUID
 from pydantic import SecretBytes, ValidationError
 
 from ai_engine.sql.explain import (
@@ -58,6 +59,36 @@ def codecs():
         SourceProbeEstimateDecryptor(decryptor),
         encryptor,
     )
+
+
+def test_native_postgres_uuids_preserve_authenticated_context_and_cross_codec_readback():
+    async def run():
+        payload, context = example()
+        native = replace(
+            context,
+            **{
+                name: PostgresUUID(str(getattr(context, name)))
+                for name in (
+                    "organization_id",
+                    "creator_membership_id",
+                    "job_id",
+                    "lease_token",
+                    "plan_id",
+                    "probe_id",
+                    "mapping_id",
+                    "source_id",
+                    "catalog_version_id",
+                    "credential_version_id",
+                    "observation_id",
+                )
+            },
+        )
+        assert native.associated_data() == context.associated_data()
+        encryptor, decryptor, _ = codecs()
+        assert await decryptor.decrypt(await encryptor.encrypt(payload, native), context) == payload
+        assert await decryptor.decrypt(await encryptor.encrypt(payload, context), native) == payload
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("disposition", list(EstimateDisposition))

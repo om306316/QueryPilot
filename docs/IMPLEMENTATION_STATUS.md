@@ -21,6 +21,15 @@ tests never counts as a working live provider.
 
 ## Immutable protected estimate staging: native acceptance pending
 
+[Actions 47551782954](https://github.com/om306316/QueryPilot/actions/runs/47551782954)
+at `d27605f2e345db690c38c365c836810396225d68` passed migrations/drift,
+frontend/containers and 1,463 cases; eight staging cases reached protection but
+rejected asyncpg's UUID subtype. A local reproduction confirmed this subtype is
+a UUID with identical canonical bytes. Context validation now accepts UUID
+instances, still rejects non-UUID inputs, and an offline native-subtype case
+checks identical AAD and encrypted readback in both directions. Native acceptance
+of this correction is pending.
+
 Initial [Actions 47551096163](https://github.com/om306316/QueryPilot/actions/runs/47551096163)
 at `0047d3f39ac500dd897aa5387071cebe98099467` passed migrations/drift,
 frontend/containers and1,463 cases. Eight staging cases stopped at privilege
@@ -46,14 +55,36 @@ Duplicate staging denies before further plan/mapping unwrap.
 
 The receipt deliberately requires current driver evidence and a cost gate:
 staging caller-supplied structured estimates cannot prove EXPLAIN ran, authorize
-SELECT or manufacture an observed connection. No driver, observation reader,
-cost approval or default dispatch is registered.
+SELECT or manufacture an observed connection. No driver, cost approval or default dispatch is registered. A staged-estimate
+reader is implemented below, independently unregistered and pending native acceptance.
 Sixteen native cases cover uniqueness/encrypted readback, ciphertext-blind
 staging, denial before unwrap, policy mismatch, post-wrap user revocation,
 audit/commit rollback, immutability, RLS and forged resolution pins.
 Full local gates:942 passes,529 native skips; Ruff/format, mypy162,
 OpenAPI export and diff checks passed. Native migration/drift and integration
 acceptance is pending.
+
+## Current-authority retained estimate reader: native acceptance pending
+
+`SourceProbeEstimateReader` in `services/source_probe_estimates.py` selects only
+the exact owned job/lease record, checks live request and source/catalog/metric/
+credential/column-policy authority and an unrevoked exact mapping before any
+protected read. It independently reads the current protected plan and mapping,
+re-admits the exact statement and binds its SQL digest before estimate unwrap.
+Retention and current authority are checked again before atomic audited return;
+audit or commit failure prevents payload release. Retention is separate from the
+expired dispatch window and never extends dispatch authority.
+
+The hidden-payload receipt still requires current driver evidence and a cost
+gate. This reader cannot certify EXPLAIN, authorize SELECT, complete a job or
+expose a default API/worker path. Thirteen native cases cover current-owner
+readback/audit, dispatch-vs-retention clocks, denial before unwrap, post-unwrap
+revocation/expiry, immediate/deferred audit rollback, timeout and SQL mismatch.
+Local gates before the UUID correction: 942 passes, 542 native skips;
+Ruff/format, mypy 162, OpenAPI export and diff checks passed.
+Final combined local gates: 943 passes, 542 native skips; Ruff/format,
+mypy 162, OpenAPI export and diff checks passed. Native acceptance of the
+combined correction/reader batch is pending.
 
 ## Protected probe-estimate contract: accepted
 

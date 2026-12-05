@@ -11,6 +11,7 @@ class SourceProbeAction(StrEnum):
     ISSUED = "source.probe.issued"
     CREDENTIAL_RESOLVED = "source.probe.credential_resolved"
     ESTIMATE_STAGED = "source.probe.estimate_staged"
+    ESTIMATE_READ = "source.probe.estimate_read"
 
 
 class SourceProbeUnavailable(AccessDenied):

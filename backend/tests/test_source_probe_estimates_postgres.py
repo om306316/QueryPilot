@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -16,7 +17,7 @@ from backend.app.connectors.credentials import (
     CredentialEncryptor,
     CredentialEnvelope,
 )
-from backend.app.models import SourceProbeEstimateRecord, User
+from backend.app.models import AuditEvent, SourceProbeEstimateRecord, User
 from backend.app.repositories.audit import AuditRepository
 from backend.app.security.analysis_jobs import StaleJobLease
 from backend.app.security.authorization import AccessDenied
@@ -30,6 +31,7 @@ from backend.app.security.tenant_scope import set_tenant_context
 from backend.app.services.analysis_questions import load_question_owner
 from backend.app.services.source_probe_estimates import (
     SourceProbeEstimateAlreadyStored,
+    SourceProbeEstimateReader,
     SourceProbeEstimateWriter,
     estimate_record_context,
 )
@@ -119,6 +121,172 @@ def test_estimate_staging_is_unique_protected_and_never_claims_driver_evidence(m
                 assert restored.assessment == assessment()
                 assert restored.sql_sha256 == record.sql_sha256
                 assert record.expires_at <= reservation.expires_at
+
+    asyncio.run(run())
+
+
+@asynccontextmanager
+async def readable_estimates(monkeypatch):
+    async with estimates(monkeypatch) as fixture:
+        f, inputs, _, lease, _, _, reservation, writer = fixture
+        receipt = await writer.create(f.identity(), lease, reservation.id, assessment())
+        async with inputs.reads.begin() as session:
+            role = await session.scalar(text("SELECT current_user"))
+        quoted = f.engine.dialect.identifier_preparer.quote(role)
+        async with async_sessionmaker(f.engine).begin() as session:
+            await session.execute(
+                text(f"GRANT SELECT ON source_probe_estimate_records TO {quoted}")
+            )
+        reader = SourceProbeEstimateReader(
+            inputs.reads,
+            writer._plans,
+            writer._mappings,
+            SourceProbeEstimateDecryptor(CredentialDecryptor(inputs.unwrapper.keys)),
+        )
+        decrypt = AsyncMock(wraps=reader._decryptor.decrypt)
+        monkeypatch.setattr(reader._decryptor, "decrypt", decrypt)
+        yield fixture, receipt, reader, decrypt
+
+
+def test_retained_estimate_read_is_audited_and_not_dispatch_authority(monkeypatch):
+    async def run():
+        async with readable_estimates(monkeypatch) as (fixture, receipt, reader, decrypt):
+            f, _, _, lease, _, _, reservation, _ = fixture
+            clock = AsyncMock(return_value=reservation.expires_at + timedelta(seconds=1))
+            monkeypatch.setattr("backend.app.services.source_probe_estimates.database_clock", clock)
+            result = await reader.read(f.identity(), lease, receipt.id)
+            assert result.payload.assessment == assessment()
+            assert result.status == "requires_current_driver_evidence_and_cost_gate"
+            assert "assessment" not in repr(result)
+            assert decrypt.await_count == 1
+            async with async_sessionmaker(f.engine).begin() as session:
+                assert (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(AuditEvent)
+                        .where(
+                            AuditEvent.action == SourceProbeAction.ESTIMATE_READ,
+                            AuditEvent.resource_id == receipt.id,
+                        )
+                    )
+                    == 1
+                )
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["foreign", "cancel", "mapping", "lease", "retention"])
+def test_unavailable_estimates_deny_before_any_protected_read(monkeypatch, change):
+    async def run():
+        async with readable_estimates(monkeypatch) as (fixture, receipt, reader, decrypt):
+            f, inputs, jobs, lease, mapping, revoker, _, _ = fixture
+            identity = f.identity()
+            if change == "foreign":
+                identity = f.identity(1)
+            elif change == "cancel":
+                await jobs.cancel(identity, lease.job_id)
+            elif change == "mapping":
+                await revoker.revoke(identity, mapping.id)
+            elif change == "lease":
+                lease = replace(lease, token=uuid4())
+            else:
+                monkeypatch.setattr(
+                    "backend.app.services.source_probe_estimates.database_clock",
+                    AsyncMock(return_value=receipt.retain_until),
+                )
+            calls = inputs.unwrapper.calls
+            with pytest.raises((AccessDenied, StaleJobLease)):
+                await reader.read(identity, lease, receipt.id)
+            assert decrypt.await_count == 0
+            assert inputs.unwrapper.calls == calls
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["user", "mapping", "retention"])
+def test_current_authority_and_retention_rechecked_after_estimate_unwrap(monkeypatch, change):
+    async def run():
+        async with readable_estimates(monkeypatch) as (fixture, receipt, reader, decrypt):
+            f, _, _, lease, mapping, revoker, _, _ = fixture
+            original = decrypt
+
+            async def invalidate_after_unwrap(*args):
+                payload = await original(*args)
+                if change == "user":
+                    async with async_sessionmaker(f.engine).begin() as session:
+                        await session.execute(
+                            update(User)
+                            .where(User.id == f.users[0])
+                            .values(auth_revision=User.auth_revision + 1)
+                        )
+                elif change == "mapping":
+                    await revoker.revoke(f.identity(), mapping.id)
+                else:
+                    monkeypatch.setattr(
+                        "backend.app.services.source_probe_estimates.database_clock",
+                        AsyncMock(return_value=receipt.retain_until),
+                    )
+                return payload
+
+            monkeypatch.setattr(reader._decryptor, "decrypt", invalidate_after_unwrap)
+            with pytest.raises(AccessDenied):
+                await reader.read(f.identity(), lease, receipt.id)
+            assert original.await_count == 1
+            async with async_sessionmaker(f.engine).begin() as session:
+                assert (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(AuditEvent)
+                        .where(
+                            AuditEvent.action == SourceProbeAction.ESTIMATE_READ,
+                            AuditEvent.resource_id == receipt.id,
+                        )
+                    )
+                    == 0
+                )
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+def test_read_audit_failure_does_not_release_staged_estimate(monkeypatch, deferred):
+    async def run():
+        async with readable_estimates(monkeypatch) as (fixture, receipt, reader, _):
+            f, _, _, lease, _, _, _, _ = fixture
+            if deferred:
+                async with deferred_audit_failure(f, SourceProbeAction.ESTIMATE_READ):
+                    with pytest.raises(DBAPIError, match="synthetic deferred audit rejection"):
+                        await reader.read(f.identity(), lease, receipt.id)
+            else:
+                original = AuditRepository.record
+
+                async def fail_read(self, action, *args, **kwargs):
+                    if action == SourceProbeAction.ESTIMATE_READ:
+                        raise RuntimeError("synthetic estimate read audit rejection")
+                    return await original(self, action, *args, **kwargs)
+
+                monkeypatch.setattr(AuditRepository, "record", fail_read)
+                with pytest.raises(RuntimeError, match="synthetic estimate read audit rejection"):
+                    await reader.read(f.identity(), lease, receipt.id)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["timeout", "sql"])
+def test_estimate_unwrap_failure_or_sql_mismatch_never_releases_payload(monkeypatch, change):
+    async def run():
+        async with readable_estimates(monkeypatch) as (fixture, receipt, reader, decrypt):
+            f, _, _, lease, _, _, _, _ = fixture
+
+            async def invalid_unwrap(*args):
+                if change == "timeout":
+                    raise TimeoutError
+                payload = await decrypt(*args)
+                return payload.model_copy(update={"sql_sha256": "0" * 64})
+
+            monkeypatch.setattr(reader._decryptor, "decrypt", invalid_unwrap)
+            with pytest.raises(SourceProbeObservationProtectionError):
+                await reader.read(f.identity(), lease, receipt.id)
 
     asyncio.run(run())
 
