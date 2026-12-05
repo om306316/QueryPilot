@@ -1,6 +1,6 @@
 # QueryPilot implementation status
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 ## Status policy
 
@@ -1358,7 +1358,7 @@ CI will validate this coherent batch, not each substep. Before a triggering push
 check the included-minute meter and preserve the coordinator's 150-minute final
 acceptance reserve. No paid billing, public release or Codespaces is authorized.
 
-## Batched protected model keys and question-only classification: acceptance pending
+## Batched protected model keys and question-only classification: verified internal boundary
 
 Migration `0018_model_credentials`, the model/security/service `model_credentials.py`
 modules and `ProviderProfile.from_settings` add canonical encrypted environment
@@ -1384,12 +1384,19 @@ deferred commit/cancellation, payload confinement, failed/oversized responses,
 late key delivery and slow dispatch commits. The local gate passed **680
 backend/AI cases / 282 PostgreSQL skips**, Ruff, strict mypy **123 files** and
 unchanged OpenAPI; frontend typecheck/lint/**32 tests**/build passed.
-The additional actual-adapter offline regression also passed. Actual migration/drift,
-PostgreSQL, Redis-worker and Compose/Chromium acceptance remains pending.
+The additional actual-adapter offline regression also passed. Actual
+[Actions run 47461099529](https://github.com/om306316/QueryPilot/actions/runs/47461099529)
+passed every job at `9c71b0f2ae9505bdac79be7786c049817b3d2002`: **962 backend/AI
+cases**, migration/drift, restricted PostgreSQL key/resolution/classification
+acceptance, source TLS fixture, Redis worker, dependency audits, frontend and
+pip-checked Docker/Compose/Chromium. No superseded or failed run was needed.
 
 This is a coherent codec/registry/resolution/classification batch, not substep
 CI pushes. The latest meter showed **1177/2000** included Linux minutes, fully
 discounted with zero net cost, preserving the 150-minute reserve; metering can
-lag. No billing, visibility, main, PR, live vendor or application-port change.
+lag. After acceptance the conservative maximum of observed gross/discount
+quantity was 1186 minutes (814 remaining), still zero net cost.
+Private visibility and main `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`
+were reverified. No billing, visibility, main, PR, live vendor or application-port change.
 No default network factory, API/worker delivery, metadata-bearing graph,
 clarification lifecycle, SQL execution or analytical completion has been added.
