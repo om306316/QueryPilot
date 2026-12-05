@@ -76,6 +76,8 @@ proceeds incrementally with verification gates, not repeated approval gates.
   bound to the current source catalog and selected columns. Administrative drafts
   and exact approvals use the [semantic API](docs/architecture/semantic-metrics.md).
   No formula, source SQL or model context is executed by this metadata reader.
+  [Actual semantic catalog acceptance](https://github.com/om306316/QueryPilot/actions/runs/47497797200)
+  passed all backend, frontend and connected browser gates.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),

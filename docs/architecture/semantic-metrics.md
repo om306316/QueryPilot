@@ -80,6 +80,13 @@ actual reader page. It does not claim a metric-management UI.
 
 ## Remaining limitations
 
+Actual [Actions 47497797200](https://github.com/om306316/QueryPilot/actions/runs/47497797200)
+accepted this adapter at `2fb10bca3f6738ac1004909263c9344bb3853b7d`:
+1082 backend/AI cases,47 frontend cases and three connected Chromium cases.
+This includes actual PostgreSQL quotas/history/approval/current-policy cases,
+the new migration and a cookie-backed draft/approval/reader flow on synthetic
+stored metadata. It is not a live connector/model or analytical execution result.
+
 There is no SQL/admission conversion, metric-bearing model consent, semantic
 retrieval ranking, joins/ratios, synonyms, direct approval revocation, production
 retention or metric-management UI yet. Catalog observations do not prove a live source has

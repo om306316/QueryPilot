@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Source-bound semantic metric drafts and approvals: acceptance pending
+## Source-bound semantic metric drafts and approvals: accepted
 
 Added semantic metric models, security contracts, service, API and migration21,
 plus a shared current filtered-catalog loader. Definitions are bounded canonical
@@ -51,7 +51,15 @@ had 1081 passes and one existing schema immutability-test failure: FK preflight
 rejected TRUNCATE before its intended trigger because the new metric dependents
 were omitted. The test now includes those dependents, preserving its exact
 immutable-history rejection assertion and all production constraints.
-Corrected cloud acceptance is pending. [Contract and limitations](architecture/semantic-metrics.md).
+Corrected [Actions 47497797200](https://github.com/om306316/QueryPilot/actions/runs/47497797200)
+passed all jobs at `2fb10bca3f6738ac1004909263c9344bb3853b7d`:
+**1082 backend/AI cases,47 frontend cases and three connected Chromium cases**
+across the default-off/enabled stages, plus actual migrations/drift, TLS,
+Redis worker, Compose, audits and generated contracts. The enabled stage creates
+a draft, proves it cannot be read before approval, approves the exact version and
+reads it through the component-only UI. No source/model execution occurred.
+`main` remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`; no paid provisioning or PR.
+[Contract and remaining limitations](architecture/semantic-metrics.md).
 
 ## Phase 0 documentation record
 
