@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Approved metric SQL planning: local gates passed, cloud acceptance pending
+
+`services/metric_plans.py` adds deterministic single-relation sum/count SQLGlot
+compilation from exact approved definitions, explicit frozen complete-month
+windows, bound dates/currency/text filters, named dimensions and bounded output.
+The shared selected-catalog loader now accepts an explicit scope and returns
+the current policy observation; transaction-local approved-definition loading
+is reused without treating metadata grants as query authority.
+Planning independently requires current `query.execute` eligibility and every
+required column, records exact metric/approval/catalog/policy/source bindings,
+and commits `source.metric.planned` before returning SQL observations.
+No HTTP runner, model call, credential decryption or job dispatch is exposed;
+plans and admissions remain `requires_execution_gates`.
+
+Ten offline cases cover sum/count, SQL-looking parameter data, independent column
+admission, reserved alias, row/fanout bounds and DST windows. Three new actual
+PostgreSQL cases cover query grant/policy absence and narrowing, revocation,
+stale grant/metric/catalog bindings, tenant denial, flushed audit rollback and
+read-only synthetic ledger calculations against independent expected rows.
+Local backend gate: **744 passed,351 PostgreSQL skips**, Ruff check/format,
+strict mypy **134 application files**, OpenAPI generation and diff checks passed.
+Frontend generated contracts, typecheck/lint, all **47 cases in one single-worker
+run**, production build and three-case Chromium inventory passed. Existing
+upstream Zod annotation and large-chunk build warnings remain.
+No local PostgreSQL/Redis/Docker is available; actual integration is pending
+the batched standard-runner Actions push, not claimed from skipped tests.
+[Authority and runner limitations](architecture/semantic-metrics.md#internal-deterministic-query-planning).
+
 ## Source-bound semantic metric drafts and approvals: accepted
 
 Added semantic metric models, security contracts, service, API and migration21,
@@ -682,9 +710,9 @@ additional blocking dependencies are called out where material.
 | 3 | Connection testing and atomic schema discovery | Partially implemented | Bounded inspection, immutable publication and explicit filtered metadata policy accepted; no connected discovery workflow or runtime connection test |
 | 3 | Table/column/index/key metadata and relationship graph | Not implemented | Separate inferred candidates from verified joins |
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
-| 4 | Approved semantic metric registry and ownership | Not implemented | Demo definitions approved; implement versioned registry |
+| 4 | Approved semantic metric registry and ownership | Partially implemented | Immutable source/catalog-bound drafts and separate approvals accepted; production lifecycle and management UI absent |
 | 4 | Authorized context selection and schema retrieval | Not implemented | Start lexical/relationship baseline and measure Recall@K |
-| 4 | Typed query planning and SQL generation | Not implemented | Must not enable execution before safety gates |
+| 4 | Typed query planning and SQL generation | Partially implemented | Internal approved-metric compiler passed local gates; query-policy PostgreSQL acceptance pending; no runtime executor |
 | 4 | SQLGlot AST/lineage/function validation | Partially implemented | Narrow offline PostgreSQL single-table corpus implemented; live catalog/grants, broader lineage and execution gates absent |
 | 4 | Cost/risk report and artifact-bound approval | Not implemented | Define/test per-dialect estimates and fail-closed unknowns |
 | 4 | Read-only execution, caps, pagination and history | Not implemented | Verify rows/bytes/cells/deadlines under failure |

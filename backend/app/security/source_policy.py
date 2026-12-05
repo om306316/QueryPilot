@@ -15,6 +15,7 @@ class SourceAction(StrEnum):
     METRIC_DRAFTED = "source.metric.drafted"
     METRIC_APPROVED = "source.metric.approved"
     METRIC_READ = "source.metric.read"
+    METRIC_PLANNED = "source.metric.planned"
 
 
 class SourceScope(StrEnum):

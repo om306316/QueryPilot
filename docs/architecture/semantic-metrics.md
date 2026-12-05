@@ -4,8 +4,8 @@ The development adapter stores business definitions, not results or executable
 SQL. `QUERYPILOT_SEMANTIC_CATALOG_ENABLED=false` is independent of question,
 catalog-reader and intake registration gates. Activation requires local dev/test
 authentication; production rejects. Startup denies owner/privileged and source
-ciphertext-reader roles. No model factory, SQL compiler or analytical worker is
-constructed.
+ciphertext-reader roles. The API constructs no model factory, SQL compiler or
+analytical worker. An independent internal planning service is described below.
 
 ## Definition and authority
 
@@ -78,6 +78,55 @@ query grant, and exercises draft/denied-before-approval/approve/read via the rea
 cookie-backed browser request context, then reads approved meaning through the
 actual reader page. It does not claim a metric-management UI.
 
+## Internal deterministic query planning
+
+`services/metric_plans.py` compiles the latest approved definition into a bounded
+set of SQLGlot ASTs. In one organization-locked transaction it loads the current
+`catalog.read` projection and approved metric, checks the caller's expected exact
+metric-version UUID, then independently authorizes `query.execute` and its
+current selected-column policy. All formula, grain, date, dimension and filter
+references must remain visible in that query projection. A missing, narrowed,
+revoked or grant-revision-stale policy rejects; catalog-only access is not query
+authority. Approval is pinned to the current catalog; changed catalogs never
+silently rebind the formula. The returned immutable observation records the
+metric/approval UUIDs, source fence and query-policy ID/revision/catalog binding.
+
+An explicit aware reference instant and IANA timezone freeze one to six complete
+calendar months. Each query uses half-open UTC boundaries derived from those
+local months, including DST, rather than elapsed-day or live-clock guesses.
+`SUM` constrains the exact approved currency and decimal amount; `COUNT(*)`
+does not infer a currency filter. Approved text filters, currency and all date
+boundaries are named bindings, never interpolated SQL literals. Dimension
+columns are grouped and ordered deterministically by approved aliases; the
+reserved output alias `metric_value` rejects collisions. A bounded integer
+LIMIT is the only SQL literal.
+
+Each generated PostgreSQL SELECT goes through existing independent SQL
+admission and canonical reparse. Its relation allowlist includes only required,
+currently query-visible columns, not the entire catalog. Successful planning
+commits `source.metric.planned` against the exact metric version before releasing
+the plan; an audit flush/commit failure releases no SQL observation. SQL and
+bindings are omitted from object representations.
+
+This is **not an execution artifact or authorization token**. Both the plan and
+its admissions retain `requires_execution_gates`. There is no planning HTTP
+endpoint, persisted SQL artifact, question-to-plan dispatch, source connection,
+credential decryption or model call. A future runner must reauthorize current
+identity/source/columns/catalog, verify source-enforced row isolation and read-only
+privileges, apply EXPLAIN/risk/artifact approval, enforce deadlines/resource
+caps, and preserve cancellation/uncertain-execution semantics. LIMIT bounds
+returned groups, not aggregate scan cost; a full group-limit result must not be
+treated as a complete population without the future completeness gate.
+
+Focused offline cases cover sum/count, parameters including SQL-looking strings,
+missing column authority, alias collision, row/fanout bounds and DST. Disposable
+PostgreSQL cases cover current query grants/policies/revisions, metric/catalog
+pins, tenant denial and audit rollback. A separate isolated synthetic ledger
+executes admitted SQL in explicitly read-only test transactions and compares
+currency/status/month-boundary results with independent expected rows. This is
+reference correctness evidence, not acceptance of a production source runner.
+Actual integration acceptance is recorded in the implementation tracker.
+
 ## Remaining limitations
 
 Actual [Actions 47497797200](https://github.com/om306316/QueryPilot/actions/runs/47497797200)
@@ -87,7 +136,7 @@ This includes actual PostgreSQL quotas/history/approval/current-policy cases,
 the new migration and a cookie-backed draft/approval/reader flow on synthetic
 stored metadata. It is not a live connector/model or analytical execution result.
 
-There is no SQL/admission conversion, metric-bearing model consent, semantic
+There is no runtime execution delivery, metric-bearing model consent, semantic
 retrieval ranking, joins/ratios, synonyms, direct approval revocation, production
 retention or metric-management UI yet. Catalog observations do not prove a live source has
 remained unchanged since discovery. Those are release/runner boundaries, not

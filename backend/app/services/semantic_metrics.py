@@ -7,9 +7,14 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from backend.app.models import MetricApproval, MetricVersion
+from backend.app.models import MetricApproval, MetricVersion, SchemaVersion
 from backend.app.repositories.audit import AuditRepository
-from backend.app.security.authorization import Permission, VerifiedIdentity, require_permission
+from backend.app.security.authorization import (
+    Permission,
+    TenantAccess,
+    VerifiedIdentity,
+    require_permission,
+)
 from backend.app.security.catalog_columns import CatalogMetadata
 from backend.app.security.semantic_metrics import (
     MAX_METRIC_VERSIONS,
@@ -79,11 +84,48 @@ async def _latest(
     return version
 
 
-def _validate_current(definition: MetricDraft, metadata: CatalogMetadata) -> None:
+def require_visible_metric(definition: MetricDraft, metadata: CatalogMetadata) -> None:
     try:
         validate_metric(definition, metadata)
     except MetricRejected:
         raise SourceUnavailable() from None
+
+
+async def load_approved_metric(
+    session: AsyncSession,
+    access: TenantAccess,
+    source_id: UUID,
+    key: str,
+    catalog: SchemaVersion,
+    metadata: CatalogMetadata,
+) -> ApprovedMetric:
+    _key(key)
+    row = (
+        await session.execute(
+            select(MetricVersion, MetricApproval)
+            .join(
+                MetricApproval,
+                (MetricApproval.organization_id == MetricVersion.organization_id)
+                & (MetricApproval.source_id == MetricVersion.source_id)
+                & (MetricApproval.version_id == MetricVersion.id),
+            )
+            .where(
+                MetricVersion.organization_id == access.organization_id,
+                MetricVersion.source_id == source_id,
+                MetricVersion.metric_key == key,
+            )
+            .order_by(MetricVersion.revision.desc())
+            .limit(1)
+        )
+    ).one_or_none()
+    if row is None or row[0].catalog_version_id != catalog.id:
+        raise SourceUnavailable()
+    version, approval = row
+    definition = decode_metric(version.payload, version.content_sha256)
+    if definition.key != version.metric_key:
+        raise MetricRejected()
+    require_visible_metric(definition, metadata)
+    return ApprovedMetric(_receipt(version), approval.id, definition)
 
 
 class SemanticMetricService:
@@ -111,7 +153,7 @@ class SemanticMetricService:
                 session, identity, source_id, SourceScope.CATALOG_READ
             )
             require_permission(access, Permission.MANAGE_SOURCES)
-            catalog, metadata = await load_visible_catalog(session, access, fence)
+            catalog, metadata, _ = await load_visible_catalog(session, access, fence)
             if catalog.id != expected_catalog_version_id:
                 raise SourceConflict()
             validate_metric(definition, metadata)
@@ -171,7 +213,7 @@ class SemanticMetricService:
                 session, identity, source_id, SourceScope.CATALOG_READ
             )
             require_permission(access, Permission.MANAGE_SOURCES)
-            catalog, metadata = await load_visible_catalog(session, access, fence)
+            catalog, metadata, _ = await load_visible_catalog(session, access, fence)
             version = await _latest(session, access.organization_id, source_id, key)
             if (
                 version is None
@@ -184,7 +226,7 @@ class SemanticMetricService:
             definition = decode_metric(version.payload, version.content_sha256)
             if definition.key != version.metric_key:
                 raise MetricRejected()
-            _validate_current(definition, metadata)
+            require_visible_metric(definition, metadata)
             approval = await session.scalar(
                 select(MetricApproval).where(
                     MetricApproval.organization_id == access.organization_id,
@@ -215,33 +257,9 @@ class SemanticMetricService:
             access, fence = await authorize_source_in_transaction(
                 session, identity, source_id, SourceScope.CATALOG_READ
             )
-            catalog, metadata = await load_visible_catalog(session, access, fence)
-            row = (
-                await session.execute(
-                    select(MetricVersion, MetricApproval)
-                    .join(
-                        MetricApproval,
-                        (MetricApproval.organization_id == MetricVersion.organization_id)
-                        & (MetricApproval.source_id == MetricVersion.source_id)
-                        & (MetricApproval.version_id == MetricVersion.id),
-                    )
-                    .where(
-                        MetricVersion.organization_id == access.organization_id,
-                        MetricVersion.source_id == source_id,
-                        MetricVersion.metric_key == key,
-                    )
-                    .order_by(MetricVersion.revision.desc())
-                    .limit(1)
-                )
-            ).one_or_none()
-            if row is None or row[0].catalog_version_id != catalog.id:
-                raise SourceUnavailable()
-            version, approval = row
-            definition = decode_metric(version.payload, version.content_sha256)
-            if definition.key != version.metric_key:
-                raise MetricRejected()
-            _validate_current(definition, metadata)
+            catalog, metadata, _ = await load_visible_catalog(session, access, fence)
+            result = await load_approved_metric(session, access, source_id, key, catalog, metadata)
             await AuditRepository(session, access).record(
-                SourceAction.METRIC_READ, "allowed", version.id
+                SourceAction.METRIC_READ, "allowed", result.version.id
             )
-            return ApprovedMetric(_receipt(version), approval.id, definition)
+            return result
