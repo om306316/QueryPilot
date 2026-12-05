@@ -1529,7 +1529,7 @@ browser delivery is not yet claimed. `gh run watch` encountered transient TLS
 handshake timeouts; direct completed-run/job reads confirmed these results,
 not the failed watch call. The existing auth guard remains intact.
 
-## Enabled synthetic catalog browser gate: acceptance pending
+## Enabled synthetic catalog browser gate: verified
 
 `infrastructure/scripts/seed_catalog_browser.py` is a disposable CI fixture,
 not customer onboarding or discovery. It requires test mode plus explicit
@@ -1565,3 +1565,11 @@ created a third synthetic organization outside the two-owner fixture and left
 two sessions visible to an existing global session-token assertion. Its finally
 cleanup now removes only that newly generated organization's fixture sessions;
 retained source/catalog/audit history and application behavior are unchanged.
+
+The coordinator verified [run 47478094831](https://github.com/om306316/QueryPilot/actions/runs/47478094831)
+completed successfully at `13ed2b4942b34d86f8f5d1413695904bee8cb3f6`,
+with backend, frontend and containers all successful. This accepts the fixture
+cleanup and enabled browser-to-API filtered metadata path. Exact final case
+counts were not independently retrieved in this session; no count is invented.
+Repeated GitHub TLS timeouts prevented the local run read, so acceptance is
+explicitly attributed to the coordinator's verified result.

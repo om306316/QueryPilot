@@ -155,3 +155,7 @@ Only synthetic stored metadata is published; no source connection, model call
 or query permission is part of this fixture. The seed command requires test
 mode and `--confirm-disposable-database`, is mounted read-only for CI rather
 than bundled into the runtime image, and must never target a customer database.
+
+The enabled-browser path and fixture cleanup were accepted in coordinator-verified
+[run 47478094831](https://github.com/om306316/QueryPilot/actions/runs/47478094831)
+at `13ed2b4942b34d86f8f5d1413695904bee8cb3f6`; all three CI jobs succeeded.
