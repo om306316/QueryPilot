@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Protected probe-estimate contract: integration pending
+## Protected probe-estimate contract: accepted
 
 `security/source_probe_observations.py` defines a strict canonical protected
 estimate contract, not an observed connection or durable source result.
@@ -41,8 +41,12 @@ SQL/clock swaps, malformed estimates, classification forgery, invalid contexts,
 noncanonical plaintext and exact SQL pin mismatch. Targeted gates:422 passes,
 9 native skips including AI-engine and protected result regression cases;
 Full local gates:942 passes,513 native skips; Ruff/format, mypy160,
-OpenAPI export and diff checks passed. Native integration acceptance is
-pending. No source driver, observation table, cost approval or SELECT activation
+OpenAPI export and diff checks passed.
+Implementation `96536b8b2e89f2ed4aca7f31ff35367bb59e2bcc` passed
+[Actions 47549529128](https://github.com/om306316/QueryPilot/actions/runs/47549529128):
+1,455 backend/AI cases, all backend/frontend/containers jobs, native
+migrations/drift, Redis worker verification and all three Chromium cases.
+No source driver, observation table, cost approval or SELECT activation
 is implemented by this contract; current authority and trusted driver evidence
 remain necessary before durable observation.
 
