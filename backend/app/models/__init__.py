@@ -5,6 +5,12 @@ from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
 from backend.app.models.column_policy import SourceColumnPolicy
 from backend.app.models.model_attempts import ModelAttempt, ModelAttemptObservation
+from backend.app.models.model_effects import ModelIssuedEffect
+from backend.app.models.model_policy import (
+    ModelProfile,
+    ModelProfileRevocation,
+    ModelQuestionConsent,
+)
 from backend.app.models.schema_catalog import SchemaVersion, SourceCatalogHead
 from backend.app.models.source_grants import SourceGrant
 from backend.app.models.sources import CredentialVersion, DataSource
@@ -19,6 +25,10 @@ __all__ = [
     "IntakeCheckpoint",
     "ModelAttempt",
     "ModelAttemptObservation",
+    "ModelIssuedEffect",
+    "ModelProfile",
+    "ModelProfileRevocation",
+    "ModelQuestionConsent",
     "AuditEvent",
     "AuthSession",
     "Base",

@@ -1328,3 +1328,21 @@ for the retained-actor fixture. It is not counted as acceptance. Both code pushe
 passed the included-allowance guard with fully discounted Linux usage and zero
 net cost; metering can lag. Main/private visibility remain unchanged.
 No analytical success state, dispatch or graph delivery has been enabled.
+
+## Batched provider policy and irreversible model issue: integration pending
+
+Migrations `0016_model_policy` / `0017_model_effects`, model/security/service
+modules `model_policy.py` / `model_effects.py` implement immutable secret-free
+provider profiles, current administrative authority, exact owner question-text
+consent, expiration/revocation and one issued marker per unobserved reservation.
+Markers do not call a provider or prove remote completion. Question-text scope
+does not authorize the existing graph's metric inventory or any source data.
+See [the precise policy/effect boundary](architecture/model-policy.md).
+
+Focused offline and PostgreSQL tests cover configuration binding, consent
+ownership/replay, stale registrar authority, expiry, commit failure, cancellation,
+concurrent issue, observation conflict, forced RLS and immutable history.
+Local checks are passing; actual migration/RLS/effect acceptance remains pending.
+CI will validate this coherent batch, not each substep. Before a triggering push,
+check the included-minute meter and preserve the coordinator's 150-minute final
+acceptance reserve. No paid billing, public release or Codespaces is authorized.

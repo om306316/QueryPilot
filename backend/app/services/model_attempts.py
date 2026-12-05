@@ -73,7 +73,9 @@ async def load_model_usage(
     return ModelUsageSnapshot(len(attempts), inputs, outputs, len(rows) == len(attempts))
 
 
-async def _attempt(session: AsyncSession, access: TenantAccess, attempt_id: UUID) -> ModelAttempt:
+async def load_model_attempt(
+    session: AsyncSession, access: TenantAccess, attempt_id: UUID
+) -> ModelAttempt:
     attempt = await session.scalar(
         select(ModelAttempt).where(
             ModelAttempt.id == attempt_id,
@@ -167,7 +169,7 @@ class ModelAttemptLedger:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
             job = await load_owned_job(session, access, lease.job_id)
-            attempt = await _attempt(session, access, attempt_id)
+            attempt = await load_model_attempt(session, access, attempt_id)
             if (
                 job.lease_token != lease.token
                 or attempt.lease_token != lease.token
