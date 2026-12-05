@@ -50,7 +50,7 @@ class ResolvedSourceProbeCredential:
     row_scope: SourceRowScope = field(repr=False)
 
 
-async def _current_probe(
+async def _current_issued_probe(
     session: AsyncSession,
     identity: VerifiedIdentity,
     lease: JobLease,
@@ -78,6 +78,18 @@ async def _current_probe(
         or probe.statement_index != reservation.statement_index
     ):
         raise SourceProbeUnavailable()
+    return access, reservation, plan, probe
+
+
+async def _current_probe(
+    session: AsyncSession,
+    identity: VerifiedIdentity,
+    lease: JobLease,
+    probe_id: UUID,
+) -> tuple[TenantAccess, QueryReservation, MetricPlanRecord, SourceProbeIssuedEffect]:
+    access, reservation, plan, probe = await _current_issued_probe(
+        session, identity, lease, probe_id
+    )
     if (
         await session.scalar(
             select(SourceProbeCredentialResolution.id).where(

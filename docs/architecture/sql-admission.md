@@ -266,6 +266,18 @@ observation identity, statement index, SQL digest and retention clocks.
 This is a contract only: encryption cannot prove EXPLAIN ran, authorize a cost
 override or replace current native ledger/driver checks.
 
+Migration30 stages one immutable encrypted estimate per owned issued probe and
+credential resolution. Native current-resolution/probe/reservation/source gates
+clip the dispatch metadata to the original probe; separate encrypted retention
+is at most one hour. `SourceProbeEstimateWriter` fixes the trusted cost policy and
+derives the SQL digest from the protected statement, rechecks current authority
+after wrapping and commits audit with the row. Duplicate staging requires no new
+unwrap. Staged ciphertext is not selected by the writer.
+Staging explicitly does not certify caller-supplied estimates as observed driver
+evidence or cost/SELECT approval. A trusted bounded connection driver, current
+source-policy proof, durable uncertainty handling and separate cost/SELECT gates
+remain necessary; no default driver or staged-estimate reader is registered.
+
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current
 authority before key unwrap, independently reads/recomputes the protected plan

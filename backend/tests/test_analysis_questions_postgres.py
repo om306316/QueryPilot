@@ -400,7 +400,7 @@ def test_database_ownership_and_envelope_constraints(changed: dict, constraint: 
         "model_attempts, model_attempt_observations, intake_checkpoints, model_question_consents, "
         "model_issued_effects, model_key_resolutions, metric_model_consents, "
         "metric_plan_records, query_reservations, source_probe_issued_effects, "
-        "source_probe_credential_resolutions",
+        "source_probe_credential_resolutions, source_probe_estimate_records",
     ],
 )
 def test_immutable_statement_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -422,7 +422,8 @@ def test_immutable_statement_guards_are_reached_with_test_only_privileges(statem
                         "model_attempts, model_attempt_observations, intake_checkpoints, "
                         "model_question_consents, model_issued_effects, model_key_resolutions, "
                         "metric_model_consents, metric_plan_records, query_reservations, "
-                        "source_probe_issued_effects, source_probe_credential_resolutions "
+                        "source_probe_issued_effects, source_probe_credential_resolutions, "
+                        "source_probe_estimate_records "
                         f"TO {fixture.quoted_role}"
                     )
                 )

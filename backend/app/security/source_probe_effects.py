@@ -10,6 +10,7 @@ from backend.app.security.authorization import AccessDenied
 class SourceProbeAction(StrEnum):
     ISSUED = "source.probe.issued"
     CREDENTIAL_RESOLVED = "source.probe.credential_resolved"
+    ESTIMATE_STAGED = "source.probe.estimate_staged"
 
 
 class SourceProbeUnavailable(AccessDenied):

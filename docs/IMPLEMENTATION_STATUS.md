@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Immutable protected estimate staging: native acceptance pending
+
+Migration30 and `models/source_probe_estimates.py` persist one encrypted estimate
+per exact owned issued probe and one-time credential resolution. Forced tenant/
+owner RLS, immutable-table guards and exact resolution/probe/reservation/current-
+source insertion guards bind the source/plan/mapping/catalog/credential/index
+pins. The original dispatch deadline stays capped by the live probe; a separate
+retention clock is bounded to one hour. Dependent native mutation fixtures include
+the new FK child without changing their original guard assertions.
+
+`services/source_probe_estimates.py` fixes the trusted cost policy, derives the
+SQL digest from the current protected selected statement, revalidates mapping/
+admission and current resolution before wrapping, then rechecks current authority
+before atomic audited INSERT. It never selects staged ciphertext; the native
+writer fixture grants only record-ID reads and verifies ciphertext SELECT denies.
+Duplicate staging denies before further plan/mapping unwrap.
+
+The receipt deliberately requires current driver evidence and a cost gate:
+staging caller-supplied structured estimates cannot prove EXPLAIN ran, authorize
+SELECT or manufacture an observed connection. No driver, observation reader,
+cost approval or default dispatch is registered.
+Sixteen native cases cover uniqueness/encrypted readback, ciphertext-blind
+staging, denial before unwrap, policy mismatch, post-wrap user revocation,
+audit/commit rollback, immutability, RLS and forged resolution pins.
+Full local gates:942 passes,529 native skips; Ruff/format, mypy162,
+OpenAPI export and diff checks passed. Native migration/drift and integration
+acceptance is pending.
+
 ## Protected probe-estimate contract: accepted
 
 `security/source_probe_observations.py` defines a strict canonical protected

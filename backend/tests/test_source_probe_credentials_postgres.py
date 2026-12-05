@@ -352,14 +352,16 @@ def test_resolution_is_immutable_under_privileged_mutation_grants(monkeypatch, o
             async with async_sessionmaker(f.engine).begin() as session:
                 await session.execute(
                     text(
-                        "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_credential_resolutions "
+                        "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_credential_resolutions, "
+                        "source_probe_estimate_records "
                         f"TO {quoted}"
                     )
                 )
             statement = {
                 "UPDATE": "UPDATE source_probe_credential_resolutions SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_probe_credential_resolutions WHERE false",
-                "TRUNCATE": "TRUNCATE source_probe_credential_resolutions",
+                "TRUNCATE": "TRUNCATE source_probe_credential_resolutions, "
+                "source_probe_estimate_records",
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:

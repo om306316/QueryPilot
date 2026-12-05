@@ -191,7 +191,7 @@ def test_native_staged_plans_remain_immutable_even_with_test_privileges(operatio
                     text(
                         f"GRANT SELECT,UPDATE,DELETE,TRUNCATE ON metric_plan_records, "
                         f"query_reservations, source_probe_issued_effects, "
-                        f"source_probe_credential_resolutions "
+                        f"source_probe_credential_resolutions, source_probe_estimate_records "
                         f"TO {fixture.quoted_role}"
                     )
                 )
@@ -199,7 +199,8 @@ def test_native_staged_plans_remain_immutable_even_with_test_privileges(operatio
                 "UPDATE": "UPDATE metric_plan_records SET user_revision=user_revision WHERE false",
                 "DELETE": "DELETE FROM metric_plan_records WHERE false",
                 "TRUNCATE": "TRUNCATE metric_plan_records, query_reservations, "
-                "source_probe_issued_effects, source_probe_credential_resolutions",
+                "source_probe_issued_effects, source_probe_credential_resolutions, "
+                "source_probe_estimate_records",
             }[operation]
             with pytest.raises(DBAPIError, match="metric plans are immutable"):
                 async with inputs.writes.begin() as session:
