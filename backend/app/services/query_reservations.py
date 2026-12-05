@@ -32,26 +32,32 @@ from backend.app.services.source_row_mapping import SourceMappingReader
 
 
 def require_mapped_statement(statement: PlanStatement, scope: SourceRowScope) -> None:
+    mapped_statement_admission(statement, scope)
+
+
+def mapped_statement_admission(
+    statement: PlanStatement, scope: SourceRowScope
+) -> tuple[SQLAdmission, AuthorizedRelation]:
     try:
-        require_exact_admission(
-            SQLAdmission(
-                statement.sql,
-                statement.sql_sha256,
-                tuple(binding.binding() for binding in statement.bindings),
-                statement.schema_version_id,
-                statement.resolved_columns,
-                statement.row_limit,
-                statement.dialect,
-                statement.status,
-                statement.policy_version,
-            ),
-            AuthorizedRelation(
-                statement.schema_version_id,
-                scope.relation.schema,
-                scope.relation.table,
-                frozenset(statement.resolved_columns),
-            ),
+        admission = SQLAdmission(
+            statement.sql,
+            statement.sql_sha256,
+            tuple(binding.binding() for binding in statement.bindings),
+            statement.schema_version_id,
+            statement.resolved_columns,
+            statement.row_limit,
+            statement.dialect,
+            statement.status,
+            statement.policy_version,
         )
+        relation = AuthorizedRelation(
+            statement.schema_version_id,
+            scope.relation.schema,
+            scope.relation.table,
+            frozenset(statement.resolved_columns),
+        )
+        require_exact_admission(admission, relation)
+        return admission, relation
     except SQLRejected:
         raise QueryReservationUnavailable() from None
 

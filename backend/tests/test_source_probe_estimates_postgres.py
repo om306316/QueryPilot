@@ -402,7 +402,8 @@ def test_estimate_records_are_immutable_even_with_mutation_privileges(monkeypatc
             async with async_sessionmaker(f.engine).begin() as session:
                 await session.execute(
                     text(
-                        f"GRANT UPDATE,DELETE,TRUNCATE ON source_probe_estimate_records TO {quoted}"
+                        "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_estimate_records, "
+                        f"source_probe_driver_observations TO {quoted}"
                     )
                 )
                 await session.execute(
@@ -411,7 +412,9 @@ def test_estimate_records_are_immutable_even_with_mutation_privileges(monkeypatc
             statement = {
                 "UPDATE": "UPDATE source_probe_estimate_records SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_probe_estimate_records WHERE false",
-                "TRUNCATE": "TRUNCATE source_probe_estimate_records",
+                "TRUNCATE": (
+                    "TRUNCATE source_probe_estimate_records, source_probe_driver_observations"
+                ),
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:

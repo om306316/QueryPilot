@@ -489,7 +489,7 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                         "model_key_resolutions, metric_plan_records, source_row_mappings, "
                         "source_row_mapping_revocations, query_reservations, "
                         "source_probe_issued_effects, source_probe_credential_resolutions, "
-                        "source_probe_estimate_records "
+                        "source_probe_estimate_records, source_probe_driver_observations "
                         f"TO {fixture.quoted_role}"
                     )
                 )
@@ -503,7 +503,7 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                 "model_issued_effects, model_key_resolutions, metric_plan_records, "
                 "source_row_mappings, source_row_mapping_revocations, query_reservations, "
                 "source_probe_issued_effects, source_probe_credential_resolutions, "
-                "source_probe_estimate_records",
+                "source_probe_estimate_records, source_probe_driver_observations",
             ):
                 with pytest.raises(DBAPIError, match="schema history cannot"):
                     async with services.sessions.begin() as session:

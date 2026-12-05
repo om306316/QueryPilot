@@ -1,7 +1,7 @@
 import asyncio
 import os
 import socket
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -56,10 +56,16 @@ async def postgres_source_transport(
     username: SecretStr,
     password: SecretStr,
     trusted_ca: Path,
+    before_connect: Callable[[], Awaitable[None]] | None = None,
 ) -> AsyncIterator[psycopg.AsyncConnection[TupleRow]]:
     endpoint = await resolve_source_endpoint(host, port, allowed_endpoints=allowed_endpoints)
     async with _pinned_postgres_transport(
-        endpoint, database=database, username=username, password=password, trusted_ca=trusted_ca
+        endpoint,
+        database=database,
+        username=username,
+        password=password,
+        trusted_ca=trusted_ca,
+        before_connect=before_connect,
     ) as connection:
         yield connection
 
@@ -72,6 +78,7 @@ async def _pinned_postgres_transport(
     username: SecretStr,
     password: SecretStr,
     trusted_ca: Path,
+    before_connect: Callable[[], Awaitable[None]] | None = None,
 ) -> AsyncIterator[psycopg.AsyncConnection[TupleRow]]:
     """Internal transport only: does not authorize queries or verify source isolation."""
     if any(name.upper().startswith("PG") for name in os.environ):
@@ -86,6 +93,8 @@ async def _pinned_postgres_transport(
         async with asyncio.timeout(8):
             if not await asyncio.to_thread(trusted_ca.is_file):
                 raise SourceTransportUnavailable()
+            if before_connect is not None:
+                await before_connect()
             connection = await psycopg.AsyncConnection.connect(
                 "",
                 host=endpoint.host,

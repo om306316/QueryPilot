@@ -305,3 +305,19 @@ recheck current marker/lease/source/mapping/credentials before connecting, prese
 uncertainty after issuance failures, record the actual bounded probe observation
 and obtain independent SELECT gates. No external source call or default binding
 is added by this ledger.
+
+The unregistered `SourceProbeDriver.run` consumes exact one-time credential
+resolution, reconstructs the current protected admission and checks the same
+owned live probe/source/mapping pins before DNS, before TLS handshake and before
+scoped plain EXPLAIN. No tenant lock is held across external connection or probe.
+The original remaining dispatch window bounds the complete attempt and does not
+extend for key operations or transport.
+
+Migration31 binds a separate immutable trusted-driver observation to the exact
+encrypted estimate and current probe/resolution/reservation/source authority.
+Only successful encrypted staging followed by audited observation commit yields
+its receipt. Caller-staged estimates are still insufficient; observation INSERT
+belongs only to a trusted driver process. A crash or failed commit can leave
+staging without verified driver evidence; the irreversible issuance/resolution
+remains uncertain and must not be retried blindly. This is not cost approval,
+SELECT issuance, durable analytical results, reconciliation or job completion.

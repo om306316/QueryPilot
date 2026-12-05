@@ -12,6 +12,7 @@ class SourceProbeAction(StrEnum):
     CREDENTIAL_RESOLVED = "source.probe.credential_resolved"
     ESTIMATE_STAGED = "source.probe.estimate_staged"
     ESTIMATE_READ = "source.probe.estimate_read"
+    DRIVER_OBSERVED = "source.probe.driver_observed"
 
 
 class SourceProbeUnavailable(AccessDenied):

@@ -18,6 +18,65 @@ from backend.app.connectors.postgres_transport import (
 ALLOWLIST = frozenset({("source.example.com", 5432)})
 
 
+@pytest.mark.parametrize("deny", [False, True])
+def test_fresh_authority_callback_runs_after_dns_before_tls_connect(tmp_path: Path, deny) -> None:
+    ca = tmp_path / "synthetic.crt"
+    ca.touch()
+
+    async def run() -> None:
+        events = []
+
+        async def dns(*args, **kwargs):
+            events.append("dns")
+            return [answer("8.8.8.8")]
+
+        async def authority():
+            events.append("authority")
+            if deny:
+                raise SourceNetworkDenied()
+
+        connection = AsyncMock()
+
+        async def connect(*args, **kwargs):
+            events.append("connect")
+            return connection
+
+        with (
+            patch.object(asyncio.get_running_loop(), "getaddrinfo", dns),
+            patch.object(psycopg.AsyncConnection, "connect", connect),
+        ):
+            if deny:
+                with pytest.raises(SourceNetworkDenied):
+                    async with postgres_source_transport(
+                        "source.example.com",
+                        5432,
+                        allowed_endpoints=ALLOWLIST,
+                        database="synthetic",
+                        username=SecretStr("synthetic"),
+                        password=SecretStr("synthetic"),
+                        trusted_ca=ca,
+                        before_connect=authority,
+                    ):
+                        pytest.fail("Revoked authority must not connect")
+                assert events == ["dns", "authority"]
+                connection.close.assert_not_awaited()
+            else:
+                async with postgres_source_transport(
+                    "source.example.com",
+                    5432,
+                    allowed_endpoints=ALLOWLIST,
+                    database="synthetic",
+                    username=SecretStr("synthetic"),
+                    password=SecretStr("synthetic"),
+                    trusted_ca=ca,
+                    before_connect=authority,
+                ):
+                    assert events == ["dns", "authority", "connect"]
+                connection.close.assert_awaited_once()
+
+    asyncio.run(run())
+
+
 def answer(address: str) -> tuple[object, ...]:
     return (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (address, 5432))
 

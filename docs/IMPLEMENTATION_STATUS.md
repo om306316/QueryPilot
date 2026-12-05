@@ -19,6 +19,43 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Trusted plain-EXPLAIN driver: native acceptance pending
+
+`services/source_probe_driver.py` resolves credentials exactly once for an owned
+issued probe, independently re-reads the protected statement and exact mapping,
+and checks current lease/request/source/catalog/credential/mapping authority
+before DNS, immediately before TLS connect, and again before plain EXPLAIN.
+The remaining original dispatch window bounds preparation, connection,
+EXPLAIN, encrypted staging and observation commit together. The driver uses
+the existing verified reader/forced UUID policy primitive and never dispatches
+an analytical SELECT. The shared admission conversion preserves existing
+reservation behavior.
+
+Migration31 and `models/source_probe_driver.py` add an immutable tenant/owner
+observation linked to the exact encrypted estimate and all probe/resolution/
+reservation/current-source pins. Its audited INSERT occurs only after the driver
+obtains an actual assessment and stages it successfully. A staged estimate
+alone is not a driver observation. Errors or cancellation leave the earlier
+irreversible issued marker uncertain; credential resolution prevents automatic
+redispatch. A receipt still requires independent cost and SELECT gates.
+Observation INSERT must remain a trusted driver-process privilege, not an API,
+tenant or generic estimate-writer privilege. Default registration remains absent.
+
+Eighteen native cases cover one-time dispatch, source denial, post-connection
+revocation, uncertainty, audit/commit rollback, native metadata binding,
+immutability, RLS, deadline cancellation and control-plane-to-real-PostgreSQL
+forced-policy EXPLAIN without SELECT. That integration replaces only network
+transport with a disposable loopback connection; it does not claim a combined
+real DNS/TLS driver run. Existing native TLS transport cases remain independent.
+Two offline cases verify the new authority callback runs after DNS and before
+connect, denying revoked authority without a handshake. Dependent mutation
+fixtures include the new FK child without changing original guard assertions.
+
+Full local gates: 945 passes, 560 native skips; Ruff/format, mypy 164,
+OpenAPI export and diff checks passed. Actual migration/drift and native
+integration acceptance is pending. No live model/customer-source calls,
+default dispatch, paid resources or SELECT activation were added.
+
 ## Immutable protected estimate staging: accepted
 
 Corrected implementation `24a03ecf5ff8485a9a97f380b66e62e69cce4938` passed
