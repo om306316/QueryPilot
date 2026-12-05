@@ -107,7 +107,15 @@ def test_catalog_http_filters_metadata_checks_csrf_revisions_and_never_merges_qu
                     ).status_code == 409
                     assert (
                         await client.get(path, headers={"Authorization": f"Bearer {key.secret}"})
-                    ).status_code == 403
+                    ).status_code == 401
+                    async with httpx.AsyncClient(
+                        transport=httpx.ASGITransport(app=app), base_url="https://test"
+                    ) as bearer:
+                        assert (
+                            await bearer.get(
+                                path, headers={"Authorization": f"Bearer {key.secret}"}
+                            )
+                        ).status_code == 403
                     assert (
                         await client.get(f"/api/v1/data-sources/{uuid4()}/catalog")
                     ).status_code == 403

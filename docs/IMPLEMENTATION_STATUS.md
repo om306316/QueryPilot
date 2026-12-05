@@ -1506,3 +1506,15 @@ and production build pass; actual integration acceptance remains pending.
 An initial parallel TypeScript generation read the previous OpenAPI before the
 backend export finished; serial regeneration fixed the stale contract before
 the passing frontend checks. No dependency or production gate was relaxed.
+
+Initial [run 47470052100](https://github.com/om306316/QueryPilot/actions/runs/47470052100)
+passed frontend and Compose/Chromium, but backend recorded **1041 passes /
+one failure**: the new HTTP test combined a cookie with bearer authorization
+and expected 403. The existing ambiguity guard correctly returned 401.
+The test now separately asserts mixed-credential 401 and bearer-only catalog
+denial 403; no authentication control was weakened.
+The coordinator subsequently completed the user's explicitly approved public
+visibility change; this session verified the repository is public. Historical
+private-minute accounting is no longer the standard public-runner constraint.
+No paid runners/resources, customer source/model calls, main changes or PR are
+authorized by that visibility change.
