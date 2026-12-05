@@ -19,7 +19,13 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Immutable protected estimate staging: native acceptance pending
+## Immutable protected estimate staging: accepted
+
+Corrected implementation `24a03ecf5ff8485a9a97f380b66e62e69cce4938` passed
+[Actions 47553746923](https://github.com/om306316/QueryPilot/actions/runs/47553746923):
+1,485 backend/AI cases, all backend/frontend/containers jobs, migrations/drift,
+Redis worker verification, 47 frontend cases and all three Chromium cases.
+This accepts staging, the native UUID correction and the retained reader below.
 
 [Actions 47551782954](https://github.com/om306316/QueryPilot/actions/runs/47551782954)
 at `d27605f2e345db690c38c365c836810396225d68` passed migrations/drift,
@@ -28,7 +34,7 @@ rejected asyncpg's UUID subtype. A local reproduction confirmed this subtype is
 a UUID with identical canonical bytes. Context validation now accepts UUID
 instances, still rejects non-UUID inputs, and an offline native-subtype case
 checks identical AAD and encrypted readback in both directions. Native acceptance
-of this correction is pending.
+of this correction passed in the final accepted run above.
 
 Initial [Actions 47551096163](https://github.com/om306316/QueryPilot/actions/runs/47551096163)
 at `0047d3f39ac500dd897aa5387071cebe98099467` passed migrations/drift,
@@ -36,7 +42,7 @@ frontend/containers and1,463 cases. Eight staging cases stopped at privilege
 preflight: the fixture granted ID SELECT but not the organization/owner columns
 used in its duplicate-query predicates. The fixture now grants only those three
 metadata columns; ciphertext SELECT stays denied. Production guards and original
-test expectations are unchanged. Corrected native acceptance is pending.
+test expectations are unchanged. Corrected native acceptance passed above.
 
 Migration30 and `models/source_probe_estimates.py` persist one encrypted estimate
 per exact owned issued probe and one-time credential resolution. Forced tenant/
@@ -56,15 +62,19 @@ Duplicate staging denies before further plan/mapping unwrap.
 The receipt deliberately requires current driver evidence and a cost gate:
 staging caller-supplied structured estimates cannot prove EXPLAIN ran, authorize
 SELECT or manufacture an observed connection. No driver, cost approval or default dispatch is registered. A staged-estimate
-reader is implemented below, independently unregistered and pending native acceptance.
+reader is accepted below and independently unregistered.
 Sixteen native cases cover uniqueness/encrypted readback, ciphertext-blind
 staging, denial before unwrap, policy mismatch, post-wrap user revocation,
 audit/commit rollback, immutability, RLS and forged resolution pins.
-Full local gates:942 passes,529 native skips; Ruff/format, mypy162,
-OpenAPI export and diff checks passed. Native migration/drift and integration
-acceptance is pending.
+Initial local gates:942 passes,529 native skips; Ruff/format, mypy162,
+OpenAPI export and diff checks passed. Final combined gates below and the
+accepted native run supersede the initial skipped-only staging verification.
 
-## Current-authority retained estimate reader: native acceptance pending
+## Current-authority retained estimate reader: accepted
+
+The final lock-release correction passed Actions 47553746923 at the revision
+recorded above, including all thirteen reader cases and unchanged mapping-race
+assertions. No production driver or live model/customer-source dispatch was enabled.
 
 [Actions 47552750025](https://github.com/om306316/QueryPilot/actions/runs/47552750025)
 at `6c268c05da9e72ffba4aa43102ff9a1a2f9fbe57` passed migrations/drift,
@@ -73,7 +83,7 @@ UUID correction. One post-unwrap mapping-revocation case timed out because the
 reader held the source authorization tenant lock across key unwrap while the
 revoker needed that same lock. Unwrap now occurs outside the metadata transaction;
 the final current-authority/context check and audit still commit together before
-release. The original race assertion is unchanged. Corrected acceptance is pending.
+release. The original race assertion is unchanged. Corrected acceptance passed above.
 
 `SourceProbeEstimateReader` in `services/source_probe_estimates.py` selects only
 the exact owned job/lease record, checks live request and source/catalog/metric/
@@ -93,8 +103,8 @@ revocation/expiry, immediate/deferred audit rollback, timeout and SQL mismatch.
 Local gates before the UUID correction: 942 passes, 542 native skips;
 Ruff/format, mypy 162, OpenAPI export and diff checks passed.
 Final combined local gates: 943 passes, 542 native skips; Ruff/format,
-mypy 162, OpenAPI export and diff checks passed. Native acceptance of the
-combined correction/reader batch is pending.
+mypy 162, OpenAPI export and diff checks passed. Combined native acceptance
+passed in the run recorded above.
 
 ## Protected probe-estimate contract: accepted
 
