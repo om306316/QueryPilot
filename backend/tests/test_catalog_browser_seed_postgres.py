@@ -37,9 +37,22 @@ def test_disposable_fixture_uses_real_auth_and_explicit_column_policy_without_qu
                 metadata = await policies.read_metadata(identity, value.source_id)
                 assert [row.name for row in metadata.relations[0].columns] == ["id"]
                 assert metadata.relations[0].primary_key == ("id",)
+                metric_metadata = await policies.read_metadata(identity, value.metric_source_id)
+                assert [column.name for column in metric_metadata.relations[0].columns] == [
+                    "id",
+                    "event_time",
+                    "amount",
+                    "currency",
+                    "status",
+                    "region",
+                ]
                 with pytest.raises(AccessDenied):
                     await SourceGrantService(services.sessions).authorize(
                         identity, value.source_id, SourceScope.QUERY_EXECUTE
+                    )
+                with pytest.raises(AccessDenied):
+                    await SourceGrantService(services.sessions).authorize(
+                        identity, value.metric_source_id, SourceScope.QUERY_EXECUTE
                     )
             finally:
                 async with async_sessionmaker(fixture.engine).begin() as session:

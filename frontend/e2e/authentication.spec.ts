@@ -12,6 +12,9 @@ test("catalog delivery stays disabled in the default Compose runtime", async ({ 
   await page.goto("/questions");
   await expect(page.getByRole("heading", { name: "Protected question submission is disabled" })).toBeVisible();
   await expect(page.getByLabel("Protected question")).toHaveCount(0);
+  await page.goto("/metrics");
+  await expect(page.getByRole("heading", { name: "Semantic metric delivery is disabled" })).toBeVisible();
+  await expect(page.getByLabel("Metric source UUID")).toHaveCount(0);
 });
 
 test("real organization registration, cookie session, refresh, logout and login", async ({ page, context, baseURL }) => {

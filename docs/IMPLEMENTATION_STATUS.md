@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Source-bound semantic metric drafts and approvals: acceptance pending
+
+Added semantic metric models, security contracts, service, API and migration21,
+plus a shared current filtered-catalog loader. Definitions are bounded canonical
+single-relation sum/count ASTs, with exact grain/date/currency/dimension/filter
+bindings, immutable source/catalog/tenant/predecessor constraints and separate
+exact-version admin approvals. Readers recheck current column policy; no SQL,
+model context, source connection or analytical job is generated. The independent
+gate is default-off and production-disabled.
+
+Sixteen offline cases and six real PostgreSQL cases cover malformed formulas,
+lossy types, hidden columns, canonical bytes, quotas, exact approvals/replay,
+concurrent drafts, audit rollback, immutable history and CSRF HTTP delivery.
+Focused local gate: 43 passed,17 PostgreSQL cases skipped; mypy133 files,
+ruff passed. The disposable browser fixture now has a separate selected synthetic
+ledger catalog and tests actual draft/approval delivery with no query grant.
+The `/metrics` component-only reader adds five frontend cases for default gate,
+text rendering, non-cache behavior, changed selectors, denial and mismatched
+definitions; the browser stage also reads the approved definition through the UI.
+Full local backend: 734 passed,348 PostgreSQL cases skipped; final targeted gate
+16 passed,6 skipped. Final frontend generated types/typecheck/lint/build and
+three-test browser inventory passed. The full prior 42-case suite had four
+existing Account timeouts on the shared host; all seven Account and three App
+cases passed in isolation with unchanged assertions/timeouts. Five new metric
+cases passed after correcting a fixture's missing required platform flag.
+All 47 frontend cases passed across those runs, not one full run.
+Cloud acceptance is pending. [Contract and limitations](architecture/semantic-metrics.md).
+
 ## Phase 0 documentation record
 
 | Deliverable | Files changed | Tests added | Checks executed | Known issues / next step |

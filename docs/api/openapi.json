@@ -1,6 +1,28 @@
 {
   "components": {
     "schemas": {
+      "ApprovedMetricData": {
+        "properties": {
+          "approval_id": {
+            "format": "uuid",
+            "title": "Approval Id",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/MetricDraft"
+          },
+          "version": {
+            "$ref": "#/components/schemas/MetricReceiptData"
+          }
+        },
+        "required": [
+          "version",
+          "approval_id",
+          "definition"
+        ],
+        "title": "ApprovedMetricData",
+        "type": "object"
+      },
       "AuditData": {
         "properties": {
           "action": {
@@ -323,6 +345,21 @@
         "title": "CatalogRelationName",
         "type": "object"
       },
+      "CountFormula": {
+        "additionalProperties": false,
+        "properties": {
+          "operator": {
+            "const": "count_rows",
+            "title": "Operator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator"
+        ],
+        "title": "CountFormula",
+        "type": "object"
+      },
       "CsrfData": {
         "properties": {
           "csrf_token": {
@@ -334,6 +371,70 @@
           "csrf_token"
         ],
         "title": "CsrfData",
+        "type": "object"
+      },
+      "DraftMetricData": {
+        "properties": {
+          "catalog_version_id": {
+            "format": "uuid",
+            "title": "Catalog Version Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "state": {
+            "const": "draft",
+            "default": "draft",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "catalog_version_id",
+          "key",
+          "revision",
+          "created_at"
+        ],
+        "title": "DraftMetricData",
+        "type": "object"
+      },
+      "Envelope_ApprovedMetricData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApprovedMetricData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ApprovedMetricData]",
         "type": "object"
       },
       "Envelope_AuditPreview_": {
@@ -398,6 +499,22 @@
           "meta"
         ],
         "title": "Envelope[CsrfData]",
+        "type": "object"
+      },
+      "Envelope_DraftMetricData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DraftMetricData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DraftMetricData]",
         "type": "object"
       },
       "Envelope_HealthData_": {
@@ -1158,6 +1275,246 @@
         "title": "Meta",
         "type": "object"
       },
+      "MetricApprovalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_catalog_version_id": {
+            "format": "uuid",
+            "title": "Expected Catalog Version Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "expected_catalog_version_id"
+        ],
+        "title": "MetricApprovalRequest",
+        "type": "object"
+      },
+      "MetricDimension": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Column",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "column"
+        ],
+        "title": "MetricDimension",
+        "type": "object"
+      },
+      "MetricDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "date_column": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Date Column",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "dimensions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MetricDimension"
+            },
+            "maxItems": 4,
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "filters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MetricFilter"
+            },
+            "maxItems": 4,
+            "title": "Filters",
+            "type": "array"
+          },
+          "format_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "formula": {
+            "discriminator": {
+              "mapping": {
+                "count_rows": "#/components/schemas/CountFormula",
+                "sum": "#/components/schemas/SumFormula"
+              },
+              "propertyName": "operator"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SumFormula"
+              },
+              {
+                "$ref": "#/components/schemas/CountFormula"
+              }
+            ],
+            "title": "Formula"
+          },
+          "grain": {
+            "items": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Grain",
+            "type": "array"
+          },
+          "key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/MetricRelation"
+          }
+        },
+        "required": [
+          "key",
+          "description",
+          "relation",
+          "grain",
+          "date_column",
+          "formula"
+        ],
+        "title": "MetricDraft",
+        "type": "object"
+      },
+      "MetricDraftRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/MetricDraft"
+          },
+          "expected_catalog_version_id": {
+            "format": "uuid",
+            "title": "Expected Catalog Version Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "exclusiveMaximum": 20.0,
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "definition",
+          "expected_revision",
+          "expected_catalog_version_id"
+        ],
+        "title": "MetricDraftRequest",
+        "type": "object"
+      },
+      "MetricFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Column",
+            "type": "string"
+          },
+          "equals": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Equals",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "equals"
+        ],
+        "title": "MetricFilter",
+        "type": "object"
+      },
+      "MetricReceiptData": {
+        "properties": {
+          "catalog_version_id": {
+            "format": "uuid",
+            "title": "Catalog Version Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "catalog_version_id",
+          "key",
+          "revision",
+          "created_at"
+        ],
+        "title": "MetricReceiptData",
+        "type": "object"
+      },
+      "MetricRelation": {
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Schema",
+            "type": "string"
+          },
+          "table": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "table"
+        ],
+        "title": "MetricRelation",
+        "type": "object"
+      },
       "OrganizationData": {
         "properties": {
           "created_at": {
@@ -1248,6 +1605,11 @@
           "question_submission_available": {
             "default": false,
             "title": "Question Submission Available",
+            "type": "boolean"
+          },
+          "semantic_catalog_available": {
+            "default": false,
+            "title": "Semantic Catalog Available",
             "type": "boolean"
           },
           "source_registration_available": {
@@ -1634,6 +1996,39 @@
         ],
         "title": "SourceScope",
         "type": "string"
+      },
+      "SumFormula": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Column",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "currency_column": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Currency Column",
+            "type": "string"
+          },
+          "operator": {
+            "const": "sum",
+            "title": "Operator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator",
+          "column",
+          "currency_column",
+          "currency"
+        ],
+        "title": "SumFormula",
+        "type": "object"
       }
     }
   },
@@ -3705,6 +4100,365 @@
         "summary": "Change Grant",
         "tags": [
           "data-sources"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/metrics": {
+      "post": {
+        "operationId": "draft_api_v1_data_sources__source_id__metrics_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DraftMetricData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Draft",
+        "tags": [
+          "semantic-metrics"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/metrics/{key}": {
+      "get": {
+        "operationId": "read_api_v1_data_sources__source_id__metrics__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ApprovedMetricData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read",
+        "tags": [
+          "semantic-metrics"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/metrics/{key}/versions/{version_id}/approve": {
+      "post": {
+        "operationId": "approve_api_v1_data_sources__source_id__metrics__key__versions__version_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ApprovedMetricData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "semantic-metrics"
         ]
       }
     },

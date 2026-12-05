@@ -17,6 +17,7 @@ from backend.app.repositories.audit import AuditRepository
 from backend.app.security.authorization import (
     Permission,
     Role,
+    TenantAccess,
     VerifiedIdentity,
     require_permission,
 )
@@ -83,6 +84,27 @@ async def _current_document(
     ):
         raise SourceUnavailable()
     return version, CatalogDocument(version.payload, version.content_sha256)
+
+
+async def load_visible_catalog(
+    session: AsyncSession, access: TenantAccess, fence: SourceAccessFence
+) -> tuple[SchemaVersion, CatalogMetadata]:
+    policy = await session.scalar(
+        select(SourceColumnPolicy).where(
+            SourceColumnPolicy.organization_id == access.organization_id,
+            SourceColumnPolicy.source_id == fence.grant.source_id,
+            SourceColumnPolicy.membership_id == access.membership_id,
+            SourceColumnPolicy.scope == SourceScope.CATALOG_READ.value,
+            SourceColumnPolicy.enabled.is_(True),
+            SourceColumnPolicy.eligibility_revision == fence.grant.revision,
+        )
+    )
+    if policy is None:
+        raise SourceUnavailable()
+    version, document = await _current_document(session, fence)
+    if policy.catalog_version_id != version.id:
+        raise SourceUnavailable()
+    return version, project_catalog(document, policy.policy_payload)
 
 
 class ColumnPolicyService:
@@ -223,22 +245,7 @@ class ColumnPolicyService:
             access, fence = await authorize_source_in_transaction(
                 session, identity, source_id, SourceScope.CATALOG_READ
             )
-            policy = await session.scalar(
-                select(SourceColumnPolicy).where(
-                    SourceColumnPolicy.organization_id == access.organization_id,
-                    SourceColumnPolicy.source_id == source_id,
-                    SourceColumnPolicy.membership_id == access.membership_id,
-                    SourceColumnPolicy.scope == SourceScope.CATALOG_READ.value,
-                    SourceColumnPolicy.enabled.is_(True),
-                    SourceColumnPolicy.eligibility_revision == fence.grant.revision,
-                )
-            )
-            if policy is None:
-                raise SourceUnavailable()
-            version, document = await _current_document(session, fence)
-            if policy.catalog_version_id != version.id:
-                raise SourceUnavailable()
-            metadata = project_catalog(document, policy.policy_payload)
+            version, metadata = await load_visible_catalog(session, access, fence)
             await AuditRepository(session, access).record(
                 SourceAction.CATALOG_READ, "allowed", version.id
             )

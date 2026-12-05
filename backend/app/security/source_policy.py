@@ -12,6 +12,9 @@ class SourceAction(StrEnum):
     COLUMNS_CHANGED = "source.columns.changed"
     CATALOG_READ = "source.catalog.read"
     CREDENTIAL_RESOLVED = "source.credential.resolved"
+    METRIC_DRAFTED = "source.metric.drafted"
+    METRIC_APPROVED = "source.metric.approved"
+    METRIC_READ = "source.metric.read"
 
 
 class SourceScope(StrEnum):

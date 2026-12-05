@@ -72,6 +72,10 @@ proceeds incrementally with verification gates, not repeated approval gates.
   It does not enqueue work, expose leases or generate answers; startup rejects
   worker privileges. [Actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47486446025)
   passed the backend, frontend and connected disposable browser gates.
+- Default-disabled `/metrics` reads approved, versioned business definitions
+  bound to the current source catalog and selected columns. Administrative drafts
+  and exact approvals use the [semantic API](docs/architecture/semantic-metrics.md).
+  No formula, source SQL or model context is executed by this metadata reader.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),

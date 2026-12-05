@@ -5,8 +5,10 @@ test("real authenticated catalog reads expose only explicitly selected stored co
   const email = process.env.QUERYPILOT_TEST_CATALOG_EMAIL;
   const organization = process.env.QUERYPILOT_TEST_CATALOG_ORGANIZATION;
   const source = process.env.QUERYPILOT_TEST_CATALOG_SOURCE;
+  const metricSource = process.env.QUERYPILOT_TEST_METRIC_SOURCE;
+  const metricCatalog = process.env.QUERYPILOT_TEST_METRIC_CATALOG;
   test.skip(!email && !organization && !source, "Requires the explicitly provisioned disposable catalog fixture");
-  if (!email || !organization || !source) throw new Error("The catalog fixture configuration is incomplete");
+  if (!email || !organization || !source || !metricSource || !metricCatalog) throw new Error("The catalog fixture configuration is incomplete");
   await page.goto("/account");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("synthetic catalog browser acceptance password");
@@ -64,4 +66,35 @@ test("real authenticated catalog reads expose only explicitly selected stored co
     request: intake.data, job: null,
   });
   expect(await observed.text()).not.toMatch(/Synthetic browser question|lease_token|ciphertext|wrapped_key/);
+  const metricPath = `/api/v1/data-sources/${metricSource}/metrics`;
+  const draft = await page.request.post(metricPath, { headers, data: {
+    definition: {
+      key: "captured_revenue", description: "Synthetic USD captured payment events.",
+      relation: { schema: "ledger", table: "entries" }, grain: ["id"], date_column: "event_time",
+      formula: { operator: "sum", column: "amount", currency_column: "currency", currency: "USD" },
+      dimensions: [{ name: "region", column: "region" }], filters: [{ column: "status", equals: "captured" }],
+    }, expected_revision: 0, expected_catalog_version_id: metricCatalog,
+  } });
+  expect(draft.status()).toBe(201);
+  const metric = z.object({ data: z.object({ id: z.uuid(), revision: z.literal(1) }) }).parse(await draft.json());
+  expect((await page.request.get(`${metricPath}/captured_revenue`)).status()).toBe(403);
+  const approval = await page.request.post(
+    `${metricPath}/captured_revenue/versions/${metric.data.id}/approve`,
+    { headers, data: { expected_revision: 1, expected_catalog_version_id: metricCatalog } },
+  );
+  expect(approval.status()).toBe(200);
+  const approved = await page.request.get(`${metricPath}/captured_revenue`);
+  expect(approved.status()).toBe(200);
+  expect(approved.headers()["cache-control"]).toBe("no-store");
+  expect(z.object({ data: z.unknown() }).parse(await approved.json()).data).toEqual(
+    z.object({ data: z.unknown() }).parse(await approval.json()).data,
+  );
+  await page.getByRole("link", { name: "Metrics", exact: true }).click();
+  await page.getByLabel("Metric source UUID").fill(metricSource);
+  await page.getByLabel("Metric key", { exact: true }).fill("captured_revenue");
+  await page.getByRole("button", { name: "Read approved metric" }).click();
+  await expect(page.getByRole("heading", { name: "captured_revenue", exact: true })).toBeVisible();
+  await expect(page.getByText("No query or analytical result has been generated.", { exact: true })).toBeVisible();
+  await page.getByLabel("Metric key", { exact: true }).fill("different_metric");
+  await expect(page.getByRole("heading", { name: "captured_revenue", exact: true })).toHaveCount(0);
 });

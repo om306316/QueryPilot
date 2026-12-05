@@ -163,6 +163,7 @@ jobs:
           QUERYPILOT_CATALOG_METADATA_ENABLED: "true"
           QUERYPILOT_QUESTION_SUBMISSION_ENABLED: "true"
           QUERYPILOT_INTAKE_REGISTRATION_ENABLED: "true"
+          QUERYPILOT_SEMANTIC_CATALOG_ENABLED: "true"
         run: |
           docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U querypilot -d querypilot <<'SQL'
           GRANT SELECT ON source_catalog_heads, schema_versions TO querypilot_browser;
@@ -173,12 +174,15 @@ jobs:
           GRANT SELECT (id, organization_id, creator_membership_id, slot, created_at)
             ON analysis_questions TO querypilot_browser;
           GRANT SELECT, INSERT ON analysis_requests TO querypilot_browser;
+          GRANT SELECT, INSERT ON metric_versions, metric_approvals TO querypilot_browser;
           GRANT SELECT (id, organization_id, creator_membership_id, status, revision,
             created_at, deadline_at, lease_expires_at, finished_at, reason,
             max_model_calls, max_reported_tokens) ON analysis_jobs TO querypilot_browser;
           SQL
           fixture="$(docker compose run --rm --volume "$PWD/infrastructure:/app/infrastructure:ro" -e QUERYPILOT_ENVIRONMENT=test migrate python -m infrastructure.scripts.seed_catalog_browser --confirm-disposable-database)"
           echo "QUERYPILOT_TEST_CATALOG_EMAIL=$(echo "$fixture" | jq -er .email)" >> "$GITHUB_ENV"
+          echo "QUERYPILOT_TEST_METRIC_SOURCE=$(echo "$fixture" | jq -er .metric_source_id)" >> "$GITHUB_ENV"
+          echo "QUERYPILOT_TEST_METRIC_CATALOG=$(echo "$fixture" | jq -er .metric_catalog_version_id)" >> "$GITHUB_ENV"
           echo "QUERYPILOT_TEST_CATALOG_ORGANIZATION=$(echo "$fixture" | jq -er .organization_id)" >> "$GITHUB_ENV"
           echo "QUERYPILOT_TEST_CATALOG_SOURCE=$(echo "$fixture" | jq -er .source_id)" >> "$GITHUB_ENV"
           export QUERYPILOT_QUESTION_WRAPPING_KEY="$(openssl rand -base64 32)"

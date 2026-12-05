@@ -41,6 +41,8 @@ class BrowserCatalogFixture:
     email: str
     organization_id: UUID
     source_id: UUID
+    metric_source_id: UUID
+    metric_catalog_version_id: UUID
 
 
 async def seed(
@@ -64,23 +66,22 @@ async def seed(
         "browser-fixture",
         environment="test",
     )
-    source = await SourceCredentialService(
+    sources = SourceCredentialService(
         sessions,
         CredentialEncryptor(keys),
         allowed_endpoints=frozenset({("db.example.com", 5432)}),
-    ).register(
-        identity,
-        PostgresSourceRegistration(
-            name="Synthetic catalog browser source",
-            host="db.example.com",
-            port=5432,
-            database_name="synthetic",
-            credentials=PostgresCredentials(
-                username="synthetic_unused_reader",
-                password="synthetic_unused_password",
-            ),
+    )
+    registration = PostgresSourceRegistration(
+        name="Synthetic catalog browser source",
+        host="db.example.com",
+        port=5432,
+        database_name="synthetic",
+        credentials=PostgresCredentials(
+            username="synthetic_unused_reader",
+            password="synthetic_unused_password",
         ),
     )
+    source = await sources.register(identity, registration)
     grants = SourceGrantService(sessions)
     await grants.change(
         identity,
@@ -126,7 +127,51 @@ async def seed(
         expected_eligibility_revision=1,
         expected_catalog_version_id=published.id,
     )
-    return BrowserCatalogFixture(email, identity.organization_id, source.id)
+    metric_source = await sources.register(
+        identity, registration.model_copy(update={"name": "Synthetic metric browser source"})
+    )
+    await grants.change(
+        identity,
+        metric_source.id,
+        access.membership_id,
+        SourceScope.CATALOG_READ,
+        enabled=True,
+        expected_revision=0,
+        expected_membership_revision=1,
+        expected_source_revision=1,
+    )
+    metric_fence = await grants.authorize(identity, metric_source.id, SourceScope.CATALOG_READ)
+    metric_relation = RelationName("ledger", "entries")
+    metric_columns = (
+        DiscoveredColumn("id", "bigint", False),
+        DiscoveredColumn("event_time", "timestamp with time zone", False),
+        DiscoveredColumn("amount", "numeric(18,2)", False),
+        DiscoveredColumn("currency", "text", False),
+        DiscoveredColumn("status", "text", False),
+        DiscoveredColumn("region", "text", False),
+    )
+    metric_version = await SchemaCatalogService(sessions).publish(
+        identity,
+        metric_source.id,
+        encode_catalog_document(
+            DiscoveredCatalog((DiscoveredRelation(metric_relation, metric_columns, ("id",)),), ())
+        ),
+        expected_fence=metric_fence,
+        expected_revision=0,
+    )
+    await ColumnPolicyService(sessions).grant(
+        identity,
+        metric_source.id,
+        access.membership_id,
+        SourceScope.CATALOG_READ,
+        (RelationColumns(metric_relation, tuple(column.name for column in metric_columns)),),
+        expected_revision=0,
+        expected_eligibility_revision=1,
+        expected_catalog_version_id=metric_version.id,
+    )
+    return BrowserCatalogFixture(
+        email, identity.organization_id, source.id, metric_source.id, metric_version.id
+    )
 
 
 async def run(confirm_disposable: bool) -> None:

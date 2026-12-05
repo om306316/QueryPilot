@@ -313,6 +313,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-sources/{source_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft */
+        post: operations["draft_api_v1_data_sources__source_id__metrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-sources/{source_id}/metrics/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_v1_data_sources__source_id__metrics__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-sources/{source_id}/metrics/{key}/versions/{version_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_data_sources__source_id__metrics__key__versions__version_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intake-requests/{request_id}": {
         parameters: {
             query?: never;
@@ -487,6 +538,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ApprovedMetricData */
+        ApprovedMetricData: {
+            /**
+             * Approval Id
+             * Format: uuid
+             */
+            approval_id: string;
+            definition: components["schemas"]["MetricDraft"];
+            version: components["schemas"]["MetricReceiptData"];
+        };
         /** AuditData */
         AuditData: {
             /** Action */
@@ -619,10 +680,56 @@ export interface components {
             /** Table */
             table: string;
         };
+        /** CountFormula */
+        CountFormula: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operator: "count_rows";
+        };
         /** CsrfData */
         CsrfData: {
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** DraftMetricData */
+        DraftMetricData: {
+            /**
+             * Catalog Version Id
+             * Format: uuid
+             */
+            catalog_version_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * State
+             * @default draft
+             * @constant
+             */
+            state: "draft";
+        };
+        /** Envelope[ApprovedMetricData] */
+        Envelope_ApprovedMetricData_: {
+            data: components["schemas"]["ApprovedMetricData"];
+            meta: components["schemas"]["Meta"];
         };
         /** Envelope[AuditPreview] */
         Envelope_AuditPreview_: {
@@ -642,6 +749,11 @@ export interface components {
         /** Envelope[CsrfData] */
         Envelope_CsrfData_: {
             data: components["schemas"]["CsrfData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[DraftMetricData] */
+        Envelope_DraftMetricData_: {
+            data: components["schemas"]["DraftMetricData"];
             meta: components["schemas"]["Meta"];
         };
         /** Envelope[HealthData] */
@@ -932,6 +1044,105 @@ export interface components {
             /** Request Id */
             request_id: string;
         };
+        /** MetricApprovalRequest */
+        MetricApprovalRequest: {
+            /**
+             * Expected Catalog Version Id
+             * Format: uuid
+             */
+            expected_catalog_version_id: string;
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** MetricDimension */
+        MetricDimension: {
+            /** Column */
+            column: string;
+            /** Name */
+            name: string;
+        };
+        /** MetricDraft */
+        MetricDraft: {
+            /** Date Column */
+            date_column: string;
+            /** Description */
+            description: string;
+            /**
+             * Dimensions
+             * @default []
+             */
+            dimensions: components["schemas"]["MetricDimension"][];
+            /**
+             * Filters
+             * @default []
+             */
+            filters: components["schemas"]["MetricFilter"][];
+            /**
+             * Format Version
+             * @default 1
+             * @constant
+             */
+            format_version: 1;
+            /** Formula */
+            formula: components["schemas"]["SumFormula"] | components["schemas"]["CountFormula"];
+            /** Grain */
+            grain: string[];
+            /** Key */
+            key: string;
+            relation: components["schemas"]["MetricRelation"];
+        };
+        /** MetricDraftRequest */
+        MetricDraftRequest: {
+            definition: components["schemas"]["MetricDraft"];
+            /**
+             * Expected Catalog Version Id
+             * Format: uuid
+             */
+            expected_catalog_version_id: string;
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** MetricFilter */
+        MetricFilter: {
+            /** Column */
+            column: string;
+            /** Equals */
+            equals: string;
+        };
+        /** MetricReceiptData */
+        MetricReceiptData: {
+            /**
+             * Catalog Version Id
+             * Format: uuid
+             */
+            catalog_version_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** MetricRelation */
+        MetricRelation: {
+            /** Schema */
+            schema: string;
+            /** Table */
+            table: string;
+        };
         /** OrganizationData */
         OrganizationData: {
             /**
@@ -1000,6 +1211,11 @@ export interface components {
              * @default false
              */
             question_submission_available: boolean;
+            /**
+             * Semantic Catalog Available
+             * @default false
+             */
+            semantic_catalog_available: boolean;
             /**
              * Source Registration Available
              * @default false
@@ -1182,6 +1398,20 @@ export interface components {
          * @enum {string}
          */
         SourceScope: "catalog.read" | "query.execute";
+        /** SumFormula */
+        SumFormula: {
+            /** Column */
+            column: string;
+            /** Currency */
+            currency: string;
+            /** Currency Column */
+            currency_column: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            operator: "sum";
+        };
     };
     responses: never;
     parameters: never;
@@ -2882,6 +3112,272 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_SourceGrantData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    draft_api_v1_data_sources__source_id__metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetricDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DraftMetricData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    read_api_v1_data_sources__source_id__metrics__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ApprovedMetricData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    approve_api_v1_data_sources__source_id__metrics__key__versions__version_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                key: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetricApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ApprovedMetricData_"];
                 };
             };
             /** @description Unauthorized */

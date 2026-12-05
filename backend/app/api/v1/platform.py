@@ -14,6 +14,8 @@ async def platform(request: Request) -> Envelope[PlatformData]:
             source_registration_available=getattr(request.app.state, "sources", None) is not None,
             catalog_metadata_available=getattr(request.app.state, "catalogs", None) is not None,
             intake_registration_available=getattr(request.app.state, "intake", None) is not None,
+            semantic_catalog_available=getattr(request.app.state, "semantic_metrics", None)
+            is not None,
             question_submission_available=getattr(request.app.state, "question_writer", None)
             is not None,
         ),

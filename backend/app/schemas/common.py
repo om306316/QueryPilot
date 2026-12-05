@@ -37,3 +37,4 @@ class PlatformData(BaseModel):
     catalog_metadata_available: bool = False
     question_submission_available: bool = False
     intake_registration_available: bool = False
+    semantic_catalog_available: bool = False

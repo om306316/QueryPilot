@@ -23,6 +23,7 @@ from backend.app.api.v1.intake_requests import router as intake_router
 from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
 from backend.app.api.v1.questions import router as questions_router
+from backend.app.api.v1.semantic_metrics import router as metrics_router
 from backend.app.api.v1.sources import router as sources_router
 from backend.app.connectors.credentials import CredentialEncryptor, DevelopmentKeyManager
 from backend.app.core.config import Settings, get_settings
@@ -50,6 +51,7 @@ from backend.app.services.analysis_requests import AnalysisRequestRegistry
 from backend.app.services.column_policy import ColumnPolicyService
 from backend.app.services.health import HealthService
 from backend.app.services.intake_inventory import IntakeInventory
+from backend.app.services.semantic_metrics import SemanticMetricService
 from backend.app.services.source_credentials import SourceCredentialService
 
 logger = structlog.get_logger()
@@ -98,6 +100,9 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
                 if config.catalog_metadata_enabled:
                     await require_metadata_only_catalog_role(engine)
                     app.state.catalogs = ColumnPolicyService(sessions)
+                if config.semantic_catalog_enabled:
+                    await require_metadata_only_catalog_role(engine)
+                    app.state.semantic_metrics = SemanticMetricService(sessions)
                 if config.question_submission_enabled:
                     await require_question_writer_role(engine)
                     if config.question_wrapping_key is None:
@@ -170,6 +175,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(catalogs_router)
     app.include_router(questions_router)
     app.include_router(intake_router)
+    app.include_router(metrics_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:
