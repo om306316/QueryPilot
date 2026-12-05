@@ -60,7 +60,11 @@ async def checkpoints(fixture, services, policy=None):
 
 async def count(fixture):
     async with async_sessionmaker(fixture.engine).begin() as session:
-        return await session.scalar(select(func.count()).select_from(IntakeCheckpoint))
+        return await session.scalar(
+            select(func.count())
+            .select_from(IntakeCheckpoint)
+            .where(IntakeCheckpoint.organization_id == fixture.organizations[0])
+        )
 
 
 def test_checkpoint_roundtrip_is_immutable_wrap_only_and_not_job_completion() -> None:
@@ -321,21 +325,23 @@ def test_stale_request_revisions_cannot_produce_checkpoints(revision: str) -> No
     async def run() -> None:
         async with database() as fixture, questions(fixture) as services:
             _, _, lease, writer, _ = await checkpoints(fixture, services)
+            identity = fixture.identity()
             async with async_sessionmaker(fixture.engine).begin() as session:
                 if revision == "user":
                     await session.execute(
                         update(User)
                         .where(User.id == fixture.users[0])
-                        .values(authentication_revision=User.authentication_revision + 1)
+                        .values(auth_revision=User.auth_revision + 1)
                     )
+                    identity = replace(identity, auth_revision=2)
                 else:
                     await session.execute(
                         update(Membership)
                         .where(Membership.id == fixture.memberships[0])
-                        .values(authorization_revision=Membership.authorization_revision + 1)
+                        .values(revision=Membership.revision + 1)
                     )
             with pytest.raises(AccessDenied):
-                await writer.create(fixture.identity(), lease, payload())
+                await writer.create(identity, lease, payload())
             assert await count(fixture) == 0
 
     asyncio.run(run())
