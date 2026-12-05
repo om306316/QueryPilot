@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Protected exact metric plan contracts: integration pending
+## Protected exact metric plan contracts: accepted
 
 `services/metric_plan_payloads.py` defines a bounded, frozen, versioned internal
 SQL plan payload with exact source/credential/grant/column/catalog/metric/approval
@@ -41,7 +41,13 @@ candidate golden path additionally checks serialization of actual current pins.
 No PostgreSQL staging row, execution artifact signature, approval, source query
 dispatch or API/worker registration is added. Immutable native storage/current
 revalidation and independent source isolation/execution/result gates remain.
-Actual integration acceptance is pending.
+Actual [Actions 47526189990](https://github.com/om306316/QueryPilot/actions/runs/47526189990)
+passed every job at `1ed0050a1fd02db1dd9ab91d5cefd1ff9786d6be`:
+**1231 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This accepts lossless plan protection and actual current candidate pin
+serialization, plus unchanged SQL admission, source estimates, migrations/drift,
+TLS, Redis worker, Compose and browser gates. No live model/customer-source
+call, native SQL staging or analytical execution was enabled.
 Local backend: **814 passed,417 PostgreSQL skips**, Ruff check/format, strict
 mypy **142 application files**, OpenAPI generation and diff checks passed.
 
