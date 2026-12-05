@@ -66,6 +66,12 @@ proceeds incrementally with verification gates, not repeated approval gates.
   shows only a storage receipt. It does not queue analysis or dispatch a model.
   [Activation and storage limits](docs/architecture/analysis-questions.md#default-disabled-development-submission)
   require an explicit external wrapping key and a write-only question role.
+- Independent default-disabled
+  [intake registration and observation](docs/architecture/analysis-questions.md#owner-scoped-intake-registration-and-observation)
+  adds idempotent owner request receipts and optional stored job metadata.
+  It does not enqueue work, expose leases or generate answers; startup rejects
+  worker privileges. [Actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47486446025)
+  passed the backend, frontend and connected disposable browser gates.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),

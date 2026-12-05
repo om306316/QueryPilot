@@ -1620,7 +1620,7 @@ dependency audits, generated contracts and Docker acceptance passed.
 Main remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`.
 No source/model dispatch, paid provisioning or PR is introduced.
 
-## Owner intake registration and job observation: acceptance pending
+## Owner intake registration and job observation: accepted
 
 `services/intake_inventory.py` selects only owner-scoped request/job metadata,
 never ciphertext or lease tokens. `api/v1/intake_requests.py` adds separate
@@ -1644,5 +1644,12 @@ passed backend and frontend; connected browser registration received the correct
 429 because the earlier browser stage had consumed the shared ten-per-minute
 peer budget. CI now waits 61 seconds between these disposable independent stages,
 preserving the production limiter, test assertions and no-retry behavior.
-Corrected cloud acceptance is pending. See
+Corrected [Actions 47486446025](https://github.com/om306316/QueryPilot/actions/runs/47486446025)
+passed all jobs at `fe9b1f1aa00800e27d9da4850acc9a41b1411cda`: **1060 backend/AI
+cases, 42 frontend cases and three connected Chromium cases across two stages**,
+plus migrations/drift, TLS, Redis worker, Compose, audits and generated contracts.
+The observer works with explicit metadata column SELECT and no job-token or
+mutation grant. The runtime role guard also passed against actual PostgreSQL.
+`main` remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`.
+No source/model dispatch, paid provisioning or PR is introduced. See
 [precise grants and limitations](architecture/analysis-questions.md#owner-scoped-intake-registration-and-observation).

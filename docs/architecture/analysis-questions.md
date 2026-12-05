@@ -139,6 +139,13 @@ guard plus rejection of lease-token SELECT and any job mutation privileges.
 UI lifecycle and cancellation will require a distinct runner-safe control
 boundary rather than handing the browser or API a worker lease.
 
+Actual [Actions 47486446025](https://github.com/om306316/QueryPilot/actions/runs/47486446025)
+accepted this adapter at `fe9b1f1aa00800e27d9da4850acc9a41b1411cda`:
+1060 backend/AI cases, 42 frontend cases and three connected Chromium cases
+across the default-off and enabled disposable stages. The enabled flow registers
+and replays the encrypted input's request, then observes `job: null`; no worker
+was started for that analytical request.
+
 ## Explicit limitations
 
 The initial immutable store permits **100 lifetime questions per membership**,
