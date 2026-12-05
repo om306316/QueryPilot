@@ -19,7 +19,14 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Trusted plain-EXPLAIN driver: native acceptance pending
+## Trusted plain-EXPLAIN driver: accepted
+
+Corrected implementation `e0c877e263eeac91dbb2cbd5825d08ce8f70e3d9` passed
+[Actions 47556866797](https://github.com/om306316/QueryPilot/actions/runs/47556866797):
+1,505 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All eighteen driver cases passed, including real forced-policy EXPLAIN and the
+unchanged no-SELECT assertion.
 
 Initial [Actions 47555843755](https://github.com/om306316/QueryPilot/actions/runs/47555843755)
 at `1bac08b147afa89ae0a1181a8bfb24019b19ae77` passed migrations/drift,
@@ -27,7 +34,7 @@ frontend/containers and 1,504 cases. The one actual-source driver case correctly
 failed the existing reader guard because its new disposable database retained
 PostgreSQL's default PUBLIC temporary-table privilege. The fixture now revokes
 CREATE/TEMPORARY on only that disposable database; production reader checks
-and original no-SELECT assertions remain unchanged. Corrected acceptance is pending.
+and original no-SELECT assertions remain unchanged. Corrected acceptance passed above.
 
 `services/source_probe_driver.py` resolves credentials exactly once for an owned
 issued probe, independently re-reads the protected statement and exact mapping,
@@ -61,7 +68,7 @@ fixtures include the new FK child without changing original guard assertions.
 
 Full local gates: 945 passes, 560 native skips; Ruff/format, mypy 164,
 OpenAPI export and diff checks passed. Actual migration/drift and native
-integration acceptance is pending. No live model/customer-source calls,
+integration acceptance passed above. No live model/customer-source calls,
 default dispatch, paid resources or SELECT activation were added.
 
 ## Immutable protected estimate staging: accepted
