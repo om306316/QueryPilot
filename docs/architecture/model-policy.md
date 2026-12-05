@@ -134,7 +134,9 @@ Issuance remains potential external work, not proof of an HTTP request or actual
 usage. This increment does not construct a provider or decrypt question/key
 material. The existing question-only key resolver explicitly rejects a
 metric-scoped effect before unwrap, and an independent database INSERT guard
-blocks using the old key-resolution ledger for that scope. A separately scoped
-key/dispatcher path must be completed before activating combined payloads.
+blocks using the old question-only resolution shape for that scope. The
+[explicit metric key path](model-credentials.md#explicit-metric-scoped-resolution)
+now adds exact scope/current-authority resolution without changing the original
+default. The combined payload builder/dispatcher remains required before activation.
 There is no runtime graph dispatch, schema inventory consent, source query or
 automatic retry introduced by this marker.

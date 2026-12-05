@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Explicit metric-scoped key resolution: local gates passed, integration pending
+
+`ModelKeyResolver.resolve_metric` requires an exact metric consent UUID and
+preserves the question-only `resolve` operation. Both use the original current
+owner/lease/profile/credential, unobserved and once-only checks. The scoped path
+reauthorizes current source/catalog/columns/definition before unwrap and again
+after crypto, clips the secret deadline to metric consent, and commits its
+scope-bound immutable resolution and distinct audit before returning.
+Migration24 adds an owner-bound optional consent FK and replaces the blanket
+question-key scope guard with exact effect/resolution scope matching plus an
+independent current metadata guard. Original key authority guards still run.
+No model client, question reader, dispatcher or analytical worker is activated.
+
+Four offline cases reject invalid explicit consent IDs before opening a
+transaction or silently falling back to question scope; the same check fixes
+the directly related explicit issuance operation. Twelve PostgreSQL cases cover
+exact once-only resolution, no implicit upgrade/downgrade, stale source grants,
+columns and approvals, cancelled/observed jobs, post-crypto invalidation,
+independent missing/wrong/revoked scope checks and deferred audit rollback.
+Reader metadata grants do not include source credential ciphertext.
+Local backend: **748 passed,381 PostgreSQL skips**, Ruff check/format and strict
+mypy **136 application files** passed. Actual migration/PostgreSQL acceptance
+is pending; local skips are not proof of those behaviors.
+OpenAPI generation, frontend generated contracts/typecheck/lint, all **47 cases
+in one single-worker run**, production build and diff checks also passed.
+Existing upstream Zod annotation and Vite chunk-size warnings remain unchanged.
+[Scope and remaining delivery gates](architecture/model-credentials.md#explicit-metric-scoped-resolution).
+
 ## Metric-scoped issued markers: accepted
 
 The model-effect ledger adds a separate `mark_metric_issued` operation and

@@ -74,9 +74,19 @@ class ModelKeyResolution(Base):
             ["model_credentials.organization_id", "model_credentials.id"],
             name="fk_model_resolution_credential_tenant",
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "creator_membership_id", "metric_consent_id"],
+            [
+                "metric_model_consents.organization_id",
+                "metric_model_consents.creator_membership_id",
+                "metric_model_consents.id",
+            ],
+            name="fk_model_resolution_metric_consent_owner",
+        ),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     organization_id: Mapped[UUID] = mapped_column(Uuid)
     creator_membership_id: Mapped[UUID] = mapped_column(Uuid)
     credential_id: Mapped[UUID] = mapped_column(Uuid)
+    metric_consent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

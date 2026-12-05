@@ -1,4 +1,4 @@
-# Protected model keys and question-only classification
+# Protected model keys and explicitly scoped resolution
 
 ## Implemented internal boundary
 
@@ -44,6 +44,36 @@ only in `generate`, not construction/context entry. The classifier:
   generated SQL, numerical answer, source execution or job-success transition.
   The classifier now closes intake authority atomically with its non-candidate
   checkpoint using `intake_stopped`; that state is not analytical success.
+
+## Explicit metric-scoped resolution
+
+The original `ModelKeyResolver.resolve` remains question-text-only.
+`resolve_metric` separately requires the exact single-metric consent UUID on
+the issued marker; neither operation upgrades or downgrades the other scope.
+Missing or invalid explicit consent IDs reject before transaction/unwrap rather
+than defaulting to question-only behavior. The explicit issuance operation
+enforces the same invariant.
+
+The scoped resolver reuses all original current owner, lease, unobserved,
+once-only, profile, sealed descriptor and credential registrar checks. It loads
+the exact current metadata consent/source/catalog/column/approved-definition
+pins before decrypting and again after crypto, clips the deadline to that consent,
+and commits an immutable scope-bound resolution plus distinct audit before
+returning a masked `ResolvedMetricModelKey`. An audit-commit failure cannot
+release the secret receipt. The reader needs selected metadata table permissions,
+not source credential ciphertext.
+
+Migration24 adds the owner-bound optional metric-consent foreign key on
+resolution records. NULL preserves old rows and defaults. The scope guard
+requires exact agreement with the immutable issued effect and independently
+checks current metadata authority for non-NULL scope. All original key
+resolution/job/profile/credential guards and immutability remain in force.
+
+This is internal key authorization, not a payload builder or proof of a model
+request. A combined dispatcher still needs protected question delivery, exact
+single-definition payload construction, fresh authority checks immediately
+before send, existing cost/lease/cancellation gates and conservative accounting.
+No default model client, worker/API dispatch or live analytical graph is enabled.
 
 ## Explicit limitations
 

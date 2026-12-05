@@ -20,6 +20,7 @@ from backend.app.security.model_policy import ProviderProfile
 class ModelCredentialAction(StrEnum):
     REGISTERED = "model.credential.registered"
     RESOLVED = "model.credential.resolved"
+    METRIC_RESOLVED = "model.credential.metric_resolved"
 
 
 class ModelCredentialProtectionError(Exception):
@@ -131,3 +132,14 @@ class ResolvedModelKey:
     credential_version_id: UUID
     expires_at: datetime
     settings: ModelProviderSettings = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ResolvedMetricModelKey:
+    credential_version_id: UUID
+    expires_at: datetime
+    settings: ModelProviderSettings = field(repr=False)
+    metric_consent_id: UUID
+    scope: Literal["question_and_single_metric_definition"] = (
+        "question_and_single_metric_definition"
+    )

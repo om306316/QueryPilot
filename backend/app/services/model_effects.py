@@ -64,6 +64,8 @@ class ModelEffectLedger:
         settings: ModelProviderSettings,
         credential_version_id: UUID,
     ) -> MetricModelEffectReceipt:
+        if not isinstance(metric_consent_id, UUID):
+            raise ModelPolicyUnavailable()
         issued = await self._mark_issued(
             identity,
             lease,

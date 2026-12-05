@@ -23,6 +23,7 @@ from backend.app.security.model_credentials import (
     ModelKeyDecryptor,
     ModelKeyEncryptor,
     ModelKeyReceipt,
+    ResolvedMetricModelKey,
     ResolvedModelKey,
 )
 from backend.app.security.model_policy import (
@@ -37,6 +38,7 @@ from backend.app.services.analysis_jobs import (
     require_current_request,
 )
 from backend.app.services.analysis_questions import load_question_owner
+from backend.app.services.metric_model_consent import load_metric_model_consent
 from backend.app.services.model_attempts import load_model_attempt
 from backend.app.services.model_policy import load_question_consent
 
@@ -135,7 +137,7 @@ class ModelKeyWriter:
 
 
 class ModelKeyResolver:
-    """Question-only unwrap capability, restricted to an exact live issued effect."""
+    """Explicit scoped unwrap, restricted to exact live issued effects."""
 
     def __init__(
         self, sessions: async_sessionmaker[AsyncSession], decryptor: ModelKeyDecryptor
@@ -144,6 +146,38 @@ class ModelKeyResolver:
 
     async def resolve(
         self, identity: VerifiedIdentity, lease: JobLease, effect_id: UUID
+    ) -> ResolvedModelKey:
+        return await self._resolve(identity, lease, effect_id)
+
+    async def resolve_metric(
+        self,
+        identity: VerifiedIdentity,
+        lease: JobLease,
+        effect_id: UUID,
+        metric_consent_id: UUID,
+    ) -> ResolvedMetricModelKey:
+        if not isinstance(metric_consent_id, UUID):
+            raise ModelPolicyUnavailable()
+        resolved = await self._resolve(
+            identity,
+            lease,
+            effect_id,
+            metric_consent_id=metric_consent_id,
+        )
+        return ResolvedMetricModelKey(
+            resolved.credential_version_id,
+            resolved.expires_at,
+            resolved.settings,
+            metric_consent_id,
+        )
+
+    async def _resolve(
+        self,
+        identity: VerifiedIdentity,
+        lease: JobLease,
+        effect_id: UUID,
+        *,
+        metric_consent_id: UUID | None = None,
     ) -> ResolvedModelKey:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
@@ -174,10 +208,25 @@ class ModelKeyResolver:
             if (
                 effect is None
                 or effect.consent_id != consent.id
-                or effect.metric_consent_id is not None
+                or effect.metric_consent_id != metric_consent_id
                 or effect.dispatch_deadline_at <= now
             ):
                 raise ModelPolicyUnavailable()
+            metric_deadline = consent.expires_at
+            if metric_consent_id is not None:
+                metadata, _, metric_profile = await load_metric_model_consent(
+                    session,
+                    identity,
+                    job.id,
+                    expected_consent_id=metric_consent_id,
+                )
+                if (
+                    metadata.question_consent_id != consent.id
+                    or metadata.profile_id != profile.id
+                    or metric_profile != descriptor
+                ):
+                    raise ModelPolicyUnavailable()
+                metric_deadline = metadata.expires_at
             if (
                 await session.scalar(
                     select(ModelAttemptObservation.id).where(
@@ -223,6 +272,13 @@ class ModelKeyResolver:
                 raise ModelCredentialProtectionError() from None
             if payload.profile != descriptor:
                 raise ModelCredentialProtectionError()
+            if metric_consent_id is not None:
+                await load_metric_model_consent(
+                    session,
+                    identity,
+                    job.id,
+                    expected_consent_id=metric_consent_id,
+                )
             deadline = min(
                 effect.dispatch_deadline_at,
                 job.lease_expires_at,
@@ -230,6 +286,7 @@ class ModelKeyResolver:
                 consent.expires_at,
                 profile.expires_at,
                 credential.expires_at,
+                metric_deadline,
             )
             seconds = (deadline - await database_clock(session)).total_seconds()
             if seconds < 0.05:
@@ -254,11 +311,16 @@ class ModelKeyResolver:
                     organization_id=access.organization_id,
                     creator_membership_id=access.membership_id,
                     credential_id=credential.id,
+                    metric_consent_id=metric_consent_id,
                     created_at=await database_clock(session),
                 )
             )
             await session.flush()
             await AuditRepository(session, access).record(
-                ModelCredentialAction.RESOLVED, "allowed", effect_id
+                ModelCredentialAction.METRIC_RESOLVED
+                if metric_consent_id is not None
+                else ModelCredentialAction.RESOLVED,
+                "allowed",
+                effect_id,
             )
             return ResolvedModelKey(credential.id, deadline, settings)
