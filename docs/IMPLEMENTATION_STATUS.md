@@ -49,6 +49,11 @@ First [Actions 47504491132](https://github.com/om306316/QueryPilot/actions/runs/
 passed frontend and containers but failed the new PostgreSQL fixture: it retained
 an ORM consent object after its session expired. The fixture now selects only
 the UUID; actual backend acceptance remains pending until the corrected run.
+Second [Actions 47505145929](https://github.com/om306316/QueryPilot/actions/runs/47505145929)
+passed frontend/containers and **1128 backend/AI cases**; one permission-probe
+assertion used the wrong source credential table name. It now uses the mapped
+`CredentialVersion.ciphertext` column, so a missing table cannot masquerade as
+the required permission denial. Full acceptance remains pending.
 [Scope and remaining delivery gates](architecture/model-credentials.md#explicit-metric-scoped-resolution).
 
 ## Metric-scoped issued markers: accepted

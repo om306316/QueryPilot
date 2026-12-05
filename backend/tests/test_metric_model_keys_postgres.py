@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from backend.app.models import ModelKeyResolution, ModelQuestionConsent
+from backend.app.models import CredentialVersion, ModelKeyResolution, ModelQuestionConsent
 from backend.app.security.analysis_jobs import StaleJobLease
 from backend.app.security.catalog_columns import RelationColumns
 from backend.app.security.model_attempts import ModelObservation
@@ -151,7 +151,7 @@ def test_exact_metric_key_scope_commits_once_and_never_implicitly_downgrades() -
                 assert stored is not None and stored.metric_consent_id == metadata.id
             with pytest.raises(DBAPIError, match="permission denied"):
                 async with inputs.reads.begin() as session:
-                    await session.execute(text("SELECT ciphertext FROM source_credentials"))
+                    await session.execute(select(CredentialVersion.ciphertext))
 
     asyncio.run(run())
 
