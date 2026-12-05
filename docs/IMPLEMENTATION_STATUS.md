@@ -1304,7 +1304,7 @@ This codec does not persist outputs, prove ledger/evidence agreement or complete
 a job. Atomic outcome/audit/finalization, restricted readers and worker delivery
 remain unimplemented. It does not add a new KMS or process-isolation boundary.
 
-## Encrypted intake checkpoints: implementation, integration pending
+## Encrypted intake checkpoints: verified independent persistence
 
 Migration `0015_intake_checkpoints`, models/services `analysis_outcomes.py` and
 `test_intake_checkpoints_postgres.py` add one immutable encrypted checkpoint per
@@ -1314,7 +1314,17 @@ expiry after job-lock acquisition and reject fabricated accounting.
 Parent immutability tests include the new referencing table so FK errors cannot
 masquerade as trigger acceptance. See [the checkpoint boundary](architecture/intake-checkpoints.md).
 
-Local Ruff/mypy passed (111 files); the current regression gate passed
-636 cases with PostgreSQL cases skipped. Actual migration/drift/RLS/transaction
-acceptance is pending. No analytical success state, dispatch or graph delivery
-has been enabled.
+Local Ruff/mypy passed (111 files); the regression gate passed **636 cases /
+204 PostgreSQL skips**, with unchanged OpenAPI. Actual
+[Actions run 47455163748](https://github.com/om306316/QueryPilot/actions/runs/47455163748)
+passed every job at `6bd528a70bf36f2bb84390c91aff8f427a9f20dd`: **840 backend/AI
+cases**, frontend, migration/drift, restricted PostgreSQL ownership/immutability/
+accounting/commit/lock-expiry cases, source TLS fixture, Redis worker, dependency
+audits and pip-checked Docker/Compose/Chromium.
+
+The initial run was superseded by workflow concurrency after two acceptance-test
+corrections: existing identity revision field names and organization-scoped counts
+for the retained-actor fixture. It is not counted as acceptance. Both code pushes
+passed the included-allowance guard with fully discounted Linux usage and zero
+net cost; metering can lag. Main/private visibility remain unchanged.
+No analytical success state, dispatch or graph delivery has been enabled.

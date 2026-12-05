@@ -121,6 +121,11 @@ adds immutable budgets and reservations, unknown-usage blocking and append-only
 settlement, without authorizing or dispatching a provider request.
 Its [actual PostgreSQL acceptance](https://github.com/om306316/QueryPilot/actions/runs/47452414239)
 passed 806 backend/AI cases, 32 frontend cases and all integration gates.
+An independent [encrypted intake checkpoint store](docs/architecture/intake-checkpoints.md)
+persists owner/lease-bound stage outcomes and frozen accounting snapshots.
+Its [actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47455163748)
+passed 840 backend/AI cases and all integration gates. Checkpoints are not
+analytical answers, job completion or worker delivery.
 
 ## Architecture and technology
 
