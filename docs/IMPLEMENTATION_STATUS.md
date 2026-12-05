@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Explicit protected source tenant mappings: integration pending
+## Explicit protected source tenant mappings: accepted
 
 Migration26 and `models/source_row_mapping.py` add immutable administrator
 attestations and append-only revocations under forced organization RLS.
@@ -39,7 +39,6 @@ context/pins, invalid scopes, current authority, native actor/catalog guards,
 tenant RLS, immutable update/delete/truncate, independent query authorization
 and audit rollback. The catalog immutability fixture includes the new FK
 dependents without weakening its original guard assertion.
-Actual native migration/integration acceptance remains pending.
 Initial [Actions 47540910643](https://github.com/om306316/QueryPilot/actions/runs/47540910643)
 passed frontend and containers, including migrations/drift and browser gates.
 Backend passed1312 cases but two new native fixture assertions failed:
@@ -47,7 +46,14 @@ changing the copied insert's membership revision made a stale catalog grant
 mask the administrator guard; missing `user_revision` SELECT made privilege
 preflight mask the immutable UPDATE trigger. The copied stale actor stamp and
 explicit test-only column SELECT are corrected without weakening assertions
-or production guards. Corrected native acceptance remains pending.
+or production guards.
+Corrected [Actions 47541560676](https://github.com/om306316/QueryPilot/actions/runs/47541560676)
+passed all jobs at `fdd5664204395ea9d54220ce3bfba44370a0f570`:
+**1314 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+Actual PostgreSQL accepts immutable encrypted mappings/revocations, current
+source/admin/query/column guards, wrap blindness, forced RLS and audit rollback,
+plus migrations/drift, TLS, Redis worker, Compose, contracts and browser gates.
+Local frontend generated contracts/typecheck/lint,47 cases and build pass.
 Local backend: **849 passed,465 PostgreSQL skips**, Ruff check/format,
 strict mypy **150 application files**, OpenAPI generation and diff checks pass.
 This is internal explicit operator attestation, not a client/model-declared
