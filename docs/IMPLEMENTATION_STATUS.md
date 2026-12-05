@@ -21,6 +21,14 @@ tests never counts as a working live provider.
 
 ## Trusted plain-EXPLAIN driver: native acceptance pending
 
+Initial [Actions 47555843755](https://github.com/om306316/QueryPilot/actions/runs/47555843755)
+at `1bac08b147afa89ae0a1181a8bfb24019b19ae77` passed migrations/drift,
+frontend/containers and 1,504 cases. The one actual-source driver case correctly
+failed the existing reader guard because its new disposable database retained
+PostgreSQL's default PUBLIC temporary-table privilege. The fixture now revokes
+CREATE/TEMPORARY on only that disposable database; production reader checks
+and original no-SELECT assertions remain unchanged. Corrected acceptance is pending.
+
 `services/source_probe_driver.py` resolves credentials exactly once for an owned
 issued probe, independently re-reads the protected statement and exact mapping,
 and checks current lease/request/source/catalog/credential/mapping authority

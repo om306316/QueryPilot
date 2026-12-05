@@ -387,6 +387,11 @@ def test_actual_scoped_explain_and_control_plane_driver_persist_without_select(m
                 expected_credential_version_id=plan.source_fence.credential_version_id,
             )
             with demo_database() as operator:
+                operator.execute(
+                    sql.SQL("REVOKE CREATE,TEMPORARY ON DATABASE {} FROM PUBLIC").format(
+                        sql.Identifier(operator.info.dbname)
+                    )
+                )
                 operator.execute("CREATE SCHEMA ledger")
                 operator.execute(
                     "CREATE TABLE ledger.entries(id bigint NOT NULL,"
