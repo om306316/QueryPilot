@@ -16,6 +16,7 @@ from backend.app.security.catalog_columns import RelationColumns
 from backend.app.security.source_policy import SourceAction, SourceScope, SourceUnavailable
 from backend.app.services.candidate_metric_plans import CandidateMetricPlanner
 from backend.app.services.column_policy import ColumnPolicyService
+from backend.app.services.metric_plan_payloads import MetricPlanPayload
 from backend.app.services.metric_plans import MetricPlanningRejected, MetricPlanningService
 from backend.app.services.model_policy import ModelPolicyService
 from backend.app.services.source_grants import SourceGrantService
@@ -90,6 +91,13 @@ def test_encrypted_candidate_uses_exact_source_clock_and_only_query_authorized_s
                 inputs.writes, reader, MetricPlanningService(inputs.writes)
             )
             plan = await planner.plan(fixture.identity(), lease)
+            payload = MetricPlanPayload.from_plan(plan)
+            assert (
+                MetricPlanPayload.model_validate_json(
+                    payload.plaintext().get_secret_value(), strict=True
+                )
+                == payload
+            )
             assert plan.source_id == source
             assert plan.calendar == expected.calendar
             assert plan.source_fence.grant.scope == SourceScope.QUERY_EXECUTE

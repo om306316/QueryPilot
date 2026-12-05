@@ -130,7 +130,7 @@ def _validate_catalog(relation: AuthorizedRelation) -> None:
         raise SQLRejected("unsupported_catalog")
 
 
-def _validate_bindings(bindings: tuple[Binding, ...]) -> dict[str, BoundValue]:
+def validate_bindings(bindings: tuple[Binding, ...]) -> dict[str, BoundValue]:
     if len(bindings) > 64:
         raise SQLRejected("binding_budget")
     values: dict[str, BoundValue] = {}
@@ -183,7 +183,7 @@ def admit_postgres(
     if not 1 <= size <= 8192:
         raise SQLRejected("sql_budget")
     _validate_catalog(relation)
-    values = _validate_bindings(bindings)
+    values = validate_bindings(bindings)
     try:
         statements = sqlglot.parse(sql, read=_AdmissionPostgres, error_level=ErrorLevel.RAISE)
     except (ParseError, TokenError, RecursionError):

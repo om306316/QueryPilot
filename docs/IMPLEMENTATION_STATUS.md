@@ -19,6 +19,32 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Protected exact metric plan contracts: integration pending
+
+`services/metric_plan_payloads.py` defines a bounded, frozen, versioned internal
+SQL plan payload with exact source/credential/grant/column/catalog/metric/approval
+pins, canonical frozen windows and per-statement SQL digests/row limits.
+Tagged parameters preserve text versus date/datetime, bool versus integer,
+float signed-zero/bit representation and Decimal precision/scale. Shared
+`validate_bindings` retains original SQL admission bounds; parameters are never
+turned into interpolated SQL. Full plaintext is capped at 16,384 bytes.
+Purpose-bound envelope protection authenticates tenant/owner/job/lease/plan/
+source/metric/catalog IDs and creation/expiry instants. Encrypt revalidation and
+canonical decrypt checks reject validation bypasses, duplicate/unknown/noncanonical
+documents and scope/context substitutions. SQL/parameters/lease stay repr-hidden.
+Exact comparison against a separately current plan is not an authorization check.
+
+Forty-three offline cases cover typed roundtrips, invalid values, complete byte
+ceilings, masking, source/lease/purpose/expiry tampering, calendar/SQL/authority
+pin mismatches and revision/grant/parameter changes. The existing native
+candidate golden path additionally checks serialization of actual current pins.
+No PostgreSQL staging row, execution artifact signature, approval, source query
+dispatch or API/worker registration is added. Immutable native storage/current
+revalidation and independent source isolation/execution/result gates remain.
+Actual integration acceptance is pending.
+Local backend: **814 passed,417 PostgreSQL skips**, Ruff check/format, strict
+mypy **142 application files**, OpenAPI generation and diff checks passed.
+
 ## Native admitted-query estimates: accepted
 
 `connectors/postgres_estimates.py` re-admits exact canonical SQL against a trusted

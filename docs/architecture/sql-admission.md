@@ -67,3 +67,28 @@ artifact integrity or execution approval.
 The PostgreSQL acceptance test runs canonical output with real bound values
 against a disposable synthetic schema under SELECT-only/read-only controls.
 It is not a customer connector or proof of a production execution boundary.
+
+## Protected plan payload contract
+
+`backend/app/services/metric_plan_payloads.py` serializes a current internal metric
+plan without losing parameter types. Each parameter has an explicit tag and
+canonical representation; Decimal exponent/scale, float hexadecimal value
+(including signed zero), booleans/integers and date versus timezone-aware
+datetime versus text survive JSON roundtrips. It reuses the admission binding
+validator, preserves every observed source/credential/grant/column/catalog/
+metric/approval pin, and rejects inconsistent calendars/revisions/SQL digests.
+Statements still say `requires_execution_gates`. The contract caps complete
+plaintext at 16,384 bytes, not just SQL text or per-parameter size.
+
+Separate wrap/unwrap adapters use the existing envelope interfaces with a new
+purpose domain binding tenant, owner, job, lease, plan ID, source, metric and
+catalog versions, plus creation and expiry instants. Equivalent instants in
+different offsets share AAD; naive/invalid intervals reject. Unwrap checks
+canonical full JSON and context/payload identity; wrap revalidates even a
+Pydantic `model_copy` result. Query/parameter/lease values are repr-hidden.
+This is a codec/protection boundary, **not immutable database staging, a signed
+execution capability, an SQL grammar check or current permission proof**.
+`matches_current_plan` compares exact content only; a caller must independently
+recompute the current plan and re-admit against trusted metadata before any
+source operation. Expiry is authenticated here, not checked against a live
+database clock. No API/worker/credential resolver is registered.
