@@ -19,7 +19,14 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Bounded durable cost authorization: native acceptance pending
+## Bounded durable cost authorization: accepted
+
+Implementation `4575753fe5a27411a0adae8fe89628e76bec44ed` passed
+[Actions 47560103044](https://github.com/om306316/QueryPilot/actions/runs/47560103044):
+1,538 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All twenty authorization cases passed, including hard rejection with consent
+and current owner-administrator review.
 
 Migration32 and `models/source_cost_authorizations.py` add one immutable
 tenant/owner authorization per verified driver observation. Native guards bind
@@ -49,7 +56,7 @@ and exact tenant/owner RLS. Dependent mutation fixtures include the new FK child
 without weakening original assertions.
 Full local gates: 945 passes, 593 native skips; Ruff/format, mypy 167,
 OpenAPI export and diff checks passed. Actual migration/drift and native
-acceptance are pending.
+acceptance passed above.
 
 ## Driver-backed cost assessment: accepted
 
