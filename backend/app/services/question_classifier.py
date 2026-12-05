@@ -216,5 +216,5 @@ class QuestionClassifier:
                 usage=usage,
             )
         return await self._checkpoints.create(
-            identity, lease, IntakeOutcomePayload(outcome=outcome)
+            identity, lease, IntakeOutcomePayload(outcome=outcome), stop_intake=True
         )

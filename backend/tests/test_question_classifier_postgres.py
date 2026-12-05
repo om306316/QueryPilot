@@ -48,7 +48,9 @@ async def classifier(fixture, services, handler, *, job_policy=None):
         await session.execute(text(f"GRANT INSERT ON intake_checkpoints TO {fixture.quoted_role}"))
         await session.execute(
             text(
-                "GRANT SELECT (id, organization_id, creator_membership_id, job_id) "
+                "GRANT SELECT (id, organization_id, creator_membership_id, job_id, "
+                "lease_token, status, model_calls, known_input_tokens, known_output_tokens, "
+                "fully_observed) "
                 f"ON intake_checkpoints TO {fixture.quoted_role}"
             )
         )
@@ -125,7 +127,9 @@ def test_real_adapter_uses_only_exact_question_and_sealed_key_once_with_durable_
             assert outcome.calls == 1 and outcome.usage.fully_observed
             assert outcome.usage.known_input_tokens == 12
             assert outcome.usage.known_output_tokens == 2
-            assert (await jobs.get(fixture.identity(), lease.job_id)).status == JobStatus.RUNNING
+            assert (
+                await jobs.get(fixture.identity(), lease.job_id)
+            ).status == JobStatus.INTAKE_STOPPED
             assert await count(fixture, IntakeCheckpoint) == 1
             assert await count(fixture, ModelKeyResolution) == 1
             async with async_sessionmaker(fixture.engine).begin() as session:
@@ -141,7 +145,7 @@ def test_real_adapter_uses_only_exact_question_and_sealed_key_once_with_durable_
             assert requests[0].headers["Authorization"] == (
                 "Bearer synthetic-model-key-must-not-echo"
             )
-            with pytest.raises(ModelEffectConflict):
+            with pytest.raises((ModelEffectConflict, StaleJobLease)):
                 await runner.classify(fixture.identity(), lease, **arguments)
             assert len(requests) == 1
 

@@ -36,7 +36,7 @@ class AnalysisJob(Base):
         ),
         CheckConstraint(
             "status IN ('queued', 'running', 'cancel_requested', 'cancelled', "
-            "'failed', 'expired', 'uncertain')",
+            "'failed', 'expired', 'uncertain', 'intake_stopped')",
             name="ck_analysis_job_status",
         ),
         CheckConstraint("revision >= 1", name="ck_analysis_job_revision"),
@@ -73,7 +73,9 @@ class AnalysisJob(Base):
             "(status = 'expired' AND lease_token IS NULL AND finished_at IS NOT NULL "
             "AND reason = 'job_deadline') OR "
             "(status = 'uncertain' AND lease_token IS NOT NULL AND finished_at IS NOT NULL "
-            "AND reason = 'lease_expired')",
+            "AND reason = 'lease_expired') OR "
+            "(status = 'intake_stopped' AND lease_token IS NOT NULL AND finished_at IS NOT NULL "
+            "AND reason = 'intake_boundary')",
             name="ck_analysis_job_state",
         ),
     )

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ai_engine.intake.contracts import IntakeStatus
 from backend.app.connectors.credentials import CredentialEnvelope
 from backend.app.models.analysis_outcomes import IntakeCheckpoint
 from backend.app.repositories.audit import AuditRepository
@@ -19,6 +20,7 @@ from backend.app.security.analysis_outcomes import (
     OutcomeDecryptor,
     OutcomeEncryptor,
     OutcomeProtectionError,
+    OutcomeStopConflict,
     OutcomeUnavailable,
 )
 from backend.app.security.authorization import VerifiedIdentity
@@ -27,6 +29,7 @@ from backend.app.services.analysis_jobs import (
     load_owned_job,
     load_owned_request,
     require_current_request,
+    stop_intake_in_transaction,
 )
 from backend.app.services.analysis_questions import load_question_owner
 from backend.app.services.model_attempts import load_model_usage
@@ -58,8 +61,15 @@ class IntakeCheckpointWriter:
         self._sessions, self._encryptor = sessions, encryptor
 
     async def create(
-        self, identity: VerifiedIdentity, lease: JobLease, payload: IntakeOutcomePayload
+        self,
+        identity: VerifiedIdentity,
+        lease: JobLease,
+        payload: IntakeOutcomePayload,
+        *,
+        stop_intake: bool = False,
     ) -> IntakeReceipt:
+        if stop_intake and payload.outcome.status == IntakeStatus.CANDIDATE:
+            raise OutcomeStopConflict()
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
             job = await load_owned_job(session, access, lease.job_id)
@@ -122,6 +132,8 @@ class IntakeCheckpointWriter:
             session.add(row)
             await session.flush()
             await AuditRepository(session, access).record(OutcomeAction.STORED, "allowed", row.id)
+            if stop_intake:
+                await stop_intake_in_transaction(session, access, job, lease)
             return IntakeReceipt(row.id, row.created_at)
 
 

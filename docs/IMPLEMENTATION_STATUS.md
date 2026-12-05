@@ -1400,3 +1400,30 @@ Private visibility and main `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`
 were reverified. No billing, visibility, main, PR, live vendor or application-port change.
 No default network factory, API/worker delivery, metadata-bearing graph,
 clarification lifecycle, SQL execution or analytical completion has been added.
+
+## Batched atomic intake stopping: actual acceptance pending
+
+Migration `0019_intake_stop`, the job model/security/control helpers and the
+opt-in checkpoint writer add terminal `intake_stopped` control metadata.
+It requires an agreeing non-candidate checkpoint, current request revisions and
+a live exact lease, with database-clock checks after UPDATE row-lock acquisition.
+The question-only classifier uses this atomic checkpoint/stop path. Default
+persistence-only checkpoint behavior remains unchanged; there is no analytical
+success, lease renewal, remote completion claim or automatic continuation.
+
+`test_intake_stop_postgres.py` adds 17 actual-PostgreSQL cases for all permitted
+outcome classes, unknown/late usage, no replay/reclaim, original lease expiry,
+ownership/cancellation, candidate/missing-checkpoint/ledger bypass, stale
+authority after encryption, deferred audit/cancellation rollback, expiry after
+checkpoint flush and post-lock expiry. Classifier acceptance expectations now
+assert the closed control state. See [job lifecycle](architecture/analysis-jobs.md)
+and [checkpoint semantics](architecture/intake-checkpoints.md).
+
+Local Ruff, strict mypy **123 files**, **680 backend/AI passes / 299 PostgreSQL
+skips** and unchanged OpenAPI pass. Offline Alembic rendering passes with
+synthetic required settings and no database connection; the initial missing-env
+render attempt was corrected, not counted as migration execution.
+Actual migration/drift and PostgreSQL acceptance remain pending.
+The latest meter remains **1186/2000** included Linux minutes, net zero,
+preserving the 150-minute reserve. No billing, visibility, main, PR, live vendor,
+source SQL, API/worker delivery or public-port change.

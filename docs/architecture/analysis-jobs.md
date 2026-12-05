@@ -63,6 +63,20 @@ cancellation/reconciliation creates no second transition. An audit flush or
 deferred commit failure rolls back state and prevents a lease/success receipt
 from escaping. Safe static reasons are stored, not raw worker/provider errors.
 
+Migration `0019_intake_stop` adds `running -> intake_stopped` only with a matching
+non-candidate encrypted checkpoint and current ledger/request authority. This
+closes further intake authority without declaring an analytical answer or remote
+completion. The original lease/deadline remain immutable; subsequent claim,
+reservation and finalization are denied. The checkpoint and stop audits commit
+atomically. Database checks run after acquiring the UPDATE row lock, including
+real expiry while waiting. Cancellation cannot be overwritten by intake stopping.
+
+An intake stop may retain unknown model usage; it is not proof of billing or
+remote cancellation. Later accounting settlement does not reopen the job or
+rewrite the checkpoint. Reconciliation preserves the stopped record after its
+historical lease expires. A clarified question requires a new protected request
+and consent, not renewal of this lease. Follow-up linking and delivery are pending.
+
 ## Remaining boundaries
 
 There is deliberately **no completed/successful state or success finalizer**

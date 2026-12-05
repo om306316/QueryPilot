@@ -158,6 +158,23 @@ async def _expire(
     return job
 
 
+async def stop_intake_in_transaction(
+    session: AsyncSession, access: TenantAccess, job: AnalysisJob, lease: JobLease
+) -> None:
+    if job.id != lease.job_id or job.status != JobStatus.RUNNING or job.lease_token != lease.token:
+        raise StaleJobLease()
+    await _advance(
+        session,
+        access,
+        job,
+        JobStatus.INTAKE_STOPPED,
+        JobAction.INTAKE_STOPPED,
+        await database_clock(session),
+        reason=JobReason.INTAKE_BOUNDARY,
+        live_token=lease.token,
+    )
+
+
 class AnalysisJobControl:
     """Control records only; a lease is not permission for any external effect."""
 

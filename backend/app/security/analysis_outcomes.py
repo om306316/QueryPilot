@@ -35,6 +35,11 @@ class OutcomeAccountingConflict(Exception):
         super().__init__("Intake outcome accounting does not match the durable ledger.")
 
 
+class OutcomeStopConflict(Exception):
+    def __init__(self) -> None:
+        super().__init__("An analytical candidate cannot close intake authority.")
+
+
 class OutcomeProtectionError(Exception):
     def __init__(self) -> None:
         super().__init__("Analysis outcome protection failed.")

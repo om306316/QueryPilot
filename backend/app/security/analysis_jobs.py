@@ -17,6 +17,7 @@ class JobStatus(StrEnum):
     FAILED = "failed"
     EXPIRED = "expired"
     UNCERTAIN = "uncertain"
+    INTAKE_STOPPED = "intake_stopped"
 
 
 class JobReason(StrEnum):
@@ -24,6 +25,7 @@ class JobReason(StrEnum):
     WORKER_FAILURE = "worker_failure"
     JOB_DEADLINE = "job_deadline"
     LEASE_EXPIRED = "lease_expired"
+    INTAKE_BOUNDARY = "intake_boundary"
 
 
 class JobAction(StrEnum):
@@ -34,6 +36,7 @@ class JobAction(StrEnum):
     FAILED = "analysis.job.failed"
     EXPIRED = "analysis.job.expired"
     UNCERTAIN = "analysis.job.uncertain"
+    INTAKE_STOPPED = "analysis.job.intake_stopped"
 
 
 class JobUnavailable(AccessDenied):

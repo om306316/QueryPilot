@@ -42,13 +42,15 @@ only in `generate`, not construction/context entry. The classifier:
 - Rejects mutation intent, marks forecast/exploration unsupported and requires
   clarification for every other class. There is no analytical candidate,
   generated SQL, numerical answer, source execution or job-success transition.
+  The classifier now closes intake authority atomically with its non-candidate
+  checkpoint using `intake_stopped`; that state is not analytical success.
 
 ## Explicit limitations
 
 The accepted tests use synthetic keys and HTTP mock transport, not authorized
 live vendors or customer data. The existing metric-bearing LangGraph is not
 connected under question-text-only consent. Source/metadata egress consent,
-worker/API delivery, clarification lifecycle and analytical completion still
+worker/API delivery, clarification continuation and analytical completion still
 require separate implementation.
 
 An issue/resolution journal is a conservative potential-effect record, not proof
