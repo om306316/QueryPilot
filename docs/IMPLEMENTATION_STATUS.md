@@ -1436,7 +1436,7 @@ After acceptance the included Linux meter showed **1195/2000**, net zero
 reverified. Clarification continuation, source/model metadata consent,
 analytical plans/execution/evidence and API/worker delivery remain incomplete.
 
-## Batched internal native metadata composition: acceptance pending
+## Batched internal native metadata composition: verified
 
 `services/catalog_discovery.py`, shared early selection admission in
 `connectors/postgres_catalog.py`, the secret-free source resolution audit action
@@ -1464,7 +1464,15 @@ backend/AI passes / 333 PostgreSQL skips**, unchanged OpenAPI and frontend
 typecheck/lint/**32 tests**/build. Offline migration SQL rendering passed using
 synthetic required settings, without a database connection. Import-order lint
 failures were fixed locally before the final gate. Actual PostgreSQL/CI
-acceptance remains pending.
-Latest observed included Linux usage is **1195/2000**, fully discounted/net
-zero; the 150-minute reserve is preserved. Actual migration/native/TLS
-composition acceptance is not claimed until the batched Actions result.
+acceptance followed in one coherent triggering push.
+
+Actual [Actions run 47465998539](https://github.com/om306316/QueryPilot/actions/runs/47465998539)
+passed every job at `0990a63a144fa7ad768faa8d0f4f34b440774fda`: **1028
+backend/AI cases**, migrations/drift, restricted PostgreSQL composition,
+actual native metadata over disposable pinned TLS, Redis worker, dependency
+audits, frontend and Docker/Compose/Chromium. No failed/retry run was needed.
+The maximum observed gross/discount included Linux usage is **1204/2000**,
+fully discounted/net zero (796 observed minutes remaining); the 150-minute
+reserve is preserved and metering may lag. Private visibility and main
+`0101047b3f516c4a525c9c9efb64d3b1c8ad317d` were reverified.
+No billing, visibility, main, PR or live vendor/source call changed.

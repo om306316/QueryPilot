@@ -105,3 +105,8 @@ plus the existing organization serialization-lock permission, but not source
 credential INSERT or catalog publication. The metadata publisher needs no
 ciphertext SELECT. Application-injected trusted ports are internal capabilities,
 not untrusted plugin/tool endpoints.
+
+The internal composition, database guards, actual deferred commit failures and
+native metadata port over disposable TLS passed in
+[run 47465998539](https://github.com/om306316/QueryPilot/actions/runs/47465998539).
+This verifies the internal boundary, not external source delivery or analytics.
