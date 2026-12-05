@@ -101,7 +101,6 @@ def _manifest() -> FixtureManifest:
 
 
 def _intent(question: str) -> str | None:
-    normalized = re.sub(r"\s+", " ", question.lower()).strip(" .?!")
     revenue = r"(?:(?:captured|net) )?revenue"
     patterns = {
         "comparison": (
@@ -125,7 +124,7 @@ def _intent(question: str) -> str | None:
         "products": r"(?:(?:what are|show|show me) (?:the )?)?top (?:selling )?products",
     }
     return next(
-        (name for name, pattern in patterns.items() if re.fullmatch(pattern, normalized)), None
+        (name for name, pattern in patterns.items() if re.fullmatch(pattern, question)), None
     )
 
 
@@ -290,7 +289,7 @@ def catalog() -> DemoCatalog:
 
 def analyze(request: DemoQuestion) -> DemoAnalysis:
     started = perf_counter()
-    question = request.question.lower()
+    question = re.sub(r"\s+", " ", request.question.lower()).strip(" .?!")
     metric = (
         "net"
         if "net revenue" in question

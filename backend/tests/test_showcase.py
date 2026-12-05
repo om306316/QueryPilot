@@ -39,8 +39,16 @@ def test_captured_decline_is_executed_and_region_totals_reconcile():
             assert replay.rows == query.rows and replay.columns == query.columns
 
 
-def test_net_definition_is_distinct_and_explicit_phrase_overrides_default():
-    result = analyze(DemoQuestion(question="Compare net revenue", metric="captured"))
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compare net revenue",
+        "Compare net  revenue",
+        "compare NET\nrevenue?",
+    ],
+)
+def test_net_definition_is_distinct_and_explicit_phrase_overrides_default(question):
+    result = analyze(DemoQuestion(question=question, metric="captured"))
     assert result.metric == "net"
     assert result.queries[0].rows == [
         {"month": "2026-02", "value_cents": 992000},

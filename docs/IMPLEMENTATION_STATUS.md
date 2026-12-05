@@ -10,7 +10,21 @@ paused. Preserve the verified foundations, prioritize a synthetic end-to-end
 question/SQL/evidence/chart demo, and state its limits without implying live
 customer integrations, general-purpose LLM analysis or production readiness.
 
-## Resume/showcase MVP: functional gates accepted; final CI tail pending
+## Resume/showcase MVP: accepted
+
+The bounded-timeout follow-up `b28e015f64f471acb3f97ca8f1c7d3ed1f6dc737`
+passed [Actions 47574656665](https://github.com/om306316/QueryPilot/actions/runs/47574656665):
+all three jobs succeeded, 1,641 backend/AI cases passed in 810.37 seconds,
+51 frontend cases passed and all four Chromium cases passed (three initial
+flows plus one enabled metadata flow). Migration/drift, pruning, Redis-worker
+verification, generated contracts and dependency audits also passed.
+
+A small post-acceptance demo-only normalization correction ensures an explicit
+`net revenue` phrase still overrides the default when it contains repeated
+spaces or a newline. All 23 focused actual-SQL showcase cases, Ruff/format and
+mypy across 177 source files passed locally after that correction;
+the native run above covers the complete preceding implementation. No live
+source, model, database privilege or migration behavior changed.
 
 Showcase implementation `8226c6fecb83fe61bed68b009bcd2a6051a2d7b5` passed
 the frontend and containers jobs in
@@ -21,7 +35,7 @@ also successful. The overall run was cancelled by the old 15-minute backend
 job limit immediately after the pytest summary; pruning, worker, backend
 OpenAPI and dependency-audit tail checks were not run. A bounded 20-minute
 backend timeout addresses this observed CI budget mismatch, not an application
-defect. Full acceptance of that follow-up remains pending.
+defect. Full acceptance of that follow-up passed above.
 
 The root analyst screen now connects supported questions to actual curated
 SQLite SELECTs over the existing immutable commerce-v1 synthetic fixture.
@@ -46,8 +60,9 @@ cases, lint, TypeScript build and runtime dependency audit passed. A real Chromi
 browser against the standalone API and Vite loopback proxy passed question,
 15% captured decline, regional evidence, bar/line charts, actual report/CSV
 download contents and unsupported-question clarification. Generated API types
-are current. Actual Compose and native PostgreSQL acceptance passed as recorded
-above; the remaining CI tail checks await the bounded-timeout follow-up.
+are current. Actual Compose, native PostgreSQL and all CI tail checks passed as
+recorded above. This is a demonstrable synthetic showcase, not a general-purpose
+LLM analyst or production/customer-data release.
 
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
