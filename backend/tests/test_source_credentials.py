@@ -4,7 +4,7 @@ from dataclasses import replace
 from uuid import uuid4
 
 import pytest
-from pydantic import SecretBytes
+from pydantic import SecretBytes, SecretStr
 
 from backend.app.connectors.credentials import (
     CredentialContext,
@@ -14,6 +14,52 @@ from backend.app.connectors.credentials import (
     CredentialProtectionError,
     DevelopmentKeyManager,
 )
+from backend.app.services.source_credentials import PostgresCredentials
+
+
+def test_canonical_postgres_credentials_survive_protected_round_trip() -> None:
+    async def run() -> None:
+        credentials = PostgresCredentials(
+            username=SecretStr("synthetic_reader"),
+            password=SecretStr('synthetic \u00e9 password "with" escapes\n'),
+        )
+        keys, binding = manager(), context()
+        envelope = await CredentialEncryptor(keys).encrypt(credentials.plaintext(), binding)
+        restored = PostgresCredentials.from_plaintext(
+            await CredentialDecryptor(keys).decrypt(envelope, binding)
+        )
+        assert restored == credentials
+        assert restored.plaintext() == credentials.plaintext()
+        assert credentials.password.get_secret_value() not in repr(restored)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"",
+        b"x" * 16_385,
+        b"\xff",
+        b"null",
+        b"[]",
+        b'{"username":"reader","password":12}',
+        b'{"username":"reader","password":""}',
+        b'{"username":"reader","password":"synthetic","extra":true}',
+        b'{"username":"reader","username":"reader","password":"synthetic"}',
+        b'{"password":"synthetic","username":"reader"}',
+        b'{"username": "reader","password":"synthetic"}',
+        b'{"username":"reader","password":"synthetic"}\n',
+        b'{"username":"reader","password":"synthetic\\u0000"}',
+        b'{"username":"reader","password":"synthetic\\ud800"}',
+        b'{"username":"reader","password":"synthetic\\u00e9"}',
+    ],
+)
+def test_noncanonical_or_invalid_postgres_credentials_fail_without_secret_details(
+    payload: bytes,
+) -> None:
+    with pytest.raises(CredentialProtectionError, match=r"^Credential protection failed\.$"):
+        PostgresCredentials.from_plaintext(SecretBytes(payload))
 
 
 def manager() -> DevelopmentKeyManager:

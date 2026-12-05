@@ -234,6 +234,15 @@ storage/read audit. This codec has no database persistence, API or worker bindin
 
 ## Irreversible plain-EXPLAIN probe intent
 
+The internal `PostgresCredentials.from_plaintext` decoder accepts only the
+existing canonical protected credential JSON and unchanged 16KiB bound. Strict
+validation and byte-for-byte canonical comparison reject duplicate fields,
+coercion and alternate encodings without leaking input in protection errors.
+Decoding is not unwrap authorization or source authority: the future resolver
+must independently enforce current issued marker, lease, exact credential and
+attested reader identity, with one-time durable resolution and committed audit
+before releasing ephemeral connection secrets. No resolver is registered.
+
 `SourceProbeEffectLedger.mark_issued` takes an owned reservation ID, never SQL,
 source selectors or a caller-declared successful estimate. It checks live current
 authority before key unwrap, independently reads/recomputes the protected plan

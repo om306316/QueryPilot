@@ -19,7 +19,24 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Immutable plain-EXPLAIN probe issuance: integration pending
+## Protected source credential decoding: locally verified; resolver incomplete
+
+`PostgresCredentials.from_plaintext` is the narrow internal decoder needed by
+the forthcoming issued-probe credential resolver. It accepts only the existing
+canonical protected credential format, with strict field validation and the
+unchanged 16KiB bound. Duplicate fields, alternate encoding/order/whitespace,
+invalid UTF8, invalid secrets and extra/coerced fields fail with the existing
+redacted protection error. A protected round trip preserves Unicode and
+escaped password characters without exposing them in representations.
+This decoder does not unwrap by itself, authorize a source, record a resolution,
+connect or enable dispatch. Current issued-effect/lease/mapping/reader-role
+checks and one-time audited resolution still need implementation.
+Sixteen new decoder cases passed. Full local validation:902 backend/AI passes,
+490 native PostgreSQL skips; Ruff/format and mypy157 passed. This pure decoder
+was added after the probe-issuance acceptance push; it has not yet been included
+in a native CI run and will accompany the next batched implementation.
+
+## Immutable plain-EXPLAIN probe issuance: accepted
 
 Migration28 and `models/source_probe_effects.py` persist one irreversible
 `plain_explain` issued marker per owned reservation. The marker remains
@@ -35,14 +52,17 @@ Eleven native cases cover uniqueness/unknown state/live job, unowned/revoked/
 cancelled denial, immutable mutations, audit rollback, post-unwrap revocation,
 owner/tenant RLS and native kind/expiry rejection. One result-codec case adds
 lossless UTF8, null/bool/int/signed-zero/Decimal/date/aware-datetime readback.
-Actual native migration/integration acceptance is pending.
 Initial [Actions 47544872733](https://github.com/om306316/QueryPilot/actions/runs/47544872733)
-passed frontend/containers and migrations/drift, with1375 backend cases passing.
+passed frontend/containers and migrations/drift, with 1,375 backend cases passing.
 One cancellation fixture expected only `AccessDenied`, while the existing live
 job gate correctly raises `StaleJobLease`. The fixture now accepts these two
 explicit repository denial types and additionally verifies no unwrap or issued
-marker. Production lease/authorization behavior is unchanged; corrected native
-acceptance remains pending.
+marker. Production lease/authorization behavior is unchanged.
+Correction `4aaef18c6b3e30006987818f73779f0647cc022c` passed
+[Actions 47545665695](https://github.com/om306316/QueryPilot/actions/runs/47545665695):
+1,376 backend/AI tests, all backend/frontend/containers jobs, native
+migrations/drift, Redis worker verification and all three Chromium cases.
+This accepts the issued-intent boundary, not external source execution.
 No source connection, credential resolver, probe observation, cost approval,
 issued SELECT, protected result persistence or default dispatch is registered.
 

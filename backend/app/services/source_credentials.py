@@ -12,6 +12,7 @@ from pydantic import (
     SecretBytes,
     SecretStr,
     StringConstraints,
+    ValidationError,
     ValidationInfo,
     field_validator,
 )
@@ -63,6 +64,19 @@ class PostgresCredentials(BaseModel):
                 separators=(",", ":"),
             ).encode("utf-8")
         )
+
+    @classmethod
+    def from_plaintext(cls, plaintext: SecretBytes) -> "PostgresCredentials":
+        raw = plaintext.get_secret_value()
+        if not 1 <= len(raw) <= 16_384:
+            raise CredentialProtectionError()
+        try:
+            credentials = cls.model_validate_json(raw, strict=True)
+        except ValidationError:
+            raise CredentialProtectionError() from None
+        if credentials.plaintext().get_secret_value() != raw:
+            raise CredentialProtectionError()
+        return credentials
 
 
 class PostgresSourceRegistration(BaseModel):
