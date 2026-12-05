@@ -45,6 +45,10 @@ is pending; local skips are not proof of those behaviors.
 OpenAPI generation, frontend generated contracts/typecheck/lint, all **47 cases
 in one single-worker run**, production build and diff checks also passed.
 Existing upstream Zod annotation and Vite chunk-size warnings remain unchanged.
+First [Actions 47504491132](https://github.com/om306316/QueryPilot/actions/runs/47504491132)
+passed frontend and containers but failed the new PostgreSQL fixture: it retained
+an ORM consent object after its session expired. The fixture now selects only
+the UUID; actual backend acceptance remains pending until the corrected run.
 [Scope and remaining delivery gates](architecture/model-credentials.md#explicit-metric-scoped-resolution).
 
 ## Metric-scoped issued markers: accepted

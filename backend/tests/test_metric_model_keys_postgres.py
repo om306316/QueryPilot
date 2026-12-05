@@ -67,8 +67,10 @@ async def metric_keys(*, metric_issue=True):
                     f"metric_approvals TO {quoted}"
                 )
             )
-            question = await session.scalar(
-                select(ModelQuestionConsent).where(ModelQuestionConsent.request_id == lease.job_id)
+            question_id = await session.scalar(
+                select(ModelQuestionConsent.id).where(
+                    ModelQuestionConsent.request_id == lease.job_id
+                )
             )
         metric = await approved(fixture, source, catalog, semantic)
         metadata = await MetricModelConsentService(inputs.writes).consent(
@@ -83,7 +85,7 @@ async def metric_keys(*, metric_issue=True):
                 fixture.identity(),
                 lease,
                 attempt.id,
-                question.id,
+                question_id,
                 metadata.id,
                 settings,
                 key.profile.credential_version_id,
