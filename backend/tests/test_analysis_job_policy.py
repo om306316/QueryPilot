@@ -13,6 +13,10 @@ from backend.app.security.analysis_jobs import JobPolicy
         {"job_seconds": 0, "lease_seconds": 0},
         {"lease_seconds": True},
         {"lease_seconds": 1.5},
+        {"max_model_calls": 3},
+        {"max_model_calls": 0},
+        {"max_reported_tokens": 0},
+        {"max_reported_tokens": 32769},
     ],
 )
 def test_job_policy_rejects_unbounded_incoherent_or_coercible_deadlines(values: dict) -> None:

@@ -67,8 +67,10 @@ from escaping. Safe static reasons are stored, not raw worker/provider errors.
 
 There is deliberately **no completed/successful state or success finalizer**
 until encrypted outcomes and evidence can be committed with completion.
-The control record does not store a graph checkpoint or model-attempt/usage
-ledger. Source/model-egress permission, effect reservation/reconciliation,
+The control record does not store a graph checkpoint. A separate
+[model-accounting ledger](model-accounting.md) captures immutable per-job budgets,
+reservations and known/unknown usage without dispatching requests.
+Source/model-egress permission, effect reservation/reconciliation,
 remote cancellation evidence, immutable executable approvals, persisted
 outcomes, delivery and a real worker remain mandatory before connecting it
 to external effects. Never treat a lease or a worker-reported failure as proof

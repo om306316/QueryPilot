@@ -235,7 +235,7 @@ def test_revision_compare_and_swap_rejects_an_out_of_band_state_write(
             parent = await request(fixture, services)
             await jobs.enqueue(fixture.identity(), parent.id)
             lease = await jobs.claim(fixture.identity(), parent.id)
-            clock = job_module._clock
+            clock = job_module.database_clock
             raced = False
 
             async def racing_clock(session):
@@ -254,7 +254,7 @@ def test_revision_compare_and_swap_rejects_an_out_of_band_state_write(
                         )
                 return now
 
-            monkeypatch.setattr(job_module, "_clock", racing_clock)
+            monkeypatch.setattr(job_module, "database_clock", racing_clock)
             with pytest.raises(StaleJobLease):
                 await jobs.fail(fixture.identity(), lease)
             current = await jobs.get(fixture.identity(), parent.id)
@@ -506,7 +506,11 @@ def test_job_insert_cannot_forge_parent_owner_initial_state_context_or_deadline(
 
 
 @pytest.mark.parametrize(
-    "statement", ["DELETE FROM analysis_jobs WHERE false", "TRUNCATE analysis_jobs"]
+    "statement",
+    [
+        "DELETE FROM analysis_jobs WHERE false",
+        "TRUNCATE analysis_jobs, model_attempts, model_attempt_observations",
+    ],
 )
 def test_job_remove_statement_guards_are_reached_with_test_privileges(statement: str) -> None:
     async def run() -> None:
@@ -517,6 +521,12 @@ def test_job_remove_statement_guards_are_reached_with_test_privileges(statement:
             async with async_sessionmaker(fixture.engine).begin() as session:
                 await session.execute(
                     text(f"GRANT DELETE, TRUNCATE ON analysis_jobs TO {fixture.quoted_role}")
+                )
+                await session.execute(
+                    text(
+                        "GRANT TRUNCATE ON model_attempts, model_attempt_observations "
+                        f"TO {fixture.quoted_role}"
+                    )
                 )
             with pytest.raises(DBAPIError, match="analysis jobs cannot be removed"):
                 async with services.writes.begin() as session:

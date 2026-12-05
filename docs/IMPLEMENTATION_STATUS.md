@@ -1263,3 +1263,16 @@ this as production onboarding. The earlier tenant/session PostgreSQL gates passe
 bounded private Actions workflow. Phase 1's environment
 blocker is resolved by observed cloud execution. No external customer-source
 execution or production-data model calls are authorized by design approval.
+## Durable model accounting: local implementation, integration pending
+
+Migration `0014_model_attempts`, models/security/services `model_attempts.py`,
+immutable job budgets and focused offline/PostgreSQL tests add reservation
+idempotency, exact owner/job/lease binding and append-only known/unknown usage.
+Pending/unknown usage blocks another reservation; reported overshoot is retained.
+Late settlement cannot renew authority. No provider dispatch, egress approval,
+issued-effect tracking, successful outcome or worker delivery is enabled.
+See [the accounting boundary](architecture/model-accounting.md).
+
+Local acceptance: **622 passed / 184 PostgreSQL skips**, mypy **108 files**,
+unchanged generated OpenAPI. The skipped database cases are not acceptance.
+Actual migration/drift/RLS/Compose acceptance remains pending for this increment.

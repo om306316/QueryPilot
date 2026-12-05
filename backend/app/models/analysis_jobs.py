@@ -1,7 +1,15 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKeyConstraint, Integer, String, Uuid
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.system import Base
@@ -10,6 +18,13 @@ from backend.app.models.system import Base
 class AnalysisJob(Base):
     __tablename__ = "analysis_jobs"
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "creator_membership_id",
+            "id",
+            "lease_token",
+            name="uq_job_owner_lease",
+        ),
         ForeignKeyConstraint(
             ["organization_id", "creator_membership_id", "id"],
             [
@@ -25,6 +40,8 @@ class AnalysisJob(Base):
             name="ck_analysis_job_status",
         ),
         CheckConstraint("revision >= 1", name="ck_analysis_job_revision"),
+        CheckConstraint("max_model_calls BETWEEN 1 AND 2", name="ck_job_model_calls"),
+        CheckConstraint("max_reported_tokens BETWEEN 1 AND 32768", name="ck_job_token_budget"),
         CheckConstraint(
             "deadline_at > created_at AND deadline_at <= created_at + interval '300 seconds'",
             name="ck_analysis_job_deadline",
@@ -72,3 +89,5 @@ class AnalysisJob(Base):
     deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reason: Mapped[str | None] = mapped_column(String(24))
+    max_model_calls: Mapped[int] = mapped_column(Integer)
+    max_reported_tokens: Mapped[int] = mapped_column(Integer)

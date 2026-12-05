@@ -3,6 +3,7 @@ from backend.app.models.analysis_questions import AnalysisQuestion
 from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
 from backend.app.models.column_policy import SourceColumnPolicy
+from backend.app.models.model_attempts import ModelAttempt, ModelAttemptObservation
 from backend.app.models.schema_catalog import SchemaVersion, SourceCatalogHead
 from backend.app.models.source_grants import SourceGrant
 from backend.app.models.sources import CredentialVersion, DataSource
@@ -14,6 +15,8 @@ __all__ = [
     "AnalysisJob",
     "AnalysisQuestion",
     "AnalysisRequest",
+    "ModelAttempt",
+    "ModelAttemptObservation",
     "AuditEvent",
     "AuthSession",
     "Base",

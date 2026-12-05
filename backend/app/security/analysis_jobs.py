@@ -56,6 +56,8 @@ class JobPolicy(BaseModel):
 
     job_seconds: int = Field(default=300, ge=5, le=300)
     lease_seconds: int = Field(default=60, ge=1, le=60)
+    max_model_calls: int = Field(default=2, ge=1, le=2)
+    max_reported_tokens: int = Field(default=8192, ge=1, le=32768)
 
     @model_validator(mode="after")
     def lease_fits_job(self) -> Self:
@@ -74,6 +76,8 @@ class JobSnapshot:
     lease_expires_at: datetime | None
     finished_at: datetime | None
     reason: JobReason | None
+    max_model_calls: int
+    max_reported_tokens: int
 
 
 @dataclass(frozen=True)

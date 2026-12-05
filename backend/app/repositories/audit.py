@@ -9,6 +9,7 @@ from backend.app.security.analysis_jobs import JobAction
 from backend.app.security.analysis_questions import QuestionAction
 from backend.app.security.authorization import Permission, TenantAccess, require_permission
 from backend.app.security.key_policy import KeyAction
+from backend.app.security.model_attempts import ModelAttemptAction
 from backend.app.security.source_policy import SourceAction
 
 
@@ -19,7 +20,12 @@ class AuditRepository:
 
     async def record(
         self,
-        action: Permission | KeyAction | SourceAction | QuestionAction | JobAction,
+        action: Permission
+        | KeyAction
+        | SourceAction
+        | QuestionAction
+        | JobAction
+        | ModelAttemptAction,
         outcome: Literal["allowed", "denied"],
         resource_id: UUID | None = None,
     ) -> UUID:

@@ -22,7 +22,7 @@ from backend.app.security.authorization import AccessDenied, TenantAccess, Verif
 from backend.app.services.analysis_questions import load_question_owner
 
 
-async def _clock(session: AsyncSession) -> datetime:
+async def database_clock(session: AsyncSession) -> datetime:
     now: datetime | None = await session.scalar(
         select(func.clock_timestamp(type_=DateTime(timezone=True)))
     )
@@ -41,10 +41,12 @@ def _snapshot(job: AnalysisJob) -> JobSnapshot:
         job.lease_expires_at,
         job.finished_at,
         JobReason(job.reason) if job.reason is not None else None,
+        job.max_model_calls,
+        job.max_reported_tokens,
     )
 
 
-async def _request(
+async def load_owned_request(
     session: AsyncSession, access: TenantAccess, request_id: UUID
 ) -> AnalysisRequest:
     request = await session.scalar(
@@ -59,7 +61,9 @@ async def _request(
     return request
 
 
-def _current(request: AnalysisRequest, access: TenantAccess, identity: VerifiedIdentity) -> None:
+def require_current_request(
+    request: AnalysisRequest, access: TenantAccess, identity: VerifiedIdentity
+) -> None:
     if (
         request.user_revision != identity.auth_revision
         or request.membership_revision != access.membership_revision
@@ -67,7 +71,7 @@ def _current(request: AnalysisRequest, access: TenantAccess, identity: VerifiedI
         raise AccessDenied("Analysis request authorization is stale.")
 
 
-async def _job(session: AsyncSession, access: TenantAccess, job_id: UUID) -> AnalysisJob:
+async def load_owned_job(session: AsyncSession, access: TenantAccess, job_id: UUID) -> AnalysisJob:
     job = await session.scalar(
         select(AnalysisJob).where(
             AnalysisJob.id == job_id,
@@ -166,8 +170,8 @@ class AnalysisJobControl:
     async def enqueue(self, identity: VerifiedIdentity, request_id: UUID) -> JobSnapshot:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            request = await _request(session, access, request_id)
-            _current(request, access, identity)
+            request = await load_owned_request(session, access, request_id)
+            require_current_request(request, access, identity)
             job = await session.scalar(
                 select(AnalysisJob).where(
                     AnalysisJob.id == request_id,
@@ -176,7 +180,7 @@ class AnalysisJobControl:
                 )
             )
             if job is None:
-                now = await _clock(session)
+                now = await database_clock(session)
                 job = AnalysisJob(
                     id=request_id,
                     organization_id=access.organization_id,
@@ -185,6 +189,8 @@ class AnalysisJobControl:
                     revision=1,
                     created_at=now,
                     deadline_at=now + timedelta(seconds=self._policy.job_seconds),
+                    max_model_calls=self._policy.max_model_calls,
+                    max_reported_tokens=self._policy.max_reported_tokens,
                 )
                 session.add(job)
                 await session.flush()
@@ -194,15 +200,17 @@ class AnalysisJobControl:
     async def get(self, identity: VerifiedIdentity, job_id: UUID) -> JobSnapshot:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            return _snapshot(await _job(session, access, job_id))
+            return _snapshot(await load_owned_job(session, access, job_id))
 
     async def claim(self, identity: VerifiedIdentity, job_id: UUID) -> JobLease:
         lease = None
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            _current(await _request(session, access, job_id), access, identity)
-            job = await _job(session, access, job_id)
-            now = await _clock(session)
+            require_current_request(
+                await load_owned_request(session, access, job_id), access, identity
+            )
+            job = await load_owned_job(session, access, job_id)
+            now = await database_clock(session)
             job = await _expire(session, access, job, now)
             if job.status == JobStatus.QUEUED:
                 lease = JobLease(
@@ -220,8 +228,8 @@ class AnalysisJobControl:
     async def cancel(self, identity: VerifiedIdentity, job_id: UUID) -> JobSnapshot:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            job = await _job(session, access, job_id)
-            now = await _clock(session)
+            job = await load_owned_job(session, access, job_id)
+            now = await database_clock(session)
             job = await _expire(session, access, job, now)
             if job.status == JobStatus.QUEUED:
                 job = await _advance(
@@ -247,8 +255,8 @@ class AnalysisJobControl:
     async def reconcile(self, identity: VerifiedIdentity, job_id: UUID) -> JobSnapshot:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            job = await _job(session, access, job_id)
-            return _snapshot(await _expire(session, access, job, await _clock(session)))
+            job = await load_owned_job(session, access, job_id)
+            return _snapshot(await _expire(session, access, job, await database_clock(session)))
 
     async def acknowledge_cancel(self, identity: VerifiedIdentity, lease: JobLease) -> JobSnapshot:
         return await self._finish(identity, lease, cancelled=True)
@@ -262,8 +270,8 @@ class AnalysisJobControl:
         result = None
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
-            job = await _job(session, access, lease.job_id)
-            now = await _clock(session)
+            job = await load_owned_job(session, access, lease.job_id)
+            now = await database_clock(session)
             job = await _expire(session, access, job, now)
             allowed = (
                 (JobStatus.CANCEL_REQUESTED,)
