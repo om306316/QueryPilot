@@ -137,6 +137,10 @@ accounting and encrypted stage storage. Its [actual acceptance](https://github.c
 passed 962 backend/AI cases and all integration gates. Its provider factory is injected and tests use HTTP mock
 transport. No live provider, API/worker delivery, metric-bearing graph, SQL
 execution or analytical answer is enabled.
+The [atomic intake-stop boundary](docs/architecture/analysis-jobs.md) now closes
+the classifier's authority with its non-candidate checkpoint, without declaring
+analytical success. Its [actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47463212533)
+passed 979 backend/AI cases and all integration gates.
 
 ## Architecture and technology
 

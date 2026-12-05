@@ -1401,7 +1401,7 @@ were reverified. No billing, visibility, main, PR, live vendor or application-po
 No default network factory, API/worker delivery, metadata-bearing graph,
 clarification lifecycle, SQL execution or analytical completion has been added.
 
-## Batched atomic intake stopping: actual acceptance pending
+## Batched atomic intake stopping: verified control boundary
 
 Migration `0019_intake_stop`, the job model/security/control helpers and the
 opt-in checkpoint writer add terminal `intake_stopped` control metadata.
@@ -1423,7 +1423,15 @@ Local Ruff, strict mypy **123 files**, **680 backend/AI passes / 299 PostgreSQL
 skips** and unchanged OpenAPI pass. Offline Alembic rendering passes with
 synthetic required settings and no database connection; the initial missing-env
 render attempt was corrected, not counted as migration execution.
-Actual migration/drift and PostgreSQL acceptance remain pending.
+Actual [Actions run 47463212533](https://github.com/om306316/QueryPilot/actions/runs/47463212533)
+passed every job at `f294b88b602ba2a3b45a72ac1c35d91765e14051`: **979 backend/AI
+cases**, migration/drift, restricted PostgreSQL lifecycle/atomicity/post-lock
+expiry tests, TLS fixture, Redis worker, dependency audits, frontend and
+pip-checked Docker/Compose/Chromium. This was one coherent triggering push.
 The latest meter remains **1186/2000** included Linux minutes, net zero,
 preserving the 150-minute reserve. No billing, visibility, main, PR, live vendor,
 source SQL, API/worker delivery or public-port change.
+After acceptance the included Linux meter showed **1195/2000**, net zero
+(805 observed minutes remaining). Private visibility and unchanged main were
+reverified. Clarification continuation, source/model metadata consent,
+analytical plans/execution/evidence and API/worker delivery remain incomplete.
