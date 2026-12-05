@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## One-time issued-probe credential resolution: native acceptance pending
+## One-time issued-probe credential resolution: accepted
 
 Initial [Actions 47547321627](https://github.com/om306316/QueryPilot/actions/runs/47547321627)
 at `f18baa10319ad99cf33952157342e3602ec2e9cd` passed native migrations/drift and
@@ -27,7 +27,12 @@ at `f18baa10319ad99cf33952157342e3602ec2e9cd` passed native migrations/drift and
 fixture tenants through the privileged owner connection. The expected reader-
 mismatch/revocation/audit/commit exceptions were correctly raised; assertions
 now count only the exact current probe ID. Production guards and original
-exception expectations are unchanged. Corrected acceptance remains pending.
+exception expectations are unchanged.
+Correction `061d9569bdd55a387ee0070da9569045b759d96f` passed
+[Actions 47548302551](https://github.com/om306316/QueryPilot/actions/runs/47548302551):
+1,418 backend/AI tests, all backend/frontend/containers jobs, native
+migrations/drift, Redis worker verification and all three Chromium cases.
+This also accepts protected credential decoding and the scoped probe primitive.
 
 Migration29 and `models/source_probe_credentials.py` add an immutable one-per-
 probe credential-resolution ledger with forced exact organization/owner RLS,
@@ -50,11 +55,11 @@ unwrap, exact reader mismatch, post-unwrap user revocation, audit/commit
 rollback, immutability, tenant/owner RLS and forged credential/index/deadline
 pins. Full local gates:902 backend/AI passes,510 native skips; Ruff/format,
 mypy159, OpenAPI export and diff checks passed. Native migration/drift and
-integration acceptance remains pending. No source connection or default
+integration acceptance passed in the corrected run above. No source connection or default
 resolver/driver registration, EXPLAIN observation, cost approval or SELECT
 dispatch is implemented by this increment.
 
-## Scoped plain-EXPLAIN primitive: native acceptance pending
+## Scoped plain-EXPLAIN primitive: accepted
 
 `probe_postgres_scoped_statement` shares exact statement/scope admission with
 the bounded SELECT primitive, establishes the existing verified reader role
@@ -66,10 +71,11 @@ connection and verify estimate-only behavior. Three native cases inspect actual
 cursor statements, require exactly one `ANALYZE FALSE` EXPLAIN, verify the
 analytical SELECT is never dispatched and check the transaction returns idle.
 Full local batch:905 backend/AI passes,513 native skips; Ruff/format and mypy159
-passed. No default driver, connection factory or observation storage is enabled;
+passed; native cases passed in Actions47548302551 above.
+No default driver, connection factory or observation storage is enabled;
 the supplied connection remains an internal primitive, not control-plane authority.
 
-## Protected source credential decoding: locally verified
+## Protected source credential decoding: accepted
 
 `PostgresCredentials.from_plaintext` is the narrow internal decoder needed by
 the forthcoming issued-probe credential resolver. It accepts only the existing
@@ -80,12 +86,11 @@ redacted protection error. A protected round trip preserves Unicode and
 escaped password characters without exposing them in representations.
 This decoder does not unwrap by itself, authorize a source, record a resolution,
 connect or enable dispatch. Current issued-effect/lease/mapping/reader-role
-checks and one-time audited resolution are implemented above, with native
-acceptance still pending.
+checks and one-time audited resolution are accepted above.
 Sixteen new decoder cases passed. Full local validation:902 backend/AI passes,
 490 native PostgreSQL skips; Ruff/format and mypy157 passed. This pure decoder
-was added after the probe-issuance acceptance push and accompanies the pending
-one-time credential-resolution native acceptance run.
+was added after the probe-issuance acceptance push and passed in the corrected
+one-time credential-resolution native acceptance run above.
 
 ## Immutable plain-EXPLAIN probe issuance: accepted
 
