@@ -339,3 +339,19 @@ expires no later than the live job/lease/plan/retention and cannot revive probe
 dispatch. Current authority is rechecked after protected cost read, with INSERT
 and audit atomic before receipt. Cost-process INSERT privileges are not granted
 to tenant/API actors. A cost authorization is still not a SELECT-issued effect.
+
+Migration33 and the unregistered `SourceSelectEffectLedger` add a separate
+at-most-once immutable SELECT intent per cost authorization. Current verified
+cost evidence must still match the authorized mode and SQL/EXPLAIN hashes.
+The ledger independently re-admits the protected statement against its active
+mapping and derives the row cap, then rechecks current authority and commits
+INSERT/audit atomically. Native guards require exact current cost, encrypted
+estimate and source pins, forced owner/tenant RLS, a 1-1,000 row cap and an
+at-most-ten-second dispatch window clipped to cost and live job/lease/plan.
+
+The intent is `issued_unknown`, not source execution or job completion.
+Issuance unwraps no source credential and adds no connection/SELECT or default
+binding. A future separate one-time SELECT credential resolver and bounded
+driver must recheck current authority before DNS/TLS/SELECT and fresh source
+cost/role/forced-policy conditions; the consumed probe credential cannot be
+reused. Failed or uncertain effects must not cause automatic redispatch.

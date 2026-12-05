@@ -15,6 +15,7 @@ class SourceProbeAction(StrEnum):
     DRIVER_OBSERVED = "source.probe.driver_observed"
     COST_ASSESSED = "source.probe.cost_assessed"
     COST_AUTHORIZED = "source.probe.cost_authorized"
+    SELECT_ISSUED = "source.select.issued"
 
 
 class SourceProbeUnavailable(AccessDenied):

@@ -19,6 +19,32 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Separate immutable SELECT intent: local gates passed, native acceptance pending
+
+Migration33 and `models/source_select_effects.py` add one immutable tenant/owner
+SELECT intent per cost authorization, with a separate at-most-ten-second dispatch
+window. Native guards bind every cost/driver/estimate/source pin and ciphertext
+hash, require current owned job/lease/plan/source/mapping authority and prevent
+extension beyond the approved cost window. The row budget is 1-1,000.
+
+The unregistered `services/source_select_effects.py` independently reads current
+driver-backed cost evidence and protected plan/mapping, re-admits the exact SQL
+and derives its row limit rather than accepting caller SQL or budgets. Unknown
+cost modes and changed dispositions deny. Duplicate intent denies before
+protected reads; final current-authority checks, INSERT and issuance audit commit
+atomically. No source credential unwrap, connection, EXPLAIN, analytical SELECT,
+job completion or default API/worker registration is added. The receipt remains
+`issued_unknown`; a later separate credential/driver boundary is still required.
+
+Twenty new native cases cover within/explicit-review issuance, duplicate denial
+before unwrap, foreign/cancelled/revoked/unapproved/expired gates, mapping
+revocation after independent read, immediate/deferred audit rollback, immutable
+mutation guards, native cost/hash/deadline bindings, bounded rows and exact
+tenant/owner RLS. Dependent native mutation fixtures include the new FK child
+without broadening ciphertext access or weakening existing assertions.
+Local regression: 945 passed, 613 native cases skipped. Native migration/drift
+and PostgreSQL acceptance are pending; these skipped cases are not claimed passed.
+
 ## Bounded durable cost authorization: accepted
 
 Implementation `4575753fe5a27411a0adae8fe89628e76bec44ed` passed
