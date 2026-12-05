@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Approved metric SQL planning: local gates passed, cloud acceptance pending
+## Approved metric SQL planning: accepted
 
 `services/metric_plans.py` adds deterministic single-relation sum/count SQLGlot
 compilation from exact approved definitions, explicit frozen complete-month
@@ -43,8 +43,17 @@ strict mypy **134 application files**, OpenAPI generation and diff checks passed
 Frontend generated contracts, typecheck/lint, all **47 cases in one single-worker
 run**, production build and three-case Chromium inventory passed. Existing
 upstream Zod annotation and large-chunk build warnings remain.
-No local PostgreSQL/Redis/Docker is available; actual integration is pending
-the batched standard-runner Actions push, not claimed from skipped tests.
+No local PostgreSQL/Redis/Docker is available; skipped tests were not claimed as
+integration evidence. Batched standard-runner
+[Actions 47499488187](https://github.com/om306316/QueryPilot/actions/runs/47499488187)
+passed every job at `0b58a9992bc848fed90dfe56e4eb52a0e0d388a9`:
+**1095 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+Actual PostgreSQL validated independent query policies, frozen SQL/reference
+calculations and flushed audit rollback. Migrations/drift, source TLS fixture,
+Redis worker, Compose, audits and generated contracts passed. The browser
+continues to deliver approved metadata only; this does not introduce an execution
+endpoint or live model/source dispatch. `main` is unchanged; no paid provisioning
+or PR was introduced.
 [Authority and runner limitations](architecture/semantic-metrics.md#internal-deterministic-query-planning).
 
 ## Source-bound semantic metric drafts and approvals: accepted
@@ -712,7 +721,7 @@ additional blocking dependencies are called out where material.
 | 3 | Bounded CSV import and isolated managed tables | Not implemented | Validate files, staging cleanup and tenant separation |
 | 4 | Approved semantic metric registry and ownership | Partially implemented | Immutable source/catalog-bound drafts and separate approvals accepted; production lifecycle and management UI absent |
 | 4 | Authorized context selection and schema retrieval | Not implemented | Start lexical/relationship baseline and measure Recall@K |
-| 4 | Typed query planning and SQL generation | Partially implemented | Internal approved-metric compiler passed local gates; query-policy PostgreSQL acceptance pending; no runtime executor |
+| 4 | Typed query planning and SQL generation | Partially implemented | Deterministic approved-metric compiler and independent query-policy checks passed actual PostgreSQL/reference acceptance; no runtime executor |
 | 4 | SQLGlot AST/lineage/function validation | Partially implemented | Narrow offline PostgreSQL single-table corpus implemented; live catalog/grants, broader lineage and execution gates absent |
 | 4 | Cost/risk report and artifact-bound approval | Not implemented | Define/test per-dialect estimates and fail-closed unknowns |
 | 4 | Read-only execution, caps, pagination and history | Not implemented | Verify rows/bytes/cells/deadlines under failure |
