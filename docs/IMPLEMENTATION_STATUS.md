@@ -45,7 +45,13 @@ existing Account timeouts on the shared host; all seven Account and three App
 cases passed in isolation with unchanged assertions/timeouts. Five new metric
 cases passed after correcting a fixture's missing required platform flag.
 All 47 frontend cases passed across those runs, not one full run.
-Cloud acceptance is pending. [Contract and limitations](architecture/semantic-metrics.md).
+Initial [Actions 47490337843](https://github.com/om306316/QueryPilot/actions/runs/47490337843)
+passed frontend and containers, including actual semantic approvals/reader. Backend
+had 1081 passes and one existing schema immutability-test failure: FK preflight
+rejected TRUNCATE before its intended trigger because the new metric dependents
+were omitted. The test now includes those dependents, preserving its exact
+immutable-history rejection assertion and all production constraints.
+Corrected cloud acceptance is pending. [Contract and limitations](architecture/semantic-metrics.md).
 
 ## Phase 0 documentation record
 

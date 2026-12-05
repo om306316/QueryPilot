@@ -483,14 +483,18 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                     )
                 )
                 await session.execute(
-                    text(f"GRANT TRUNCATE ON source_column_policies TO {fixture.quoted_role}")
+                    text(
+                        "GRANT TRUNCATE ON source_column_policies, metric_versions, "
+                        f"metric_approvals TO {fixture.quoted_role}"
+                    )
                 )
             # Include FK dependents so FK preflight cannot mask the immutable trigger.
             for statement in (
                 "UPDATE schema_versions SET revision=revision WHERE false",
                 "DELETE FROM schema_versions WHERE false",
                 "DELETE FROM source_catalog_heads WHERE false",
-                "TRUNCATE schema_versions, source_catalog_heads, source_column_policies",
+                "TRUNCATE schema_versions, source_catalog_heads, source_column_policies, "
+                "metric_versions, metric_approvals",
             ):
                 with pytest.raises(DBAPIError, match="schema history cannot"):
                     async with services.sessions.begin() as session:
