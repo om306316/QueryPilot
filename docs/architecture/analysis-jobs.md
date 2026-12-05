@@ -72,6 +72,8 @@ canonical structured intake outcomes with separate wrap/unwrap interfaces.
 Its authenticated domain binds organization, owner, job, lease, outcome ID and
 UTC creation instant; it cannot substitute a question/source envelope.
 It is not a persisted outcome store, usage/evidence verifier or success finalizer.
+A separate [intake checkpoint store](intake-checkpoints.md) persists one encrypted
+stage outcome with a frozen ledger snapshot; it never completes the analytical job.
 The control record does not store a graph checkpoint. A separate
 [model-accounting ledger](model-accounting.md) captures immutable per-job budgets,
 reservations and known/unknown usage without dispatching requests.

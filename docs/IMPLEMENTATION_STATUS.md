@@ -1303,3 +1303,18 @@ The pre-push Linux snapshot was fully discounted with zero net cost.
 This codec does not persist outputs, prove ledger/evidence agreement or complete
 a job. Atomic outcome/audit/finalization, restricted readers and worker delivery
 remain unimplemented. It does not add a new KMS or process-isolation boundary.
+
+## Encrypted intake checkpoints: implementation, integration pending
+
+Migration `0015_intake_checkpoints`, models/services `analysis_outcomes.py` and
+`test_intake_checkpoints_postgres.py` add one immutable encrypted checkpoint per
+owned job, exact live producer fencing, frozen ledger agreement, separate
+metadata-only writers/readers and atomic audited return. Database guards check
+expiry after job-lock acquisition and reject fabricated accounting.
+Parent immutability tests include the new referencing table so FK errors cannot
+masquerade as trigger acceptance. See [the checkpoint boundary](architecture/intake-checkpoints.md).
+
+Local Ruff/mypy passed (111 files); the current regression gate passed
+636 cases with PostgreSQL cases skipped. Actual migration/drift/RLS/transaction
+acceptance is pending. No analytical success state, dispatch or graph delivery
+has been enabled.

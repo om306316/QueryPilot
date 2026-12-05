@@ -1,4 +1,5 @@
 from backend.app.models.analysis_jobs import AnalysisJob
+from backend.app.models.analysis_outcomes import IntakeCheckpoint
 from backend.app.models.analysis_questions import AnalysisQuestion
 from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
@@ -15,6 +16,7 @@ __all__ = [
     "AnalysisJob",
     "AnalysisQuestion",
     "AnalysisRequest",
+    "IntakeCheckpoint",
     "ModelAttempt",
     "ModelAttemptObservation",
     "AuditEvent",

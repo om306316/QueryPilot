@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Literal, Self
 from uuid import UUID
 
@@ -12,6 +13,26 @@ from backend.app.connectors.credentials import (
     CredentialEnvelope,
     CredentialProtectionError,
 )
+from backend.app.security.authorization import AccessDenied
+
+
+class OutcomeAction(StrEnum):
+    STORED = "analysis.intake.stored"
+    READ = "analysis.intake.read"
+
+
+class OutcomeUnavailable(AccessDenied):
+    def __init__(self) -> None:
+        super().__init__("Intake outcome is unavailable.")
+
+
+class OutcomeAlreadyStored(Exception):
+    pass
+
+
+class OutcomeAccountingConflict(Exception):
+    def __init__(self) -> None:
+        super().__init__("Intake outcome accounting does not match the durable ledger.")
 
 
 class OutcomeProtectionError(Exception):

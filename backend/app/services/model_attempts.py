@@ -46,7 +46,9 @@ def _observation(row: ModelAttemptObservation) -> ModelObservation:
     )
 
 
-async def _usage(session: AsyncSession, access: TenantAccess, job_id: UUID) -> ModelUsageSnapshot:
+async def load_model_usage(
+    session: AsyncSession, access: TenantAccess, job_id: UUID
+) -> ModelUsageSnapshot:
     attempts = list(
         await session.scalars(
             select(ModelAttempt).where(
@@ -129,7 +131,7 @@ class ModelAttemptLedger:
                 ):
                     raise ModelAccountingConflict()
                 return _reservation(existing)
-            usage = await _usage(session, access, job.id)
+            usage = await load_model_usage(session, access, job.id)
             if usage.reserved_calls >= job.max_model_calls:
                 raise ModelBudgetBlocked(ModelBudgetReason.CALL_LIMIT)
             if not usage.fully_observed:
@@ -224,4 +226,4 @@ class ModelAttemptLedger:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
             await load_owned_job(session, access, job_id)
-            return await _usage(session, access, job_id)
+            return await load_model_usage(session, access, job_id)

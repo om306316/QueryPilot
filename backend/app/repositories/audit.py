@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.models.tenancy import AuditEvent
 from backend.app.security.analysis_jobs import JobAction
+from backend.app.security.analysis_outcomes import OutcomeAction
 from backend.app.security.analysis_questions import QuestionAction
 from backend.app.security.authorization import Permission, TenantAccess, require_permission
 from backend.app.security.key_policy import KeyAction
@@ -25,6 +26,7 @@ class AuditRepository:
         | SourceAction
         | QuestionAction
         | JobAction
+        | OutcomeAction
         | ModelAttemptAction,
         outcome: Literal["allowed", "denied"],
         resource_id: UUID | None = None,

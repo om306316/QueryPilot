@@ -479,7 +479,8 @@ def test_request_insert_policy_rejects_missing_or_mismatched_context(scope: str)
     [
         "UPDATE analysis_requests SET user_revision = user_revision WHERE false",
         "DELETE FROM analysis_requests WHERE false",
-        "TRUNCATE analysis_requests, analysis_jobs, model_attempts, model_attempt_observations",
+        "TRUNCATE analysis_requests, analysis_jobs, model_attempts, model_attempt_observations, "
+        "intake_checkpoints",
     ],
 )
 def test_request_immutable_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -498,7 +499,7 @@ def test_request_immutable_guards_are_reached_with_test_only_privileges(statemen
                 await session.execute(
                     text(
                         "GRANT TRUNCATE ON analysis_jobs, model_attempts, "
-                        f"model_attempt_observations TO {fixture.quoted_role}"
+                        f"model_attempt_observations, intake_checkpoints TO {fixture.quoted_role}"
                     )
                 )
             with pytest.raises(DBAPIError, match="analysis requests cannot be removed or mutated"):

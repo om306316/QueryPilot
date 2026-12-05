@@ -397,7 +397,7 @@ def test_database_ownership_and_envelope_constraints(changed: dict, constraint: 
         "UPDATE analysis_questions SET slot = slot WHERE false",
         "DELETE FROM analysis_questions WHERE false",
         "TRUNCATE analysis_questions, analysis_requests, analysis_jobs, "
-        "model_attempts, model_attempt_observations",
+        "model_attempts, model_attempt_observations, intake_checkpoints",
     ],
 )
 def test_immutable_statement_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -416,7 +416,7 @@ def test_immutable_statement_guards_are_reached_with_test_only_privileges(statem
                 await session.execute(
                     text(
                         "GRANT TRUNCATE ON analysis_requests, analysis_jobs, "
-                        "model_attempts, model_attempt_observations "
+                        "model_attempts, model_attempt_observations, intake_checkpoints "
                         f"TO {fixture.quoted_role}"
                     )
                 )
