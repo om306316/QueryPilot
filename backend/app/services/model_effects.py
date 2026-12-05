@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from backend.app.repositories.audit import AuditRepository
 from backend.app.security.analysis_jobs import JobLease, JobStatus, StaleJobLease
 from backend.app.security.authorization import VerifiedIdentity
 from backend.app.security.model_effects import (
+    MetricModelEffectReceipt,
     ModelEffectAction,
     ModelEffectConflict,
     ModelEffectReceipt,
@@ -22,6 +24,7 @@ from backend.app.services.analysis_jobs import (
     require_current_request,
 )
 from backend.app.services.analysis_questions import load_question_owner
+from backend.app.services.metric_model_consent import load_metric_model_consent
 from backend.app.services.model_attempts import load_model_attempt
 from backend.app.services.model_policy import load_question_consent
 
@@ -41,6 +44,48 @@ class ModelEffectLedger:
         settings: ModelProviderSettings,
         credential_version_id: UUID,
     ) -> ModelEffectReceipt:
+        issued = await self._mark_issued(
+            identity,
+            lease,
+            attempt_id,
+            consent_id,
+            settings,
+            credential_version_id,
+        )
+        return ModelEffectReceipt(*issued)
+
+    async def mark_metric_issued(
+        self,
+        identity: VerifiedIdentity,
+        lease: JobLease,
+        attempt_id: UUID,
+        consent_id: UUID,
+        metric_consent_id: UUID,
+        settings: ModelProviderSettings,
+        credential_version_id: UUID,
+    ) -> MetricModelEffectReceipt:
+        issued = await self._mark_issued(
+            identity,
+            lease,
+            attempt_id,
+            consent_id,
+            settings,
+            credential_version_id,
+            metric_consent_id=metric_consent_id,
+        )
+        return MetricModelEffectReceipt(*issued, metric_consent_id)
+
+    async def _mark_issued(
+        self,
+        identity: VerifiedIdentity,
+        lease: JobLease,
+        attempt_id: UUID,
+        consent_id: UUID,
+        settings: ModelProviderSettings,
+        credential_version_id: UUID,
+        *,
+        metric_consent_id: UUID | None = None,
+    ) -> tuple[UUID, datetime, datetime]:
         async with self._sessions.begin() as session:
             access = await load_question_owner(session, identity)
             job = await load_owned_job(session, access, lease.job_id)
@@ -67,6 +112,21 @@ class ModelEffectLedger:
             ):
                 raise ModelPolicyUnavailable()
             descriptor.require_configuration(settings, credential_version_id)
+            metric_deadline = consent.expires_at
+            if metric_consent_id is not None:
+                metric_consent, _, metric_profile = await load_metric_model_consent(
+                    session,
+                    identity,
+                    job.id,
+                    expected_consent_id=metric_consent_id,
+                )
+                if (
+                    metric_consent.question_consent_id != consent.id
+                    or metric_consent.profile_id != policy.id
+                    or metric_profile != descriptor
+                ):
+                    raise ModelPolicyUnavailable()
+                metric_deadline = metric_consent.expires_at
             if (
                 await session.scalar(
                     select(ModelIssuedEffect.id).where(
@@ -91,14 +151,23 @@ class ModelEffectLedger:
                 organization_id=access.organization_id,
                 creator_membership_id=access.membership_id,
                 consent_id=consent.id,
+                metric_consent_id=metric_consent_id,
                 created_at=now,
                 dispatch_deadline_at=min(
-                    job.lease_expires_at, job.deadline_at, consent.expires_at, policy.expires_at
+                    job.lease_expires_at,
+                    job.deadline_at,
+                    consent.expires_at,
+                    policy.expires_at,
+                    metric_deadline,
                 ),
             )
             session.add(row)
             await session.flush()
             await AuditRepository(session, access).record(
-                ModelEffectAction.ISSUED, "allowed", row.id
+                ModelEffectAction.METRIC_ISSUED
+                if metric_consent_id is not None
+                else ModelEffectAction.ISSUED,
+                "allowed",
+                row.id,
             )
-            return ModelEffectReceipt(row.id, row.created_at, row.dispatch_deadline_at)
+            return row.id, row.created_at, row.dispatch_deadline_at

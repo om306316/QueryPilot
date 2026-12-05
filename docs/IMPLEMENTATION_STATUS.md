@@ -19,6 +19,31 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Metric-scoped issued markers: local backend passed, cloud acceptance pending
+
+The model-effect ledger adds a separate `mark_metric_issued` operation and
+receipt scope, preserving default question-text-only behavior. It reuses
+transaction-local current consent loading, rechecks source/column/metric/profile
+authority and clips the irreversible marker deadline to the metric consent.
+Migration23 adds an owner-bound optional consent FK and independent exact-current
+metadata INSERT guard. Existing immutable, lease, provider and observation checks
+remain in force. Neither operation can upgrade/reissue a persisted marker.
+The old question-only key resolver and its database ledger reject metric scope
+before any unwrap; no provider, dispatcher or plaintext reader is activated.
+
+Nine new PostgreSQL cases cover explicit scope and unknown usage, replay,
+no implicit question-only upgrade, wrong/narrowed/observed authority, deferred
+audit failure, independent database policy checks and API/database rejection
+by the question-only key path. Related immutable TRUNCATE tests explicitly
+include new FK dependents while preserving their original trigger assertions.
+Local backend: **744 passed,369 PostgreSQL skips**, Ruff check/format, strict
+mypy **136 application files** and OpenAPI generation passed. Actual migration/
+PostgreSQL acceptance remains pending, not inferred from skips.
+Frontend generated contracts/typecheck/lint, all **47 cases in one single-worker
+run**, production build and diff checks passed. Existing upstream build warnings
+remain.
+[Scope and remaining activation gates](architecture/model-policy.md#explicit-combined-scope-issuance).
+
 ## Exact single-metric model consent: accepted
 
 `models/metric_model_consent.py`, `services/metric_model_consent.py` and migration22

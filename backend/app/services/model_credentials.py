@@ -174,6 +174,7 @@ class ModelKeyResolver:
             if (
                 effect is None
                 or effect.consent_id != consent.id
+                or effect.metric_consent_id is not None
                 or effect.dispatch_deadline_at <= now
             ):
                 raise ModelPolicyUnavailable()

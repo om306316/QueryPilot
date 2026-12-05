@@ -359,6 +359,12 @@ def test_metric_consent_database_guard_binds_digest_and_history_cannot_be_mutate
                         f"TO {fixture.quoted_role}"
                     )
                 )
+                await session.execute(
+                    text(
+                        "GRANT TRUNCATE ON model_issued_effects, model_key_resolutions "
+                        f"TO {fixture.quoted_role}"
+                    )
+                )
             with pytest.raises(DBAPIError, match="metric model consent requires"):
                 async with inputs.writes.begin() as session:
                     await load_question_owner(session, fixture.identity())
@@ -377,7 +383,7 @@ def test_metric_consent_database_guard_binds_digest_and_history_cannot_be_mutate
             for sql in (
                 "UPDATE metric_model_consents SET metric_key = metric_key WHERE false",
                 "DELETE FROM metric_model_consents WHERE false",
-                "TRUNCATE metric_model_consents",
+                "TRUNCATE metric_model_consents, model_issued_effects, model_key_resolutions",
             ):
                 with pytest.raises(DBAPIError, match="model policy records are immutable"):
                     async with inputs.writes.begin() as session:

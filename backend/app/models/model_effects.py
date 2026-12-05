@@ -31,6 +31,15 @@ class ModelIssuedEffect(Base):
             ],
             name="fk_model_effect_consent_owner",
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "creator_membership_id", "metric_consent_id"],
+            [
+                "metric_model_consents.organization_id",
+                "metric_model_consents.creator_membership_id",
+                "metric_model_consents.id",
+            ],
+            name="fk_model_effect_metric_consent_owner",
+        ),
         CheckConstraint(
             "dispatch_deadline_at > created_at "
             "AND dispatch_deadline_at <= created_at + interval '60 seconds'",
@@ -41,5 +50,6 @@ class ModelIssuedEffect(Base):
     organization_id: Mapped[UUID] = mapped_column(Uuid)
     creator_membership_id: Mapped[UUID] = mapped_column(Uuid)
     consent_id: Mapped[UUID] = mapped_column(Uuid)
+    metric_consent_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     dispatch_deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

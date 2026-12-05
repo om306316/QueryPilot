@@ -19,6 +19,12 @@ class MetricModelConsent(Base):
     __tablename__ = "metric_model_consents"
     __table_args__ = (
         UniqueConstraint("request_id", name="uq_metric_model_consent_request"),
+        UniqueConstraint(
+            "organization_id",
+            "creator_membership_id",
+            "id",
+            name="uq_metric_model_consent_owner",
+        ),
         ForeignKeyConstraint(
             ["organization_id", "creator_membership_id", "request_id"],
             [

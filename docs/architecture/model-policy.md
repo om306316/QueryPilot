@@ -104,8 +104,37 @@ filter constants. It does not cover a whole schema inventory, arbitrary tool
 inputs, sample rows, SQL results or other metric definitions. Query execution
 still needs its independent scope/policy; metadata consent cannot grant it.
 Existing question-text issued markers remain insufficient for this payload.
-A future dispatcher needs a separately validated combined scope and irreversible
-effect boundary, current consent/source policy checks at send time, exact provider/
+A separate combined-scope issued marker is described below. A future dispatcher
+still needs current consent/source policy checks at send time, exact provider/
 credential resolution and existing cost/lease/cancellation gates. No HTTP
 consent or execution route, live graph dispatch or schema-egress permission is
 enabled by this library.
+
+## Explicit combined-scope issuance
+
+`ModelEffectLedger.mark_issued` remains question-text-only. The separate
+`mark_metric_issued` operation requires the exact single-metric consent UUID
+in addition to the existing question consent, live owned job lease, unobserved
+reservation and exact enabled provider/credential configuration. It reuses the
+transaction-local metric-consent loader to reauthorize current source/catalog/
+columns/definition and clips the issued deadline to both consent scopes.
+
+Migration23 adds a nullable, owner-bound metric-consent FK to the immutable
+issued row. NULL preserves existing question-only behavior. A separate INSERT
+guard independently verifies the exact current metadata consent, request,
+source/catalog, approved definition digest, grant/policy IDs/revisions and
+deadline. Existing job/profile/observation/lease guards still run.
+No existing row can be upgraded: UPDATE remains forbidden and either issue
+operation rejects an already-issued or observed reservation.
+The explicit receipt scope is `question_and_single_metric_definition`.
+Issue and its audit commit atomically; a receipt cannot escape a deferred
+audit failure.
+
+Issuance remains potential external work, not proof of an HTTP request or actual
+usage. This increment does not construct a provider or decrypt question/key
+material. The existing question-only key resolver explicitly rejects a
+metric-scoped effect before unwrap, and an independent database INSERT guard
+blocks using the old key-resolution ledger for that scope. A separately scoped
+key/dispatcher path must be completed before activating combined payloads.
+There is no runtime graph dispatch, schema inventory consent, source query or
+automatic retry introduced by this marker.
