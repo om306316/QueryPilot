@@ -186,14 +186,15 @@ def test_select_effects_are_immutable_with_test_mutation_privileges(monkeypatch,
                 await session.execute(
                     text(
                         "GRANT UPDATE,DELETE,TRUNCATE ON source_select_issued_effects, "
-                        f"source_select_credential_resolutions TO {quoted}"
+                        f"source_select_credential_resolutions, source_result_records TO {quoted}"
                     )
                 )
             statement = {
                 "UPDATE": "UPDATE source_select_issued_effects SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_select_issued_effects WHERE false",
                 "TRUNCATE": (
-                    "TRUNCATE source_select_issued_effects, source_select_credential_resolutions"
+                    "TRUNCATE source_select_issued_effects, source_select_credential_resolutions, "
+                    "source_result_records"
                 ),
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):

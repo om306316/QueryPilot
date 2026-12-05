@@ -514,7 +514,7 @@ def test_job_insert_cannot_forge_parent_owner_initial_state_context_or_deadline(
         "source_probe_issued_effects, source_probe_credential_resolutions, "
         "source_probe_estimate_records, source_probe_driver_observations, "
         "source_cost_authorizations, source_select_issued_effects, "
-        "source_select_credential_resolutions",
+        "source_select_credential_resolutions, source_result_records",
     ],
 )
 def test_job_remove_statement_guards_are_reached_with_test_privileges(statement: str) -> None:
@@ -534,7 +534,8 @@ def test_job_remove_statement_guards_are_reached_with_test_privileges(statement:
                         "metric_plan_records, query_reservations, source_probe_issued_effects, "
                         "source_probe_credential_resolutions, source_probe_estimate_records, "
                         "source_probe_driver_observations, source_cost_authorizations, "
-                        "source_select_issued_effects, source_select_credential_resolutions "
+                        "source_select_issued_effects, source_select_credential_resolutions, "
+                        "source_result_records "
                         f"TO {fixture.quoted_role}"
                     )
                 )

@@ -19,6 +19,38 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Encrypted SELECT result staging: local gates passed, native acceptance pending
+
+Migration35 and `models/source_results.py` add one immutable encrypted result
+per exact SELECT credential resolution. Native guards require current exact
+SELECT/credential/cost/driver/estimate/source pins and original dispatch expiry.
+Retention is separately bounded to one hour; typed frame metadata has exact
+issued row cap, row count between zero and that cap, 1-32 columns and at most
+131,088 ciphertext bytes.
+The approved EXPLAIN hash and fresh result EXPLAIN hash are distinct fields.
+
+The unregistered `services/source_results.py` requires current resolved SELECT
+authority before result encryption, reads current verified cost evidence and
+rejects increases in total cost, maximum node rows or row-volume estimate.
+It independently re-admits the current protected plan/mapping and checks SQL
+digest/row cap. Result key wrap runs outside database transactions, bounded by
+five seconds and the remaining original dispatch window. Final current
+authority/context/policy and INSERT/audit commit together before a
+`staged_unverified` receipt. No source credential unwrap, connection, SELECT,
+trusted execution observation, job completion or API/worker registration occurs.
+
+Twenty new native cases cover within/explicit-review encrypted storage and
+privileged typed readback, ciphertext-blind writer grants, duplicate denial
+before wrap, missing/foreign/cancelled/revoked/expired authority, three fresh
+cost-growth bounds, revocation during wrap, immediate/deferred audit rollback,
+immutable mutation, native frame/retention/cipher caps and exact tenant/owner
+metadata RLS. Dependent mutation fixtures include the new FK child without
+changing their original assertions or granting result ciphertext SELECT.
+Local regression: 965 passed, 655 native skips; Ruff/format and mypy 174 pass.
+Actual migration/drift and PostgreSQL acceptance remain pending.
+Staging is not sufficient evidence for SELECT success; a separate trusted
+driver observation and current-authority result read remain required.
+
 ## Protected bounded typed result codec: accepted
 
 Implementation `2e039b02597b7c6fc1b6812c78e1c1f606249a72` passed

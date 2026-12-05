@@ -174,7 +174,7 @@ def test_cost_authorizations_are_immutable_with_test_mutation_privileges(monkeyp
                     text(
                         "GRANT UPDATE,DELETE,TRUNCATE ON source_cost_authorizations, "
                         "source_select_issued_effects, "
-                        f"source_select_credential_resolutions TO {quoted}"
+                        f"source_select_credential_resolutions, source_result_records TO {quoted}"
                     )
                 )
             statement = {
@@ -182,7 +182,7 @@ def test_cost_authorizations_are_immutable_with_test_mutation_privileges(monkeyp
                 "DELETE": "DELETE FROM source_cost_authorizations WHERE false",
                 "TRUNCATE": (
                     "TRUNCATE source_cost_authorizations, source_select_issued_effects, "
-                    "source_select_credential_resolutions"
+                    "source_select_credential_resolutions, source_result_records"
                 ),
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):

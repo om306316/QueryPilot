@@ -23,6 +23,7 @@ from backend.app.models.source_probe_credentials import SourceProbeCredentialRes
 from backend.app.models.source_probe_driver import SourceProbeDriverObservation
 from backend.app.models.source_probe_effects import SourceProbeIssuedEffect
 from backend.app.models.source_probe_estimates import SourceProbeEstimateRecord
+from backend.app.models.source_results import SourceResultRecord
 from backend.app.models.source_row_mapping import SourceRowMapping, SourceRowMappingRevocation
 from backend.app.models.source_select_credentials import SourceSelectCredentialResolution
 from backend.app.models.source_select_effects import SourceSelectIssuedEffect
@@ -31,6 +32,7 @@ from backend.app.models.system import Base, OutboxEvent, SystemJob
 from backend.app.models.tenancy import AuditEvent, Membership, Organization, User
 
 __all__ = [
+    "SourceResultRecord",
     "SourceSelectCredentialResolution",
     "SourceSelectIssuedEffect",
     "SourceCostAuthorization",

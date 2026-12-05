@@ -387,3 +387,24 @@ staging writer/driver observation and current-authority result reader must
 reconstruct these pins from durable records, never caller approval claims.
 No result storage, source dispatch, analytical API or job finalization is added
 by the codec.
+
+Migration35 and the unregistered `SourceResultWriter` now stage one encrypted
+typed result per current exact SELECT credential resolution. Current
+cost/driver/estimate/source authority, protected plan/mapping admission and exact
+SQL/row-cap pins precede result encryption. Fresh total cost, maximum node rows
+and row-volume estimate cannot increase beyond the approved observation.
+Original and fresh EXPLAIN hashes remain distinct; encrypted result AAD binds
+the fresh hash and cost mode.
+
+Key wrap occurs outside database transactions and is bounded by five seconds
+and the remaining SELECT window. Final current authority/policy/context checks,
+INSERT and stage audit precede `staged_unverified` receipt release. Native
+guards preserve original dispatch expiry while separately limiting encrypted
+retention to one hour and frame/cipher sizes. Writer grants need only
+ID/organization/owner metadata SELECT and result INSERT, not result ciphertext
+read. They still require the existing protected cost/plan readers.
+
+Caller-staged results cannot prove source execution. No connection, SELECT,
+trusted driver observation, current-authority result reader, analytical API or
+job finalization is introduced. A failed audited stage yields no receipt and
+cannot authorize automatic redispatch of the already-consumed SELECT capability.

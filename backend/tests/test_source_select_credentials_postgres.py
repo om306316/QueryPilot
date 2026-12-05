@@ -216,14 +216,15 @@ def test_select_credential_resolutions_are_immutable(monkeypatch, operation):
             async with async_sessionmaker(f.engine).begin() as session:
                 await session.execute(
                     text(
-                        "GRANT UPDATE,DELETE,TRUNCATE ON source_select_credential_resolutions "
+                        "GRANT UPDATE,DELETE,TRUNCATE ON source_select_credential_resolutions, "
+                        "source_result_records "
                         f"TO {quoted}"
                     )
                 )
             statement = {
                 "UPDATE": "UPDATE source_select_credential_resolutions SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_select_credential_resolutions WHERE false",
-                "TRUNCATE": "TRUNCATE source_select_credential_resolutions",
+                "TRUNCATE": "TRUNCATE source_select_credential_resolutions, source_result_records",
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:

@@ -257,7 +257,7 @@ def test_source_scope_rls_composite_fk_and_immutable_versions() -> None:
                     "TRUNCATE credential_versions, source_probe_credential_resolutions, "
                     "source_probe_estimate_records, source_probe_driver_observations, "
                     "source_cost_authorizations, source_select_issued_effects, "
-                    "source_select_credential_resolutions"
+                    "source_select_credential_resolutions, source_result_records"
                 ),
             ):
                 with pytest.raises(DBAPIError):
