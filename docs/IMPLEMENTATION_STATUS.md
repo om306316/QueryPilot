@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Exact scoped intake context: local gates passed, integration pending
+## Exact scoped intake context: accepted
 
 `services/metric_intake_context.py` binds one protected owned question to the
 exact currently consented approved metric. It requires a live owned lease,
@@ -36,11 +36,19 @@ Five offline cases cover exact vocabulary/version/currency, explicit COUNT
 rejection, payload shape/masking and invalid consent IDs before any decrypt.
 Six PostgreSQL cases cover actual version2 binding, wrong/revoked/cancelled
 authority before decrypt, revocation after question read and deferred metadata
-audit failure. Actual PostgreSQL acceptance is pending.
+audit failure.
 Local backend: **753 passed,387 PostgreSQL skips**, Ruff check/format, strict
 mypy **137 application files**, OpenAPI generation and diff checks passed.
-No frontend/API contract changed; the previous frontend acceptance remains
-unchanged, and full CI will recheck the integrated application.
+No frontend/API contract changed.
+Actual [Actions 47506707788](https://github.com/om306316/QueryPilot/actions/runs/47506707788)
+passed every job at `09668f3848ef97b96e840e3bd208a86be1e8a555`:
+**1140 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+Actual PostgreSQL confirms version2 binding, current-authority and post-read
+revocation checks, no model-key unwrap and deferred metadata audit rollback.
+Migration/drift, TLS, Redis worker, Compose, audits and generated contracts
+also passed. No provider/source call or analytical graph was activated.
+Next: compose exact payload/key/effect scope with bounded durable graph dispatch;
+the broader product remains incomplete.
 
 ## Explicit metric-scoped key resolution: accepted
 
