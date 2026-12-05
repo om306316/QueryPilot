@@ -81,12 +81,15 @@ def _payload_context(context: bytes, wrapped: WrappedDataKey) -> bytes:
     )
 
 
-class CredentialEncryptor:
-    def __init__(self, wrapper: DataKeyWrapper) -> None:
+class BoundedEnvelopeEncryptor:
+    def __init__(self, wrapper: DataKeyWrapper, *, max_payload_bytes: int) -> None:
+        if type(max_payload_bytes) is not int or not 1 <= max_payload_bytes <= 131072:
+            raise CredentialProtectionError()
         self._wrapper = wrapper
+        self._max_payload_bytes = max_payload_bytes
 
     async def encrypt(self, plaintext: SecretBytes, context: EnvelopeContext) -> CredentialEnvelope:
-        if not 1 <= len(plaintext.get_secret_value()) <= _MAX_PAYLOAD:
+        if not 1 <= len(plaintext.get_secret_value()) <= self._max_payload_bytes:
             raise CredentialProtectionError()
         associated_data = context.associated_data()
         key = SecretBytes(secrets.token_bytes(32))
@@ -99,9 +102,12 @@ class CredentialEncryptor:
         return CredentialEnvelope(wrapped.key_id, wrapped.ciphertext, nonce, ciphertext)
 
 
-class CredentialDecryptor:
-    def __init__(self, unwrapper: DataKeyUnwrapper) -> None:
+class BoundedEnvelopeDecryptor:
+    def __init__(self, unwrapper: DataKeyUnwrapper, *, max_payload_bytes: int) -> None:
+        if type(max_payload_bytes) is not int or not 1 <= max_payload_bytes <= 131072:
+            raise CredentialProtectionError()
         self._unwrapper = unwrapper
+        self._max_payload_bytes = max_payload_bytes
 
     async def decrypt(self, envelope: CredentialEnvelope, context: EnvelopeContext) -> SecretBytes:
         wrapped = WrappedDataKey(envelope.key_id, envelope.wrapped_key)
@@ -110,7 +116,7 @@ class CredentialDecryptor:
             type(envelope.version) is not int
             or envelope.version != 1
             or len(envelope.nonce) != 12
-            or not 17 <= len(envelope.ciphertext) <= _MAX_PAYLOAD + 16
+            or not 17 <= len(envelope.ciphertext) <= self._max_payload_bytes + 16
         ):
             raise CredentialProtectionError()
         associated_data = context.associated_data()
@@ -124,6 +130,16 @@ class CredentialDecryptor:
         except InvalidTag:
             raise CredentialProtectionError() from None
         return SecretBytes(plaintext)
+
+
+class CredentialEncryptor(BoundedEnvelopeEncryptor):
+    def __init__(self, wrapper: DataKeyWrapper) -> None:
+        super().__init__(wrapper, max_payload_bytes=_MAX_PAYLOAD)
+
+
+class CredentialDecryptor(BoundedEnvelopeDecryptor):
+    def __init__(self, unwrapper: DataKeyUnwrapper) -> None:
+        super().__init__(unwrapper, max_payload_bytes=_MAX_PAYLOAD)
 
 
 class DevelopmentKeyManager:

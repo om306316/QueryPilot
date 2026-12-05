@@ -19,6 +19,40 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Protected bounded typed result codec: local gates passed, cloud regression pending
+
+`security/source_results.py` adds a domain-separated envelope codec for the
+existing typed `SourceQueryResult`. It authenticates all eleven execution UUIDs,
+statement/SQL digest and retention clocks through the shared observation context,
+plus exact row budget, cost mode and fresh EXPLAIN digest. The one-to-one
+cost/probe/SELECT identifier remains bound; the result domain cannot be
+substituted for probe/credential ciphertext.
+
+The codec requires canonical typed cells with exact column names/widths,
+1-32 unique safe columns, at most the issued 1-1,000 rows, internally consistent
+cost classification and at most 131,072 complete plaintext bytes. Hard-rejected
+results and review results without explicit-review mode deny. Encryption alone
+does not prove a trusted source call or grant approval; durable staging,
+trusted driver observation, current-authority reads and analytical dispatch
+are still absent.
+
+The existing envelope algorithm is extracted into bounded bases in
+`connectors/credentials.py`; the credential classes keep their original
+constructors and fixed 16,384-byte ceiling, unchanged wrapped-key/version/nonce
+checks, authenticated key metadata and AES-GCM behavior. Only the result
+wrappers select the larger 131,072-byte bound. No dependency, migration,
+runtime activation or production KMS is introduced.
+
+Twenty focused offline cases cover typed within/review readback, hidden rows,
+equivalent retention timezone clocks, exact 128-KiB acceptance and one-byte
+overshoot, unchanged credential encryption/decryption ceiling, result-domain
+and context tampering, malformed cells/shape/classification, hard/unapproved
+review denial, noncanonical authenticated JSON, ciphertext corruption and
+invalid generic budgets. Actual cryptographic readback passes locally; cloud
+regression of the shared envelope implementation is pending.
+Full local gates: 965 passed, 635 native skips; Ruff/format, mypy 172,
+OpenAPI export and diff checks passed. No native skip is counted as a pass.
+
 ## One-time SELECT credential release: accepted
 
 Corrected implementation `d0aade8aff0f99cb6d3c8b2f373885213403e8e3` passed

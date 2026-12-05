@@ -371,3 +371,19 @@ resolution. No connection, scoped query driver, analytical SELECT, observed
 result or default binding is introduced. A failed audited resolution returns no
 credential receipt; the already-issued SELECT intent remains uncertain and is
 not grounds for automatic source redispatch.
+
+`SourceResultEncryptor`/`SourceResultDecryptor` provide only bounded typed result
+encoding, not source observation or persistence. A separate result AAD domain
+extends the existing eleven-ID execution/SQL/retention context with exact issued
+row cap, cost mode and fresh EXPLAIN hash. Canonical cell encodings, matching
+columns/widths, consistent cost classification and complete 128-KiB plaintext
+bounds are mandatory; hard-rejected or unapproved-review results deny.
+Existing credential envelopes remain capped at 16 KiB and cannot decrypt large
+result envelopes or substitute their authenticated domains.
+
+The context's probe ID is also the cost/SELECT ID under the current one-to-one
+ledger; the observation ID identifies the future exact result record. A future
+staging writer/driver observation and current-authority result reader must
+reconstruct these pins from durable records, never caller approval claims.
+No result storage, source dispatch, analytical API or job finalization is added
+by the codec.
