@@ -1329,7 +1329,7 @@ passed the included-allowance guard with fully discounted Linux usage and zero
 net cost; metering can lag. Main/private visibility remain unchanged.
 No analytical success state, dispatch or graph delivery has been enabled.
 
-## Batched provider policy and irreversible model issue: integration pending
+## Batched provider policy and irreversible model issue: verified boundary
 
 Migrations `0016_model_policy` / `0017_model_effects`, model/security/service
 modules `model_policy.py` / `model_effects.py` implement immutable secret-free
@@ -1342,7 +1342,18 @@ See [the precise policy/effect boundary](architecture/model-policy.md).
 Focused offline and PostgreSQL tests cover configuration binding, consent
 ownership/replay, stale registrar authority, expiry, commit failure, cancellation,
 concurrent issue, observation conflict, forced RLS and immutable history.
-Local checks are passing; actual migration/RLS/effect acceptance remains pending.
+Local acceptance passed **652 backend/AI cases / 238 PostgreSQL skips**, Ruff,
+mypy **117 files**, unchanged OpenAPI, and frontend typecheck/lint/**32 tests**/build.
+Actual [Actions run 47457898479](https://github.com/om306316/QueryPilot/actions/runs/47457898479)
+passed every job at `4486115c588619b52759fb8deb8010a045e26604`: **890 backend/AI
+cases**, migration/drift, restricted PostgreSQL policy/consent/issued-marker
+acceptance, source TLS fixture, Redis worker, dependency audits, frontend and
+pip-checked Docker/Compose/Chromium. This was one coherent triggering push.
+
+The pre-push meter showed 1169 included Linux minutes, fully discounted with
+zero net cost, above the required 150-minute reserve. Metering can lag; this is
+not a guarantee of remaining allowance. Model credential resolution, source/
+metadata consent, isolated dispatch and graph delivery remain unimplemented.
 CI will validate this coherent batch, not each substep. Before a triggering push,
 check the included-minute meter and preserve the coordinator's 150-minute final
 acceptance reserve. No paid billing, public release or Codespaces is authorized.

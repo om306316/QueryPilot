@@ -126,6 +126,11 @@ persists owner/lease-bound stage outcomes and frozen accounting snapshots.
 Its [actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47455163748)
 passed 840 backend/AI cases and all integration gates. Checkpoints are not
 analytical answers, job completion or worker delivery.
+The independent [provider-policy and issued-marker boundary](docs/architecture/model-policy.md)
+adds exact owner question-text consent and non-replayable potential-effect records.
+Its [actual acceptance](https://github.com/om306316/QueryPilot/actions/runs/47457898479)
+passed 890 backend/AI cases and all integration gates. It does not authorize
+source metadata or connect a provider client.
 
 ## Architecture and technology
 
