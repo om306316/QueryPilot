@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Explicit metric-scoped key resolution: local gates passed, integration pending
+## Explicit metric-scoped key resolution: accepted
 
 `ModelKeyResolver.resolve_metric` requires an exact metric consent UUID and
 preserves the question-only `resolve` operation. Both use the original current
@@ -40,20 +40,28 @@ columns and approvals, cancelled/observed jobs, post-crypto invalidation,
 independent missing/wrong/revoked scope checks and deferred audit rollback.
 Reader metadata grants do not include source credential ciphertext.
 Local backend: **748 passed,381 PostgreSQL skips**, Ruff check/format and strict
-mypy **136 application files** passed. Actual migration/PostgreSQL acceptance
-is pending; local skips are not proof of those behaviors.
+mypy **136 application files** passed. Local skips alone are not proof of
+migration/PostgreSQL behavior.
 OpenAPI generation, frontend generated contracts/typecheck/lint, all **47 cases
 in one single-worker run**, production build and diff checks also passed.
 Existing upstream Zod annotation and Vite chunk-size warnings remain unchanged.
 First [Actions 47504491132](https://github.com/om306316/QueryPilot/actions/runs/47504491132)
 passed frontend and containers but failed the new PostgreSQL fixture: it retained
 an ORM consent object after its session expired. The fixture now selects only
-the UUID; actual backend acceptance remains pending until the corrected run.
+the UUID.
 Second [Actions 47505145929](https://github.com/om306316/QueryPilot/actions/runs/47505145929)
 passed frontend/containers and **1128 backend/AI cases**; one permission-probe
 assertion used the wrong source credential table name. It now uses the mapped
 `CredentialVersion.ciphertext` column, so a missing table cannot masquerade as
-the required permission denial. Full acceptance remains pending.
+the required permission denial.
+Actual [Actions 47505722705](https://github.com/om306316/QueryPilot/actions/runs/47505722705)
+passed every job at `fcaac1db65e4fdb38f88adcf127ded3b0e99772d`:
+**1129 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This includes actual migration/drift, scoped key/metadata authority,
+post-crypto invalidation, independent scope/permission checks, deferred audit
+rollback, TLS, Redis worker, Compose, audits and generated contracts.
+No model or customer-source dispatch occurred. Combined payload construction,
+scoped graph delivery and live analytics remain unimplemented.
 [Scope and remaining delivery gates](architecture/model-credentials.md#explicit-metric-scoped-resolution).
 
 ## Metric-scoped issued markers: accepted
