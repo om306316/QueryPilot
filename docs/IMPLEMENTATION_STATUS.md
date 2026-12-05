@@ -1283,3 +1283,18 @@ dependency audits, pip-checked Docker and Compose/Chromium acceptance.
 The Linux usage snapshot before push remained fully discounted with zero net
 cost and below the verified included-budget guard; metering can lag.
 Repository visibility and main were not changed.
+
+## Protected structured intake outcomes: codec, persistence pending
+
+`security/analysis_outcomes.py` reuses envelope encryption with an independent
+intake-outcome domain binding exact owner/tenant/job/lease/outcome/creation time.
+The strict versioned payload is canonical UTF-8 JSON bounded at 16384 bytes;
+authenticated noncanonical, duplicate-key and unsupported documents reject.
+Payload repr hides structured content and context repr hides the lease.
+`tests/test_analysis_outcomes.py` adds 14 offline cases, including the exact
+byte ceiling, identity substitution, equivalent instants and domain separation.
+The targeted question/outcome gate passed 31 cases; mypy passed 109 files.
+
+This codec does not persist outputs, prove ledger/evidence agreement or complete
+a job. Atomic outcome/audit/finalization, restricted readers and worker delivery
+remain unimplemented. It does not add a new KMS or process-isolation boundary.

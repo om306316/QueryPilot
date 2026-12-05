@@ -67,6 +67,11 @@ from escaping. Safe static reasons are stored, not raw worker/provider errors.
 
 There is deliberately **no completed/successful state or success finalizer**
 until encrypted outcomes and evidence can be committed with completion.
+The standalone `security/analysis_outcomes.py` codec now protects bounded
+canonical structured intake outcomes with separate wrap/unwrap interfaces.
+Its authenticated domain binds organization, owner, job, lease, outcome ID and
+UTC creation instant; it cannot substitute a question/source envelope.
+It is not a persisted outcome store, usage/evidence verifier or success finalizer.
 The control record does not store a graph checkpoint. A separate
 [model-accounting ledger](model-accounting.md) captures immutable per-job budgets,
 reservations and known/unknown usage without dispatching requests.
