@@ -1294,6 +1294,11 @@ Payload repr hides structured content and context repr hides the lease.
 `tests/test_analysis_outcomes.py` adds 14 offline cases, including the exact
 byte ceiling, identity substitution, equivalent instants and domain separation.
 The targeted question/outcome gate passed 31 cases; mypy passed 109 files.
+The full local gate passed **636 cases / 184 integration skips**, with unchanged
+OpenAPI. Actual [Actions run 47453455253](https://github.com/om306316/QueryPilot/actions/runs/47453455253)
+passed every job at `52dba35bdd515c36d533d95cb29d79d29db6a3a6`: **820 backend/AI
+cases**, frontend, migration/drift, Redis worker and Compose/Chromium gates.
+The pre-push Linux snapshot was fully discounted with zero net cost.
 
 This codec does not persist outputs, prove ledger/evidence agreement or complete
 a job. Atomic outcome/audit/finalization, restricted readers and worker delivery
