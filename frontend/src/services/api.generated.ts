@@ -227,6 +227,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/data-sources/{source_id}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata */
+        get: operations["metadata_api_v1_data_sources__source_id__catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-sources/{source_id}/catalog/column-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Columns */
+        post: operations["grant_columns_api_v1_data_sources__source_id__catalog_column_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/data-sources/{source_id}/catalog/column-policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Columns */
+        delete: operations["revoke_columns_api_v1_data_sources__source_id__catalog_column_policies__policy_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-sources/{source_id}/credentials": {
         parameters: {
             query?: never;
@@ -416,6 +467,107 @@ export interface components {
             /** Items */
             items: components["schemas"]["AuditData"][];
         };
+        /** CatalogColumnData */
+        CatalogColumnData: {
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Type Name */
+            type_name: string;
+        };
+        /** CatalogColumnGrantInput */
+        CatalogColumnGrantInput: {
+            /**
+             * Expected Catalog Version Id
+             * Format: uuid
+             */
+            expected_catalog_version_id: string;
+            /** Expected Eligibility Revision */
+            expected_eligibility_revision: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Selection */
+            selection: components["schemas"]["CatalogColumnSelection"][];
+        };
+        /** CatalogColumnPolicyData */
+        CatalogColumnPolicyData: {
+            /**
+             * Catalog Version Id
+             * Format: uuid
+             */
+            catalog_version_id: string;
+            /** Eligibility Revision */
+            eligibility_revision: number;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "catalog.read";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /** CatalogColumnSelection */
+        CatalogColumnSelection: {
+            /** Columns */
+            columns: string[];
+            name: components["schemas"]["CatalogRelationName"];
+        };
+        /** CatalogMetadataData */
+        CatalogMetadataData: {
+            /** References */
+            references: components["schemas"]["CatalogReferenceData"][];
+            /** Relations */
+            relations: components["schemas"]["CatalogRelationData"][];
+        };
+        /** CatalogReferenceData */
+        CatalogReferenceData: {
+            source: components["schemas"]["CatalogRelationName"];
+            /** Source Columns */
+            source_columns: string[];
+            target: components["schemas"]["CatalogRelationName"];
+            /** Target Columns */
+            target_columns: string[];
+            /** Validated */
+            validated: boolean;
+        };
+        /** CatalogRelationData */
+        CatalogRelationData: {
+            /** Columns */
+            columns: components["schemas"]["CatalogColumnData"][];
+            name: components["schemas"]["CatalogRelationName"];
+            /** Primary Key */
+            primary_key: string[];
+        };
+        /** CatalogRelationName */
+        CatalogRelationName: {
+            /** Schema */
+            schema: string;
+            /** Table */
+            table: string;
+        };
         /** CsrfData */
         CsrfData: {
             /** Csrf Token */
@@ -424,6 +576,16 @@ export interface components {
         /** Envelope[AuditPreview] */
         Envelope_AuditPreview_: {
             data: components["schemas"]["AuditPreview"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[CatalogColumnPolicyData] */
+        Envelope_CatalogColumnPolicyData_: {
+            data: components["schemas"]["CatalogColumnPolicyData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[CatalogMetadataData] */
+        Envelope_CatalogMetadataData_: {
+            data: components["schemas"]["CatalogMetadataData"];
             meta: components["schemas"]["Meta"];
         };
         /** Envelope[CsrfData] */
@@ -682,6 +844,11 @@ export interface components {
              * @default false
              */
             authentication_available: boolean;
+            /**
+             * Catalog Metadata Available
+             * @default false
+             */
+            catalog_metadata_available: boolean;
             /**
              * Milestone
              * @default foundation
@@ -2021,6 +2188,268 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_SourceData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    metadata_api_v1_data_sources__source_id__catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CatalogMetadataData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    grant_columns_api_v1_data_sources__source_id__catalog_column_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogColumnGrantInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CatalogColumnPolicyData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    revoke_columns_api_v1_data_sources__source_id__catalog_column_policies__policy_id__delete: {
+        parameters: {
+            query: {
+                expected_revision: number;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CatalogColumnPolicyData_"];
                 };
             };
             /** @description Unauthorized */

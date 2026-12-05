@@ -5,6 +5,7 @@ import { Button } from "./components/ui/button";
 import { Account } from "./components/Account";
 import { Organization } from "./components/Organization";
 import { Sources } from "./components/Sources";
+import { Catalog } from "./components/Catalog";
 import { fetchPlatform, fetchReadiness } from "./services/platform";
 import { usePreferences } from "./stores/preferences";
 
@@ -78,6 +79,7 @@ export default function App() {
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/account"><ShieldCheck size={18} aria-hidden />Account</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/organization"><Database size={18} aria-hidden />Organization</NavLink>
           <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/sources"><Database size={18} aria-hidden />Sources</NavLink>
+          <NavLink className={({ isActive }) => isActive ? "nav-active" : undefined} to="/catalog"><Database size={18} aria-hidden />Catalog</NavLink>
         </nav>
         <div className="sidebar-bottom"><span className="badge">Foundation milestone</span>
           <p>Synthetic development only.<br />No customer data connected.</p>
@@ -92,6 +94,7 @@ export default function App() {
           <Route path="/account" element={<Account />} />
           <Route path="/organization" element={<Organization />} />
           <Route path="/sources" element={<Sources />} />
+          <Route path="/catalog" element={<Catalog />} />
           <Route path="*" element={<section className="card"><h1>Page not found</h1><Link to="/">Return to overview</Link></section>} />
         </Routes>
         <footer>QueryPilot / Enterprise analytics, grounded in evidence.</footer>

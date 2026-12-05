@@ -10,6 +10,7 @@ const platform = z.object({
     analytics_available: z.literal(false),
     authentication_available: z.boolean(),
     source_registration_available: z.boolean(),
+    catalog_metadata_available: z.boolean().default(false),
   }),
   meta: responseMeta,
 });

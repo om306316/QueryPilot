@@ -1,5 +1,16 @@
 import { expect, request, test } from "@playwright/test";
 
+test("catalog delivery stays disabled in the default Compose runtime", async ({ page }) => {
+  const catalogRequests: string[] = [];
+  page.on("request", (entry) => {
+    if (/\/api\/v1\/data-sources\/.*\/catalog/.test(entry.url())) catalogRequests.push(entry.url());
+  });
+  await page.goto("/catalog");
+  await expect(page.getByRole("heading", { name: "Catalog metadata delivery is disabled" })).toBeVisible();
+  await expect(page.getByLabel("Catalog source UUID")).toHaveCount(0);
+  expect(catalogRequests).toEqual([]);
+});
+
 test("real organization registration, cookie session, refresh, logout and login", async ({ page, context, baseURL }) => {
   test.setTimeout(120_000);
   const email = `synthetic-${crypto.randomUUID()}@example.com`;

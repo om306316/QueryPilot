@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException
 from backend.app.api.v1.api_keys import router as api_keys_router
 from backend.app.api.v1.auth import AuthResources
 from backend.app.api.v1.auth import router as auth_router
+from backend.app.api.v1.catalogs import router as catalogs_router
 from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
 from backend.app.api.v1.sources import router as sources_router
@@ -34,7 +35,11 @@ from backend.app.schemas.common import (
 )
 from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.rate_limits import RedisRateLimiter
-from backend.app.security.runtime_role import require_restricted_auth_role
+from backend.app.security.runtime_role import (
+    require_metadata_only_catalog_role,
+    require_restricted_auth_role,
+)
+from backend.app.services.column_policy import ColumnPolicyService
 from backend.app.services.health import HealthService
 from backend.app.services.source_credentials import SourceCredentialService
 
@@ -81,6 +86,9 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
                 app.state.auth = AuthResources(
                     config, LocalAuthService(sessions), RedisRateLimiter(broker), sessions
                 )
+                if config.catalog_metadata_enabled:
+                    await require_metadata_only_catalog_role(engine)
+                    app.state.catalogs = ColumnPolicyService(sessions)
                 if config.source_registration_enabled:
                     if config.source_wrapping_key is None:
                         raise RuntimeError("Source wrapping key is unavailable")
@@ -127,6 +135,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(organizations_router)
     app.include_router(api_keys_router)
     app.include_router(sources_router)
+    app.include_router(catalogs_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

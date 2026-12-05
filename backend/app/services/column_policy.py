@@ -189,6 +189,7 @@ class ColumnPolicyService:
         policy_id: UUID,
         *,
         expected_revision: int,
+        expected_scope: SourceScope | None = None,
     ) -> ColumnPolicyState:
         if type(expected_revision) is not int or expected_revision < 1:
             raise SourceConflict()
@@ -205,6 +206,8 @@ class ColumnPolicyService:
                 )
             )
             if policy is None:
+                raise SourceUnavailable()
+            if expected_scope is not None and policy.scope != expected_scope.value:
                 raise SourceUnavailable()
             if policy.revision != expected_revision:
                 raise SourceConflict()

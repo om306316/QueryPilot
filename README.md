@@ -57,6 +57,11 @@ proceeds incrementally with verification gates, not repeated approval gates.
   replaces/revokes them and manages explicit, revision-fenced source eligibility.
   Sources remain unverified; eligibility is not query-execution approval.
   [Setup and production limitations](docs/deployment/source-credentials.md).
+- The default-disabled `/catalog` page reads only stored, explicitly selected
+  columns through authenticated metadata delivery. It does not open a source
+  connection, execute SQL or call a model. Its
+  [activation and grants](docs/architecture/catalog-columns.md#development-metadata-delivery)
+  require a metadata-only runtime role and an existing published catalog.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),

@@ -1,7 +1,7 @@
 # Explicit object/column metadata policy
 
 The internal `ColumnPolicyService` adds a second authorization boundary after
-source eligibility. It does not expose a route, connect a source, grant row
+source eligibility. The service does not connect a source, grant row
 access, produce SQL-admission inputs or enable analytical execution.
 
 ## Explicit selection, no implicit access
@@ -57,9 +57,10 @@ returned. Revocation does not need a healthy policy payload, so a corrupt/stale
 stored selection can still be explicitly disabled by an eligible administrator.
 Unknown commit acknowledgement is not automatically retried.
 
-The service's raw metadata reader needs internal SELECT on stored schema bytes;
-that is **not** added to the publication-only writer or the deployed API role.
-There is no general unfiltered metadata-read method or new HTTP endpoint. The
+The service's raw metadata reader needs SELECT on stored schema bytes;
+that is **not** added to the publication-only writer. The optional development
+metadata API role now requires the explicit grants below.
+There is no general unfiltered metadata-read method. The
 returned `CatalogMetadata` is a distinct, grant-filtered **untrusted metadata**
 type, with no conversion to SQL authorization. Type display text and metadata
 remain data, not prompt instructions or executable identifiers/expressions.
@@ -72,6 +73,58 @@ logical columns in every SQL clause, role/row proof and immutable artifacts.
 Consumers must not cache metadata across revoked/changed access without live
 reauthorization. Global user revision is checked at authorization; already
 in-flight transactions are not retroactively canceled.
+
+## Development metadata delivery
+
+The separately gated `QUERYPILOT_CATALOG_METADATA_ENABLED=true` adapter requires
+local authentication and development/test mode; production activation is
+rejected. Default configuration and Compose keep it disabled. The platform
+response reports actual initialized metadata-service availability, not source
+connectivity. Startup rejects privileged/owner roles and any runtime role able
+to SELECT source envelope fields, including inherited privileges. Native
+discovery is not registered with the API and no decryptor is constructed.
+
+After restricted [local authentication setup](../deployment/local-auth.md), the
+metadata role needs these additional grants, using the actual restricted role:
+
+```sql
+GRANT SELECT ON data_sources, source_grants, source_catalog_heads, schema_versions
+  TO querypilot_api;
+GRANT SELECT, INSERT ON source_column_policies TO querypilot_api;
+GRANT UPDATE (enabled, revision, eligibility_revision, catalog_version_id, policy_payload)
+  ON source_column_policies TO querypilot_api;
+```
+
+Existing authentication grants supply current identity, organization-lock and
+audit authority. Do not grant source ciphertext SELECT. Forced RLS still applies
+to schema bytes; HTTP delivery must always pass the policy service.
+
+`GET /api/v1/data-sources/{source_id}/catalog` requires a live cookie identity,
+explicit current `catalog.read` eligibility and current column policy, including
+for administrators. It returns only the selected metadata and fully visible keys,
+with `Cache-Control: no-store`. Read-only API keys remain denied. Authenticated
+administrators can `POST .../catalog/column-policies` with exact membership,
+column selection, observed policy/eligibility revisions and catalog-version UUID;
+`DELETE .../catalog/column-policies/{policy_id}?expected_revision=N` disables it.
+Both require Origin/CSRF/rate-limit checks and fresh service authorization.
+These routes manage only `catalog.read`; a query-scoped policy UUID cannot be
+revoked through them. Invalid selection returns 422, changed revision 409,
+unavailable authority 403 and corrupt stored metadata/policy 503, never empty
+success. Disabled delivery returns 404.
+
+The `/catalog` page permits any signed-in role to request its explicit selected
+metadata by source UUID. It renders untrusted types as React text, stores results
+only in component memory, clears them on source/identity changes and before
+re-reading, aborts obsolete requests, and performs no automatic retry. No rows,
+SQL, source target or credentials are requested. Browser storage and query/
+mutation caches are not used for metadata. This is a manual development read
+surface, not a complete semantic catalog explorer or policy-management UI.
+
+Bootstrap still requires an operator-published catalog and known version UUID,
+followed by explicit eligibility and column selection. No implicit bootstrap
+grant, discovery endpoint, catalog refresh, model metadata consent or analytical
+execution is added. Publishing a new version invalidates old policies until
+explicitly reapproved.
 
 ## Verification
 

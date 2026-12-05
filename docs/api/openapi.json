@@ -71,6 +71,258 @@
         "title": "AuditPreview",
         "type": "object"
       },
+      "CatalogColumnData": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type_name",
+          "nullable"
+        ],
+        "title": "CatalogColumnData",
+        "type": "object"
+      },
+      "CatalogColumnGrantInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_catalog_version_id": {
+            "format": "uuid",
+            "title": "Expected Catalog Version Id",
+            "type": "string"
+          },
+          "expected_eligibility_revision": {
+            "minimum": 1.0,
+            "title": "Expected Eligibility Revision",
+            "type": "integer"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "selection": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogColumnSelection"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Selection",
+            "type": "array"
+          }
+        },
+        "required": [
+          "membership_id",
+          "selection",
+          "expected_revision",
+          "expected_eligibility_revision",
+          "expected_catalog_version_id"
+        ],
+        "title": "CatalogColumnGrantInput",
+        "type": "object"
+      },
+      "CatalogColumnPolicyData": {
+        "properties": {
+          "catalog_version_id": {
+            "format": "uuid",
+            "title": "Catalog Version Id",
+            "type": "string"
+          },
+          "eligibility_revision": {
+            "title": "Eligibility Revision",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "membership_id": {
+            "format": "uuid",
+            "title": "Membership Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scope": {
+            "const": "catalog.read",
+            "title": "Scope",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "membership_id",
+          "scope",
+          "enabled",
+          "revision",
+          "eligibility_revision",
+          "catalog_version_id"
+        ],
+        "title": "CatalogColumnPolicyData",
+        "type": "object"
+      },
+      "CatalogColumnSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 512,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "name": {
+            "$ref": "#/components/schemas/CatalogRelationName"
+          }
+        },
+        "required": [
+          "name",
+          "columns"
+        ],
+        "title": "CatalogColumnSelection",
+        "type": "object"
+      },
+      "CatalogMetadataData": {
+        "properties": {
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogReferenceData"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogRelationData"
+            },
+            "title": "Relations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "relations",
+          "references"
+        ],
+        "title": "CatalogMetadataData",
+        "type": "object"
+      },
+      "CatalogReferenceData": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/CatalogRelationName"
+          },
+          "source_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Columns",
+            "type": "array"
+          },
+          "target": {
+            "$ref": "#/components/schemas/CatalogRelationName"
+          },
+          "target_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Columns",
+            "type": "array"
+          },
+          "validated": {
+            "title": "Validated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "source_columns",
+          "target",
+          "target_columns",
+          "validated"
+        ],
+        "title": "CatalogReferenceData",
+        "type": "object"
+      },
+      "CatalogRelationData": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogColumnData"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "name": {
+            "$ref": "#/components/schemas/CatalogRelationName"
+          },
+          "primary_key": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Primary Key",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "columns",
+          "primary_key"
+        ],
+        "title": "CatalogRelationData",
+        "type": "object"
+      },
+      "CatalogRelationName": {
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Schema",
+            "type": "string"
+          },
+          "table": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,62}$",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "table"
+        ],
+        "title": "CatalogRelationName",
+        "type": "object"
+      },
       "CsrfData": {
         "properties": {
           "csrf_token": {
@@ -98,6 +350,38 @@
           "meta"
         ],
         "title": "Envelope[AuditPreview]",
+        "type": "object"
+      },
+      "Envelope_CatalogColumnPolicyData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CatalogColumnPolicyData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[CatalogColumnPolicyData]",
+        "type": "object"
+      },
+      "Envelope_CatalogMetadataData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CatalogMetadataData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[CatalogMetadataData]",
         "type": "object"
       },
       "Envelope_CsrfData_": {
@@ -733,6 +1017,11 @@
           "authentication_available": {
             "default": false,
             "title": "Authentication Available",
+            "type": "boolean"
+          },
+          "catalog_metadata_available": {
+            "default": false,
+            "title": "Catalog Metadata Available",
             "type": "boolean"
           },
           "milestone": {
@@ -2488,6 +2777,345 @@
         "summary": "Revoke",
         "tags": [
           "data-sources"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/catalog": {
+      "get": {
+        "operationId": "metadata_api_v1_data_sources__source_id__catalog_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CatalogMetadataData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Metadata",
+        "tags": [
+          "catalog-metadata"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/catalog/column-policies": {
+      "post": {
+        "operationId": "grant_columns_api_v1_data_sources__source_id__catalog_column_policies_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogColumnGrantInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CatalogColumnPolicyData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Grant Columns",
+        "tags": [
+          "catalog-metadata"
+        ]
+      }
+    },
+    "/api/v1/data-sources/{source_id}/catalog/column-policies/{policy_id}": {
+      "delete": {
+        "operationId": "revoke_columns_api_v1_data_sources__source_id__catalog_column_policies__policy_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "policy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Expected Revision",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CatalogColumnPolicyData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revoke Columns",
+        "tags": [
+          "catalog-metadata"
         ]
       }
     },

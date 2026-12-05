@@ -34,3 +34,4 @@ class PlatformData(BaseModel):
     analytics_available: Literal[False] = False
     authentication_available: bool = False
     source_registration_available: bool = False
+    catalog_metadata_available: bool = False

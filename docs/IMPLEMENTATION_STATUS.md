@@ -1476,3 +1476,33 @@ fully discounted/net zero (796 observed minutes remaining); the 150-minute
 reserve is preserved and metering may lag. Private visibility and main
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d` were reverified.
 No billing, visibility, main, PR or live vendor/source call changed.
+
+## Batched default-disabled catalog delivery: acceptance pending
+
+The new `api/v1/catalogs.py` and `schemas/catalogs.py` expose authenticated,
+grant-filtered stored metadata and explicit `catalog.read` column-policy
+administration. `core/config.py`, `main.py`, platform contracts, `.env.example`
+and Compose add an independent default-off development gate. The runtime role
+guard rejects source ciphertext readers as well as privileged owners.
+`ColumnPolicyService.revoke` gains an optional exact-scope fence so this API
+cannot mutate query-scoped policies; existing internal callers are unchanged.
+
+The `/catalog` React page uses the platform availability gate and live identity,
+then a manual source-UUID read. Untrusted metadata renders as text and lives
+only in component state; changing the source clears/aborts old output, failed
+or corrupt reads do not produce cached/stale success, and there are no automatic
+retries or row/SQL/model calls. Typed OpenAPI/TypeScript contracts are regenerated.
+See [activation and limitations](architecture/catalog-columns.md#development-metadata-delivery).
+
+Eleven offline cases cover disabled delivery, configuration and strict bounded
+input. Three PostgreSQL HTTP/role cases cover filtered reads, explicit scopes,
+CSRF, version conflicts, bearer denial, corrupt-store 503 and startup rejection
+of privileged/ciphertext roles. Five UI cases cover default-off gating, viewer
+reads, text rendering, no metadata caches, clearing, failures and invalid
+IDs/response. A connected Chromium case checks the disabled Compose surface.
+The backend local gate passes Ruff, strict mypy **126 files**, **706 cases /
+336 PostgreSQL skips**. Frontend regenerated types, typecheck/lint/**37 tests**
+and production build pass; actual integration acceptance remains pending.
+An initial parallel TypeScript generation read the previous OpenAPI before the
+backend export finished; serial regeneration fixed the stale contract before
+the passing frontend checks. No dependency or production gate was relaxed.

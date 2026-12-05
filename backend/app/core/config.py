@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     local_auth_enabled: bool = False
     auth_origin: str | None = None
     source_registration_enabled: bool = False
+    catalog_metadata_enabled: bool = False
     source_wrapping_key: SecretStr | None = None
     source_allowed_endpoints: list[tuple[str, StrictInt]] = Field(
         default_factory=list, max_length=100
@@ -96,6 +97,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.catalog_metadata_enabled and (
+            self.environment == "production" or not self.local_auth_enabled
+        ):
+            raise ValueError("Catalog metadata delivery requires development authentication")
         if self.source_registration_enabled and (
             self.environment == "production"
             or not self.local_auth_enabled
