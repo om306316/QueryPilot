@@ -1528,3 +1528,32 @@ was tested over actual PostgreSQL with cookie/CSRF/policy handling; enabled
 browser delivery is not yet claimed. `gh run watch` encountered transient TLS
 handshake timeouts; direct completed-run/job reads confirmed these results,
 not the failed watch call. The existing auth guard remains intact.
+
+## Enabled synthetic catalog browser gate: acceptance pending
+
+`infrastructure/scripts/seed_catalog_browser.py` is a disposable CI fixture,
+not customer onboarding or discovery. It requires test mode plus explicit
+disposable-database confirmation before opening any identity/source service.
+It uses real local authentication, source registration, catalog eligibility,
+canonical publication and explicit column policy to expose only `orders.id`,
+not `private_notes`. All account/source data and credentials are synthetic;
+there is no native connection or model/query grant. Its ephemeral fixture
+wrapping key is neither returned nor needed by the API.
+
+The existing Compose workflow retains its default-off Chromium checks, then
+explicitly grants stored metadata/policy privileges (never source ciphertext)
+and enables metadata-only delivery for a second browser acceptance step.
+The fixture script is mounted read-only into a one-shot test container; it is
+not added to the production image or a runtime API. It returns only generated
+fixture email/organization/source identifiers, not tokens or source credentials.
+`catalog-enabled.spec.ts` logs in and checks actual HTTP 200/policy projection,
+hidden-column suppression, no-store headers, stale-result clearing and 403 for
+an unauthorized source. Without the explicitly seeded fixture it skips rather
+than substituting mocked data.
+
+Three local guard cases pass; one new real PostgreSQL fixture case is skipped
+locally. Ruff and strict mypy **126 application files** pass; frontend
+typecheck/lint and test inventory pass (three browser cases in two files).
+Workflow YAML parses with standard runners and cleanup retained.
+Actual enabled-browser acceptance is pending.
+The fixture composes already-tested services without changing their behavior.

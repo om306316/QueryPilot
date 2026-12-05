@@ -148,3 +148,10 @@ The separately gated metadata API and `/catalog` read surface passed in
 [run 47472642816](https://github.com/om306316/QueryPilot/actions/runs/47472642816):
 1042 backend/AI cases, 37 frontend cases, and the connected default-disabled
 Compose screen. Enabled browser-to-metadata delivery remains a separate gate.
+
+The enabled-browser fixture uses an explicit test-only seed command and a
+second isolated Compose acceptance stage. The normal runtime stays disabled.
+Only synthetic stored metadata is published; no source connection, model call
+or query permission is part of this fixture. The seed command requires test
+mode and `--confirm-disposable-database`, is mounted read-only for CI rather
+than bundled into the runtime image, and must never target a customer database.
