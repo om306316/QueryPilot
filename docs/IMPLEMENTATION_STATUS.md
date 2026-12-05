@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Exact single-metric model consent: local gates passed, cloud acceptance pending
+## Exact single-metric model consent: accepted
 
 `models/metric_model_consent.py`, `services/metric_model_consent.py` and migration22
 add immutable consent for one exact approved definition, separate from existing
@@ -41,8 +41,14 @@ Local backend gate: **744 passed,360 PostgreSQL skips**, Ruff check/format,
 strict mypy **136 application files**, OpenAPI generation and diff checks passed.
 Frontend generated contracts, typecheck/lint, all **47 cases in one single-worker
 run** and production build passed; existing upstream build warnings remain.
-Actual migration/drift and PostgreSQL acceptance remain pending, not inferred
-from skipped tests. The workflow is intentionally admin-owned and single-metric;
+Actual [Actions 47501265066](https://github.com/om306316/QueryPilot/actions/runs/47501265066)
+passed every job at `95df099e5d55d8f1d0bce0b6221d8371854b5f73`:
+**1104 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This includes actual migration/drift, independent consent/digest/RLS/current
+authority checks, deferred audit rollback, TLS, Redis worker, Compose, audits
+and generated contracts. These are synthetic/offline/disposable checks, not
+model or customer-source dispatch.
+The workflow is intentionally admin-owned and single-metric;
 analyst delegation, consent UI, full-schema consent and combined-scope dispatch
 remain unimplemented.
 [Exact scope and limitations](architecture/model-policy.md#separate-single-metric-definition-consent).
