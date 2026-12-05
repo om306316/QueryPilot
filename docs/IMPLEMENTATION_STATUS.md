@@ -19,7 +19,14 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## One-time SELECT credential release: local gates passed, native acceptance pending
+## One-time SELECT credential release: accepted
+
+Corrected implementation `d0aade8aff0f99cb6d3c8b2f373885213403e8e3` passed
+[Actions 47566178299](https://github.com/om306316/QueryPilot/actions/runs/47566178299):
+1,580 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift, pruning, dependency audits
+and Redis-worker verification. All twenty-two SELECT credential cases passed.
+This accepts ephemeral release, not analytical source dispatch or completion.
 
 Migration34 and `models/source_select_credentials.py` add one immutable exact
 tenant/owner SELECT credential resolution per issued intent. Native guards bind
@@ -46,8 +53,8 @@ audit rollback, immutable mutation, exact native SELECT bindings and owner/tenan
 RLS. Dependent mutation fixtures include the new FK child without relaxing their
 original assertions or ciphertext privilege boundaries.
 Local regression: 945 passed, 635 native cases skipped; Ruff/format, mypy 171,
-OpenAPI export and diff checks passed. Native migration/drift and PostgreSQL
-acceptance remain pending, not inferred from local skips.
+OpenAPI export and diff checks passed. Actual native migration/drift and
+PostgreSQL acceptance passed above; initial failures are retained below.
 
 Initial [Actions 47563387716](https://github.com/om306316/QueryPilot/actions/runs/47563387716)
 at `2dbf3e7a80ebb139971120f454f6ace687670ef3` passed migration/drift,
