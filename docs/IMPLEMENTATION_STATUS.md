@@ -19,7 +19,13 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Separate immutable SELECT intent: local gates passed, native acceptance pending
+## Separate immutable SELECT intent: accepted
+
+Implementation `a1f8c08876700803facffa1a9475f65cfe702cef` passed
+[Actions 47561532285](https://github.com/om306316/QueryPilot/actions/runs/47561532285):
+1,558 backend/AI cases, 47 frontend cases, all three Chromium cases, all
+backend/frontend/containers jobs, migration/drift and Redis-worker verification.
+All twenty SELECT-intent cases passed. This accepts issuance, not source execution.
 
 Migration33 and `models/source_select_effects.py` add one immutable tenant/owner
 SELECT intent per cost authorization, with a separate at-most-ten-second dispatch
@@ -42,8 +48,9 @@ revocation after independent read, immediate/deferred audit rollback, immutable
 mutation guards, native cost/hash/deadline bindings, bounded rows and exact
 tenant/owner RLS. Dependent native mutation fixtures include the new FK child
 without broadening ciphertext access or weakening existing assertions.
-Local regression: 945 passed, 613 native cases skipped. Native migration/drift
-and PostgreSQL acceptance are pending; these skipped cases are not claimed passed.
+Local regression: 945 passed, 613 native cases skipped; Ruff/format, mypy 169,
+OpenAPI export and diff checks passed. Actual migration/drift and PostgreSQL
+acceptance passed above.
 
 ## Bounded durable cost authorization: accepted
 
