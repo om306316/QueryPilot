@@ -333,26 +333,23 @@ class SourceProbeEstimateReader:
         )
         require_mapped_statement(statement, scope)
         async with self._sessions.begin() as session:
+            _, row = await self._selection(session, identity, lease, probe_id)
+            if estimate_record_context(row) != context:
+                raise SourceProbeUnavailable()
+            envelope = CredentialEnvelope(
+                row.key_id, row.wrapped_key, row.nonce, row.ciphertext, row.envelope_version
+            )
+        try:
+            async with asyncio.timeout(5):
+                payload = await self._decryptor.decrypt(envelope, context)
+        except TimeoutError:
+            raise SourceProbeObservationProtectionError() from None
+        if payload.sql_sha256 != statement.sql_sha256:
+            raise SourceProbeObservationProtectionError()
+        async with self._sessions.begin() as session:
             access, row = await self._selection(session, identity, lease, probe_id)
             if estimate_record_context(row) != context:
                 raise SourceProbeUnavailable()
-            try:
-                async with asyncio.timeout(5):
-                    payload = await self._decryptor.decrypt(
-                        CredentialEnvelope(
-                            row.key_id,
-                            row.wrapped_key,
-                            row.nonce,
-                            row.ciphertext,
-                            row.envelope_version,
-                        ),
-                        context,
-                    )
-            except TimeoutError:
-                raise SourceProbeObservationProtectionError() from None
-            if payload.sql_sha256 != statement.sql_sha256:
-                raise SourceProbeObservationProtectionError()
-            await self._selection(session, identity, lease, probe_id)
             await AuditRepository(session, access).record(
                 SourceProbeAction.ESTIMATE_READ, "allowed", probe_id
             )

@@ -66,6 +66,15 @@ acceptance is pending.
 
 ## Current-authority retained estimate reader: native acceptance pending
 
+[Actions 47552750025](https://github.com/om306316/QueryPilot/actions/runs/47552750025)
+at `6c268c05da9e72ffba4aa43102ff9a1a2f9fbe57` passed migrations/drift,
+frontend/containers and 1,484 cases, including all staging cases and the native
+UUID correction. One post-unwrap mapping-revocation case timed out because the
+reader held the source authorization tenant lock across key unwrap while the
+revoker needed that same lock. Unwrap now occurs outside the metadata transaction;
+the final current-authority/context check and audit still commit together before
+release. The original race assertion is unchanged. Corrected acceptance is pending.
+
 `SourceProbeEstimateReader` in `services/source_probe_estimates.py` selects only
 the exact owned job/lease record, checks live request and source/catalog/metric/
 credential/column-policy authority and an unrevoked exact mapping before any
@@ -74,6 +83,7 @@ re-admits the exact statement and binds its SQL digest before estimate unwrap.
 Retention and current authority are checked again before atomic audited return;
 audit or commit failure prevents payload release. Retention is separate from the
 expired dispatch window and never extends dispatch authority.
+No control-database transaction or tenant lock spans the external key unwrap.
 
 The hidden-payload receipt still requires current driver evidence and a cost
 gate. This reader cannot certify EXPLAIN, authorize SELECT, complete a job or

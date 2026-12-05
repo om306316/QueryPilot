@@ -283,6 +283,8 @@ job/lease/source/catalog/credential/column-policy/metric authority, exact active
 mapping and retention before protected reads. It re-admits the current protected
 statement, compares its SQL digest, unwraps the exact contextual estimate and
 rechecks current authority/retention before audited commit and return.
+Key unwrap runs outside control-database transactions so concurrent revocation
+can commit; the final authority/context check and read audit remain atomic.
 Its hidden-payload receipt remains unverified driver evidence. Reading retained
 staging does not revive the ten-second dispatch window or authorize SELECT.
 
