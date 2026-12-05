@@ -10,7 +10,18 @@ paused. Preserve the verified foundations, prioritize a synthetic end-to-end
 question/SQL/evidence/chart demo, and state its limits without implying live
 customer integrations, general-purpose LLM analysis or production readiness.
 
-## Resume/showcase MVP: local end-to-end accepted; Compose acceptance pending
+## Resume/showcase MVP: functional gates accepted; final CI tail pending
+
+Showcase implementation `8226c6fecb83fe61bed68b009bcd2a6051a2d7b5` passed
+the frontend and containers jobs in
+[Actions 47573019797](https://github.com/om306316/QueryPilot/actions/runs/47573019797),
+including full Compose boot and the actual Chromium showcase. All 1,641
+backend/AI cases passed in 859.90 seconds, with migration/drift and static checks
+also successful. The overall run was cancelled by the old 15-minute backend
+job limit immediately after the pytest summary; pruning, worker, backend
+OpenAPI and dependency-audit tail checks were not run. A bounded 20-minute
+backend timeout addresses this observed CI budget mismatch, not an application
+defect. Full acceptance of that follow-up remains pending.
 
 The root analyst screen now connects supported questions to actual curated
 SQLite SELECTs over the existing immutable commerce-v1 synthetic fixture.
@@ -35,8 +46,8 @@ cases, lint, TypeScript build and runtime dependency audit passed. A real Chromi
 browser against the standalone API and Vite loopback proxy passed question,
 15% captured decline, regional evidence, bar/line charts, actual report/CSV
 download contents and unsupported-question clarification. Generated API types
-are current. Full Compose/PostgreSQL/Redis acceptance of this batch is pending
-the next coherent standard-runner Actions push.
+are current. Actual Compose and native PostgreSQL acceptance passed as recorded
+above; the remaining CI tail checks await the bounded-timeout follow-up.
 
 All planned phases and Phase 0 defaults were approved on 2026-12-04.
 **Phase 1's integration gate and Phase 2's current identity/admin slice passed
