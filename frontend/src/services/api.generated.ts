@@ -313,6 +313,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intake-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current */
+        get: operations["current_api_v1_intake_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/current": {
         parameters: {
             query?: never;
@@ -409,6 +426,23 @@ export interface paths {
         put?: never;
         /** Submit */
         post: operations["submit_api_v1_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_v1_questions__question_id__requests_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -620,6 +654,16 @@ export interface components {
             data: components["schemas"]["IdentityData"];
             meta: components["schemas"]["Meta"];
         };
+        /** Envelope[IntakeRequestData] */
+        Envelope_IntakeRequestData_: {
+            data: components["schemas"]["IntakeRequestData"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Envelope[IntakeSnapshotData] */
+        Envelope_IntakeSnapshotData_: {
+            data: components["schemas"]["IntakeSnapshotData"];
+            meta: components["schemas"]["Meta"];
+        };
         /** Envelope[KeyIssued] */
         Envelope_KeyIssued_: {
             data: components["schemas"]["KeyIssued"];
@@ -711,6 +755,69 @@ export interface components {
              */
             user_id: string;
         };
+        /** IntakeJobData */
+        IntakeJobData: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lease Expires At */
+            lease_expires_at: string | null;
+            /** Max Model Calls */
+            max_model_calls: number;
+            /** Max Reported Tokens */
+            max_reported_tokens: number;
+            reason: components["schemas"]["JobReason"] | null;
+            /** Revision */
+            revision: number;
+            status: components["schemas"]["JobStatus"];
+        };
+        /** IntakeRequestData */
+        IntakeRequestData: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+        };
+        /** IntakeSnapshotData */
+        IntakeSnapshotData: {
+            job: components["schemas"]["IntakeJobData"] | null;
+            request: components["schemas"]["IntakeRequestData"];
+        };
+        /**
+         * JobReason
+         * @enum {string}
+         */
+        JobReason: "owner_cancelled" | "worker_failure" | "job_deadline" | "lease_expired" | "intake_boundary";
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "queued" | "running" | "cancel_requested" | "cancelled" | "failed" | "expired" | "uncertain" | "intake_stopped";
         /** KeyCreate */
         KeyCreate: {
             /**
@@ -871,6 +978,11 @@ export interface components {
              * @default false
              */
             catalog_metadata_available: boolean;
+            /**
+             * Intake Registration Available
+             * @default false
+             */
+            intake_registration_available: boolean;
             /**
              * Milestone
              * @default foundation
@@ -2837,6 +2949,82 @@ export interface operations {
             };
         };
     };
+    current_api_v1_intake_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_IntakeSnapshotData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     current_api_v1_organizations_current_get: {
         parameters: {
             query?: never;
@@ -3246,6 +3434,82 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    register_api_v1_questions__question_id__requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_IntakeRequestData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

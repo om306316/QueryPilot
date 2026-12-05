@@ -64,3 +64,23 @@ async def require_question_writer_role(engine: AsyncEngine) -> None:
         "public.analysis_questions",
         "Question submission cannot use a question ciphertext reader",
     )
+
+
+async def require_intake_metadata_role(engine: AsyncEngine) -> None:
+    await require_question_writer_role(engine)
+    async with engine.connect() as connection:
+        unsafe = await connection.scalar(
+            text(
+                """
+                SELECT has_column_privilege(
+                    current_user, 'public.analysis_jobs', 'lease_token', 'SELECT'
+                ) OR has_any_column_privilege(
+                    current_user, 'public.analysis_jobs', 'INSERT,UPDATE'
+                ) OR has_table_privilege(current_user, 'public.analysis_jobs', 'DELETE')
+                """
+            )
+        )
+    if unsafe is not False:
+        raise RuntimeError(
+            "Intake metadata delivery cannot use worker lease or mutation privileges"
+        )

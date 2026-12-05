@@ -18,6 +18,8 @@ from backend.app.api.v1.api_keys import router as api_keys_router
 from backend.app.api.v1.auth import AuthResources
 from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.catalogs import router as catalogs_router
+from backend.app.api.v1.intake_requests import IntakeResources
+from backend.app.api.v1.intake_requests import router as intake_router
 from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
 from backend.app.api.v1.questions import router as questions_router
@@ -38,13 +40,16 @@ from backend.app.security.analysis_questions import QuestionEncryptor
 from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.rate_limits import RedisRateLimiter
 from backend.app.security.runtime_role import (
+    require_intake_metadata_role,
     require_metadata_only_catalog_role,
     require_question_writer_role,
     require_restricted_auth_role,
 )
 from backend.app.services.analysis_questions import QuestionWriter
+from backend.app.services.analysis_requests import AnalysisRequestRegistry
 from backend.app.services.column_policy import ColumnPolicyService
 from backend.app.services.health import HealthService
+from backend.app.services.intake_inventory import IntakeInventory
 from backend.app.services.source_credentials import SourceCredentialService
 
 logger = structlog.get_logger()
@@ -111,6 +116,11 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
                     app.state.question_writer = QuestionWriter(
                         sessions, QuestionEncryptor(CredentialEncryptor(question_keys))
                     )
+                if config.intake_registration_enabled:
+                    await require_intake_metadata_role(engine)
+                    app.state.intake = IntakeResources(
+                        AnalysisRequestRegistry(sessions), IntakeInventory(sessions)
+                    )
                 if config.source_registration_enabled:
                     if config.source_wrapping_key is None:
                         raise RuntimeError("Source wrapping key is unavailable")
@@ -159,6 +169,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(sources_router)
     app.include_router(catalogs_router)
     app.include_router(questions_router)
+    app.include_router(intake_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

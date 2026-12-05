@@ -12,6 +12,7 @@ const platform = z.object({
     source_registration_available: z.boolean(),
     catalog_metadata_available: z.boolean().default(false),
     question_submission_available: z.boolean().default(false),
+    intake_registration_available: z.boolean().default(false),
   }),
   meta: responseMeta,
 });

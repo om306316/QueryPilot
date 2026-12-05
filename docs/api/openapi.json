@@ -432,6 +432,38 @@
         "title": "Envelope[IdentityData]",
         "type": "object"
       },
+      "Envelope_IntakeRequestData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IntakeRequestData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[IntakeRequestData]",
+        "type": "object"
+      },
+      "Envelope_IntakeSnapshotData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IntakeSnapshotData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[IntakeSnapshotData]",
+        "type": "object"
+      },
       "Envelope_KeyIssued_": {
         "properties": {
           "data": {
@@ -688,6 +720,162 @@
         ],
         "title": "IdentityData",
         "type": "object"
+      },
+      "IntakeJobData": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lease_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Expires At"
+          },
+          "max_model_calls": {
+            "title": "Max Model Calls",
+            "type": "integer"
+          },
+          "max_reported_tokens": {
+            "title": "Max Reported Tokens",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "created_at",
+          "deadline_at",
+          "lease_expires_at",
+          "finished_at",
+          "reason",
+          "max_model_calls",
+          "max_reported_tokens"
+        ],
+        "title": "IntakeJobData",
+        "type": "object"
+      },
+      "IntakeRequestData": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question_id",
+          "created_at"
+        ],
+        "title": "IntakeRequestData",
+        "type": "object"
+      },
+      "IntakeSnapshotData": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeJobData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "$ref": "#/components/schemas/IntakeRequestData"
+          }
+        },
+        "required": [
+          "request",
+          "job"
+        ],
+        "title": "IntakeSnapshotData",
+        "type": "object"
+      },
+      "JobReason": {
+        "enum": [
+          "owner_cancelled",
+          "worker_failure",
+          "job_deadline",
+          "lease_expired",
+          "intake_boundary"
+        ],
+        "title": "JobReason",
+        "type": "string"
+      },
+      "JobStatus": {
+        "enum": [
+          "queued",
+          "running",
+          "cancel_requested",
+          "cancelled",
+          "failed",
+          "expired",
+          "uncertain",
+          "intake_stopped"
+        ],
+        "title": "JobStatus",
+        "type": "string"
       },
       "KeyCreate": {
         "additionalProperties": false,
@@ -1038,6 +1226,11 @@
           "catalog_metadata_available": {
             "default": false,
             "title": "Catalog Metadata Available",
+            "type": "boolean"
+          },
+          "intake_registration_available": {
+            "default": false,
+            "title": "Intake Registration Available",
             "type": "boolean"
           },
           "milestone": {
@@ -3515,6 +3708,99 @@
         ]
       }
     },
+    "/api/v1/intake-requests/{request_id}": {
+      "get": {
+        "operationId": "current_api_v1_intake_requests__request_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IntakeSnapshotData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Current",
+        "tags": [
+          "intake-requests"
+        ]
+      }
+    },
     "/api/v1/organizations/current": {
       "get": {
         "operationId": "current_api_v1_organizations_current_get",
@@ -4020,6 +4306,99 @@
         "summary": "Submit",
         "tags": [
           "protected-questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/requests": {
+      "post": {
+        "operationId": "register_api_v1_questions__question_id__requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_IntakeRequestData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Register",
+        "tags": [
+          "intake-requests"
         ]
       }
     },

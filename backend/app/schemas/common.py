@@ -36,3 +36,4 @@ class PlatformData(BaseModel):
     source_registration_available: bool = False
     catalog_metadata_available: bool = False
     question_submission_available: bool = False
+    intake_registration_available: bool = False

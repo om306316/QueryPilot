@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     source_registration_enabled: bool = False
     catalog_metadata_enabled: bool = False
     question_submission_enabled: bool = False
+    intake_registration_enabled: bool = False
     question_wrapping_key: SecretStr | None = None
     source_wrapping_key: SecretStr | None = None
     source_allowed_endpoints: list[tuple[str, StrictInt]] = Field(
@@ -97,6 +98,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.intake_registration_enabled and (
+            self.environment == "production" or not self.local_auth_enabled
+        ):
+            raise ValueError("Intake registration requires development authentication")
         if self.question_submission_enabled and (
             self.environment == "production"
             or not self.local_auth_enabled

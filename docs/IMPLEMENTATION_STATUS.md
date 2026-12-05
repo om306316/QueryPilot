@@ -1619,3 +1619,25 @@ storage-only input without a model or query. Migrations/drift, TLS, Redis worker
 dependency audits, generated contracts and Docker acceptance passed.
 Main remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`.
 No source/model dispatch, paid provisioning or PR is introduced.
+
+## Owner intake registration and job observation: acceptance pending
+
+`services/intake_inventory.py` selects only owner-scoped request/job metadata,
+never ciphertext or lease tokens. `api/v1/intake_requests.py` adds separate
+default-off authenticated request registration and metadata observation.
+It reuses immutable idempotent registration and displays actual optional
+job metadata; it does not enqueue, claim, cancel, reconcile or dispatch a job.
+`job: null` means no job exists and is not analytical success.
+Settings/startup, Compose and platform/generated contracts are updated.
+Three offline gate/route cases and three real PostgreSQL cases cover current
+owner/CSRF protection, idempotent receipt, absent job, unknown/foreign denial,
+no exposed runner endpoint, actual job read without lease-token SELECT, and
+startup rejection of owner/question-reader/worker roles. The connected disposable
+browser stage now registers/replays/observes protected input with no job dispatch.
+Final local backend: 718 passed, 342 PostgreSQL cases skipped; mypy 129 files.
+Frontend lint, generated types, typecheck and build passed. The full single-worker
+suite had 37 passes and five existing Account timeouts on the shared host;
+all seven Account cases then passed in isolation with unchanged timeouts and
+assertions. All 42 cases therefore passed across those runs, not one full run.
+Cloud acceptance is pending. See
+[precise grants and limitations](architecture/analysis-questions.md#owner-scoped-intake-registration-and-observation).

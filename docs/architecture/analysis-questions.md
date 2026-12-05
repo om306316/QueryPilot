@@ -105,6 +105,40 @@ at `bda010343e62cb533b89215b13eca99c5b7f8786`, including actual PostgreSQL
 writer-role denial and separate authorized reader. This is input-storage
 acceptance, not analytical execution.
 
+## Owner-scoped intake registration and observation
+
+An independent default-off `QUERYPILOT_INTAKE_REGISTRATION_ENABLED` development
+gate exposes `POST /api/v1/questions/{question_id}/requests` and
+`GET /api/v1/intake-requests/{request_id}`. Local authentication is required and
+production activation rejects. Registration uses the existing immutable registry:
+Origin/CSRF/rate-limit controls, fresh owner authorization, one record per question
+and idempotent repeated receipt. It does not create or enqueue a job.
+
+Observation requires the current creating identity and returns only request
+metadata and the actual optional stored job snapshot. `job: null` explicitly means
+no job exists, not completed work. Stored status/deadline are observations, not
+a promise of live progress or remote completion; GET does not claim, renew,
+reconcile or dispatch. There is no enqueue/cancel/claim HTTP endpoint.
+The observer selects metadata columns explicitly and does not need question
+ciphertext or job lease-token SELECT. HTTP includes no plaintext, token, SQL,
+result or model output. API-key identities and other owners remain denied.
+
+Additional restricted-role grants are explicit:
+
+```sql
+GRANT SELECT, INSERT ON analysis_requests TO querypilot_api;
+GRANT SELECT (id, organization_id, creator_membership_id, status, revision,
+  created_at, deadline_at, lease_expires_at, finished_at, reason,
+  max_model_calls, max_reported_tokens) ON analysis_jobs TO querypilot_api;
+```
+
+Question metadata, identity, organization-lock and audit grants remain necessary.
+No job INSERT/UPDATE, token SELECT, runner key or dispatch permission is granted
+by this registration adapter. Startup uses the same non-owner/non-ciphertext
+guard plus rejection of lease-token SELECT and any job mutation privileges.
+UI lifecycle and cancellation will require a distinct runner-safe control
+boundary rather than handing the browser or API a worker lease.
+
 ## Explicit limitations
 
 The initial immutable store permits **100 lifetime questions per membership**,
