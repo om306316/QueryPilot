@@ -31,6 +31,37 @@ class SourceSelectReceipt:
     kind: Literal["select"] = "select"
 
 
+async def current_cost_authorization(
+    session: AsyncSession,
+    identity: VerifiedIdentity,
+    lease: JobLease,
+    probe_id: UUID,
+    costs: SourceProbeCostReader,
+) -> tuple[TenantAccess, SourceProbeObservationContext, SourceCostAuthorization]:
+    access, context = await costs._selection(session, identity, lease, probe_id)
+    _, now, _ = await _live_job(session, identity, lease)
+    cost = await session.scalar(
+        select(SourceCostAuthorization).where(
+            SourceCostAuthorization.id == probe_id,
+            SourceCostAuthorization.organization_id == access.organization_id,
+            SourceCostAuthorization.creator_membership_id == access.membership_id,
+            SourceCostAuthorization.job_id == lease.job_id,
+            SourceCostAuthorization.lease_token == lease.token,
+            SourceCostAuthorization.plan_id == context.plan_id,
+            SourceCostAuthorization.source_id == context.source_id,
+            SourceCostAuthorization.mapping_id == context.mapping_id,
+            SourceCostAuthorization.catalog_version_id == context.catalog_version_id,
+            SourceCostAuthorization.credential_version_id == context.credential_version_id,
+            SourceCostAuthorization.statement_index == context.statement_index,
+            SourceCostAuthorization.sql_sha256 == context.sql_sha256,
+            SourceCostAuthorization.expires_at > now,
+        )
+    )
+    if cost is None:
+        raise SourceProbeUnavailable()
+    return access, context, cost
+
+
 class SourceSelectEffectLedger:
     """One immutable SELECT intent per cost authorization, without source dispatch."""
 
@@ -46,27 +77,9 @@ class SourceSelectEffectLedger:
     async def _selection(
         self, session: AsyncSession, identity: VerifiedIdentity, lease: JobLease, probe_id: UUID
     ) -> tuple[TenantAccess, SourceProbeObservationContext, SourceCostAuthorization]:
-        access, context = await self._costs._selection(session, identity, lease, probe_id)
-        _, now, _ = await _live_job(session, identity, lease)
-        cost = await session.scalar(
-            select(SourceCostAuthorization).where(
-                SourceCostAuthorization.id == probe_id,
-                SourceCostAuthorization.organization_id == access.organization_id,
-                SourceCostAuthorization.creator_membership_id == access.membership_id,
-                SourceCostAuthorization.job_id == lease.job_id,
-                SourceCostAuthorization.lease_token == lease.token,
-                SourceCostAuthorization.plan_id == context.plan_id,
-                SourceCostAuthorization.source_id == context.source_id,
-                SourceCostAuthorization.mapping_id == context.mapping_id,
-                SourceCostAuthorization.catalog_version_id == context.catalog_version_id,
-                SourceCostAuthorization.credential_version_id == context.credential_version_id,
-                SourceCostAuthorization.statement_index == context.statement_index,
-                SourceCostAuthorization.sql_sha256 == context.sql_sha256,
-                SourceCostAuthorization.expires_at > now,
-            )
+        access, context, cost = await current_cost_authorization(
+            session, identity, lease, probe_id, self._costs
         )
-        if cost is None:
-            raise SourceProbeUnavailable()
         if (
             await session.scalar(
                 select(SourceSelectIssuedEffect.id).where(

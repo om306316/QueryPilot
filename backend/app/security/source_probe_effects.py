@@ -16,6 +16,7 @@ class SourceProbeAction(StrEnum):
     COST_ASSESSED = "source.probe.cost_assessed"
     COST_AUTHORIZED = "source.probe.cost_authorized"
     SELECT_ISSUED = "source.select.issued"
+    SELECT_CREDENTIAL_RESOLVED = "source.select.credential_resolved"
 
 
 class SourceProbeUnavailable(AccessDenied):

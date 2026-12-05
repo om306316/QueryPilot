@@ -306,7 +306,8 @@ def test_driver_observations_are_immutable_with_mutation_privileges(monkeypatch,
                 await session.execute(
                     text(
                         "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_driver_observations, "
-                        "source_cost_authorizations, source_select_issued_effects "
+                        "source_cost_authorizations, source_select_issued_effects, "
+                        "source_select_credential_resolutions "
                         f"TO {quoted}"
                     )
                 )
@@ -315,7 +316,7 @@ def test_driver_observations_are_immutable_with_mutation_privileges(monkeypatch,
                 "DELETE": "DELETE FROM source_probe_driver_observations WHERE false",
                 "TRUNCATE": (
                     "TRUNCATE source_probe_driver_observations, source_cost_authorizations, "
-                    "source_select_issued_effects"
+                    "source_select_issued_effects, source_select_credential_resolutions"
                 ),
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):

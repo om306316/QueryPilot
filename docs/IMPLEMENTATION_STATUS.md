@@ -19,6 +19,36 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## One-time SELECT credential release: local gates passed, native acceptance pending
+
+Migration34 and `models/source_select_credentials.py` add one immutable exact
+tenant/owner SELECT credential resolution per issued intent. Native guards bind
+all SELECT/cost/driver/estimate/source pins, SQL/EXPLAIN/envelope hashes and the
+exact issued row budget; resolution cannot extend the issued dispatch window.
+The consumed probe credential resolution is neither reused nor reset.
+
+The unregistered `services/source_select_credentials.py` validates current
+authority and current trusted cost policy, independently re-admits the protected
+plan/mapping and copies only the exact source credential envelope. Source unwrap
+runs outside control-database transactions, bounded by both five seconds and the
+remaining SELECT window. Final authority, cost policy, source endpoint and
+selection pins are rechecked before atomic resolution INSERT/audit and ephemeral
+receipt release. Credential role must match the forced-scope reader, secrets and
+row scope are hidden from repr, and duplicates deny before further key unwrap.
+The existing cost selector is extracted without changing SELECT-issuance gates.
+This adds no connection, EXPLAIN, analytical SELECT, job completion or default
+API/worker registration.
+
+Twenty-two new native cases cover separate within/explicit-review release,
+one-time denial, missing/foreign/cancelled/revoked/expired/current-policy gates,
+revocation and policy changes during unwrap, wrong reader, immediate/deferred
+audit rollback, immutable mutation, exact native SELECT bindings and owner/tenant
+RLS. Dependent mutation fixtures include the new FK child without relaxing their
+original assertions or ciphertext privilege boundaries.
+Local regression: 945 passed, 635 native cases skipped; Ruff/format, mypy 171,
+OpenAPI export and diff checks passed. Native migration/drift and PostgreSQL
+acceptance remain pending, not inferred from local skips.
+
 ## Separate immutable SELECT intent: accepted
 
 Implementation `a1f8c08876700803facffa1a9475f65cfe702cef` passed

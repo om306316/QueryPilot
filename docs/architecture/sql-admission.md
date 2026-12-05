@@ -351,7 +351,23 @@ at-most-ten-second dispatch window clipped to cost and live job/lease/plan.
 
 The intent is `issued_unknown`, not source execution or job completion.
 Issuance unwraps no source credential and adds no connection/SELECT or default
-binding. A future separate one-time SELECT credential resolver and bounded
+binding. The separate one-time SELECT credential resolver and a future bounded
 driver must recheck current authority before DNS/TLS/SELECT and fresh source
 cost/role/forced-policy conditions; the consumed probe credential cannot be
 reused. Failed or uncertain effects must not cause automatic redispatch.
+
+Migration34 and the unregistered `SourceSelectCredentialResolver` now provide
+that separate one-time ephemeral credential release. Current owned SELECT/cost
+authority, current trusted cost disposition, protected SQL admission, exact row
+cap/mapping/credential version and allowed endpoint precede source key unwrap.
+The unwrap occurs outside control-database transactions and is bounded by five
+seconds and the remaining original SELECT window. Revocation can therefore
+commit during key operations; final current authority/policy/endpoint/pin checks
+and immutable resolution INSERT/audit precede receipt release. The reader role
+must exactly match the forced UUID scope. Secrets and row scope are not in repr.
+
+Resolution cannot renew SELECT issuance or reuse/reset the consumed probe
+resolution. No connection, scoped query driver, analytical SELECT, observed
+result or default binding is introduced. A failed audited resolution returns no
+credential receipt; the already-issued SELECT intent remains uncertain and is
+not grounds for automatic source redispatch.

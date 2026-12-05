@@ -121,7 +121,7 @@ def test_probe_issued_marker_is_immutable_even_for_privileged_mutation_grants(
                         "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_issued_effects, "
                         f"source_probe_credential_resolutions, source_probe_estimate_records, "
                         f"source_probe_driver_observations, source_cost_authorizations, "
-                        f"source_select_issued_effects "
+                        f"source_select_issued_effects, source_select_credential_resolutions "
                         f"TO {quoted}"
                     )
                 )
@@ -131,7 +131,7 @@ def test_probe_issued_marker_is_immutable_even_for_privileged_mutation_grants(
                 "TRUNCATE": "TRUNCATE source_probe_issued_effects, "
                 "source_probe_credential_resolutions, source_probe_estimate_records, "
                 "source_probe_driver_observations, source_cost_authorizations, "
-                "source_select_issued_effects",
+                "source_select_issued_effects, source_select_credential_resolutions",
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):
                 async with inputs.reads.begin() as session:
