@@ -329,3 +329,13 @@ cost policy and rechecks context/authority/retention before audited return.
 Within-policy estimates still require separate SELECT issuance; review requires
 explicit durable cost approval; hard rejection remains rejected. This assessment
 does not approve costs or dispatch SQL and cannot renew the expired probe window.
+
+Migration32 and the unregistered `SourceCostAuthorizationWriter` bind a separate
+immutable cost authorization to the current owned driver/estimate, exact expected
+SQL/EXPLAIN hashes and ciphertext SHA-256. Hard rejection never authorizes.
+Review requires explicit current owner-administrator consent; delegated
+cross-owner review is not implemented. The at-most-one-minute authorization
+expires no later than the live job/lease/plan/retention and cannot revive probe
+dispatch. Current authority is rechecked after protected cost read, with INSERT
+and audit atomic before receipt. Cost-process INSERT privileges are not granted
+to tenant/API actors. A cost authorization is still not a SELECT-issued effect.

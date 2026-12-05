@@ -19,6 +19,38 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Bounded durable cost authorization: native acceptance pending
+
+Migration32 and `models/source_cost_authorizations.py` add one immutable
+tenant/owner authorization per verified driver observation. Native guards bind
+every driver/estimate/source pin and the encrypted estimate's SHA-256, require
+current plan/job/lease/request/source/mapping authority and clip expiry to
+current job/lease/plan/retention. Authorization has its own at-most-one-minute
+window and does not revive the original probe dispatch.
+
+`services/source_cost_authorizations.py` independently reads current verified
+cost evidence, requires exact expected SQL/EXPLAIN hashes and rejects hard
+rejection even with consent. Soft review requires an explicit Boolean consent
+and current question-owner `sources.manage` authority; this slice does not allow
+a different administrator to impersonate or approve another owner's question.
+The native review guard additionally requires the current owner administrator.
+Within-policy authorization remains distinct from SELECT issuance.
+
+Duplicate authorization denies before protected reads. Current authority is
+rechecked after cost read, then immutable INSERT and audit commit together before
+receipt release. No key operation runs inside that final database transaction.
+Authorization INSERT is a trusted cost-process privilege, not a tenant/API grant.
+Default registration, SELECT effects and source execution remain absent.
+
+Twenty native cases cover within/explicit-review authorization, hard/soft denial,
+SQL/EXPLAIN consent pins, denial before unwrap, immediate/deferred audit rollback,
+immutability, native encrypted-estimate binding, owner administrator requirement
+and exact tenant/owner RLS. Dependent mutation fixtures include the new FK child
+without weakening original assertions.
+Full local gates: 945 passes, 593 native skips; Ruff/format, mypy 167,
+OpenAPI export and diff checks passed. Actual migration/drift and native
+acceptance are pending.
+
 ## Driver-backed cost assessment: accepted
 
 Implementation `069e3ebc15159fdb9ce0c07ac0a25adaf13bd084` passed

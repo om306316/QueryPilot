@@ -403,7 +403,7 @@ def test_estimate_records_are_immutable_even_with_mutation_privileges(monkeypatc
                 await session.execute(
                     text(
                         "GRANT UPDATE,DELETE,TRUNCATE ON source_probe_estimate_records, "
-                        f"source_probe_driver_observations TO {quoted}"
+                        f"source_probe_driver_observations, source_cost_authorizations TO {quoted}"
                     )
                 )
                 await session.execute(
@@ -413,7 +413,8 @@ def test_estimate_records_are_immutable_even_with_mutation_privileges(monkeypatc
                 "UPDATE": "UPDATE source_probe_estimate_records SET kind=kind WHERE false",
                 "DELETE": "DELETE FROM source_probe_estimate_records WHERE false",
                 "TRUNCATE": (
-                    "TRUNCATE source_probe_estimate_records, source_probe_driver_observations"
+                    "TRUNCATE source_probe_estimate_records, source_probe_driver_observations, "
+                    "source_cost_authorizations"
                 ),
             }[operation]
             with pytest.raises(DBAPIError, match="source mappings are immutable"):

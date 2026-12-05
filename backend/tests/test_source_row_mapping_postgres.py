@@ -303,7 +303,8 @@ def test_native_mapping_and_revocation_are_immutable_even_with_write_privileges(
                             f"GRANT UPDATE,DELETE,TRUNCATE ON source_row_mappings, "
                             "source_row_mapping_revocations, query_reservations, "
                             f"source_probe_issued_effects, source_probe_credential_resolutions, "
-                            f"source_probe_estimate_records, source_probe_driver_observations "
+                            f"source_probe_estimate_records, source_probe_driver_observations, "
+                            f"source_cost_authorizations "
                             f"TO {f.quoted_role}"
                         )
                     )
@@ -319,7 +320,7 @@ def test_native_mapping_and_revocation_are_immutable_even_with_write_privileges(
                     "TRUNCATE": "TRUNCATE source_row_mappings, source_row_mapping_revocations, "
                     "query_reservations, source_probe_issued_effects, "
                     "source_probe_credential_resolutions, source_probe_estimate_records, "
-                    "source_probe_driver_observations",
+                    "source_probe_driver_observations, source_cost_authorizations",
                 }[operation]
                 with pytest.raises(DBAPIError, match="source mappings are immutable"):
                     async with services.sessions.begin() as session:
