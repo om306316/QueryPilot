@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Bounded durable scoped graph: local gates passed, integration pending
+## Bounded durable scoped graph: accepted
 
 `services/metric_intake.py` connects the existing bounded LangGraph to exact
 protected input, immutable per-call reservations/issued markers, sealed
@@ -40,12 +40,19 @@ and third-call denial before side effects. Twelve PostgreSQL cases cover actual
 HTTP mock transport, separate wire/ledger scopes, sealed keys, version2
 candidates, no replay, rejection/clarification, rate limits, malformed output,
 token overshoot, source revocation after key resolution, in-flight cancellation and deferred issuance/
-key/checkpoint audit failure. Actual integration acceptance is pending.
+key/checkpoint audit failure.
 No default network factory, worker/API registration or source SQL is enabled.
 Local backend: **759 passed,399 PostgreSQL skips**, Ruff check/format, strict
 mypy **139 application files**, OpenAPI generation and diff checks passed.
-The actual PostgreSQL/HTTP mock and question-only classifier regression cases
-still require CI acceptance.
+Actual [Actions 47508296146](https://github.com/om306316/QueryPilot/actions/runs/47508296146)
+passed every job at `a1c4b0ac666f74c2bda2aea78c70623b9d53f0bf`:
+**1158 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This verifies actual PostgreSQL/HTTP mock graph dispatch, encrypted checkpoints,
+immutable scope/accounting, cancellation/revocation/deferred audit and unchanged
+question-only classification, plus migration/drift, TLS, Redis worker, Compose,
+audits and generated contracts. No live model/customer-source call occurred.
+Next: bind the durable candidate to independently authorized selected-dimension
+SQL planning and secure execution gates. The broader product remains incomplete.
 
 ## Exact scoped intake context: accepted
 
