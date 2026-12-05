@@ -17,11 +17,14 @@ from backend.app.models.model_policy import (
 from backend.app.models.schema_catalog import SchemaVersion, SourceCatalogHead
 from backend.app.models.semantic_metrics import MetricApproval, MetricVersion
 from backend.app.models.source_grants import SourceGrant
+from backend.app.models.source_row_mapping import SourceRowMapping, SourceRowMappingRevocation
 from backend.app.models.sources import CredentialVersion, DataSource
 from backend.app.models.system import Base, OutboxEvent, SystemJob
 from backend.app.models.tenancy import AuditEvent, Membership, Organization, User
 
 __all__ = [
+    "SourceRowMapping",
+    "SourceRowMappingRevocation",
     "MetricPlanRecord",
     "MetricModelConsent",
     "MetricApproval",

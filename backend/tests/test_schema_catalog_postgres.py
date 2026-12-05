@@ -486,7 +486,8 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                     text(
                         "GRANT TRUNCATE ON source_column_policies, metric_versions, "
                         "metric_approvals, metric_model_consents, model_issued_effects, "
-                        f"model_key_resolutions, metric_plan_records TO {fixture.quoted_role}"
+                        "model_key_resolutions, metric_plan_records, source_row_mappings, "
+                        f"source_row_mapping_revocations TO {fixture.quoted_role}"
                     )
                 )
             # Include FK dependents so FK preflight cannot mask the immutable trigger.
@@ -496,7 +497,8 @@ def test_database_history_is_immutable_and_heads_cannot_repeat_rewind_skip_or_mo
                 "DELETE FROM source_catalog_heads WHERE false",
                 "TRUNCATE schema_versions, source_catalog_heads, source_column_policies, "
                 "metric_versions, metric_approvals, metric_model_consents, "
-                "model_issued_effects, model_key_resolutions, metric_plan_records",
+                "model_issued_effects, model_key_resolutions, metric_plan_records, "
+                "source_row_mappings, source_row_mapping_revocations",
             ):
                 with pytest.raises(DBAPIError, match="schema history cannot"):
                     async with services.sessions.begin() as session:

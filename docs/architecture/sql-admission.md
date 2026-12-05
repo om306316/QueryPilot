@@ -159,3 +159,37 @@ and cancellation/reconciliation before invoking it. Estimate disposition is
 not approval; a passing RLS predicate is not organization-to-source mapping.
 Returned rows require protected result persistence and evidence validation,
 and do not complete an analytical job or prove a conclusion.
+
+## Protected administrator source tenant mappings
+
+`SourceMappingWriter.attest` is an internal, explicitly administrator-selected
+mapping from the authenticated organization to an exact source UUID. It accepts
+no model/API-inferred tenant value. Current catalog-read eligibility and column
+policy must expose the selected relation and non-null `uuid` column, and the
+caller must supply the exact current catalog and credential pins. This records
+the administrator's business mapping; it does not inspect a source connection
+or prove the native policy.
+
+Migration26 persists immutable purpose-bound encrypted selections and separate
+immutable revocations with forced organization RLS. Native INSERT guards require
+a current enabled administrator, actor revisions and current source/catalog/
+credential/grant/column-policy pins. Ciphertext AAD additionally binds creator,
+mapping ID and creation instant. SQL metadata holds only the relation/column
+names and pins, not the source UUID. Wrap-only roles get INSERT and selected
+metadata SELECT; the independent resolver gets ciphertext SELECT and an
+unwrap-capable provider. Both must insert audit. Neither role needs mapping
+UPDATE, DELETE or TRUNCATE. Those operations reject even when granted.
+
+`SourceMappingReader.resolve` uses independently current query eligibility and
+query-visible catalog/column policy, not catalog-read permission. Unknown,
+revoked, foreign, stale or invisible mappings reject before unwrap. Payload and
+metadata must match exactly and read audit must commit before release. One
+attestation per relation/catalog version prevents ambiguous replacement; after
+revocation, an administrator must publish a fresh current catalog and reattest.
+
+The returned selection remains an observation, not reusable query authority.
+Dispatch must independently recheck the current mapping/revocation, exact
+credential/plan/effect/approval/lease/cancellation gates and verify that selection
+inside `postgres_row_scoped_transaction` on the pinned source reader connection.
+No native mapping probe, connection factory, HTTP route or analytical worker
+registration is enabled by this increment.

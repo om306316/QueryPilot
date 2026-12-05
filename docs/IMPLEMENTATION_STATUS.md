@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Explicit protected source tenant mappings: integration pending
+
+Migration26 and `models/source_row_mapping.py` add immutable administrator
+attestations and append-only revocations under forced organization RLS.
+`security/source_row_mapping.py` binds encrypted exact reader/policy/UUID
+selections to organization, creator, mapping, source, catalog, credential and
+creation time, using the existing16KiB purpose-bound envelope boundary.
+`services/source_row_mapping.py` requires current administrator and independently
+visible catalog metadata at attestation, and current query grants/column policy
+at resolution. It validates the exact non-null UUID column before unwrap;
+query resolution does not borrow catalog-read permission. Writes/revocations/
+reads require committed audit. Separate wrap/read database privileges keep the
+writer blind to ciphertext. A revoked mapping cannot be reused or silently
+replaced: a fresh catalog version is required for reattestation of that relation.
+
+Sixteen offline codec cases and nineteen PostgreSQL cases cover cryptographic
+context/pins, invalid scopes, current authority, native actor/catalog guards,
+tenant RLS, immutable update/delete/truncate, independent query authorization
+and audit rollback. The catalog immutability fixture includes the new FK
+dependents without weakening its original guard assertion.
+Actual native migration/integration acceptance remains pending.
+Local backend: **849 passed,465 PostgreSQL skips**, Ruff check/format,
+strict mypy **150 application files**, OpenAPI generation and diff checks pass.
+This is internal explicit operator attestation, not a client/model-declared
+mapping, native policy proof, query issuance or reusable execution permission.
+Default source/model dispatch remains disabled. Independent current mapping/
+credential/effect/cancellation and protected result gates remain incomplete.
+
 ## Bounded scoped source-query primitive: accepted
 
 `connectors/postgres_query_reader.py` composes exact SQL re-admission, the locked
