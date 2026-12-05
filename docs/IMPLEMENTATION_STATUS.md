@@ -19,6 +19,34 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Bounded durable scoped graph: local gates passed, integration pending
+
+`services/metric_intake.py` connects the existing bounded LangGraph to exact
+protected input, immutable per-call reservations/issued markers, sealed
+one-time keys, conservative durable observations and encrypted checkpoints.
+Classification sends question text only; extraction separately requires the
+exact metric consent and sends only its approved monetary vocabulary projection.
+Canonical schema/instructions/input/output-token bounds reject other requests
+before any reservation or provider creation. No retries follow issue.
+`services/model_dispatch.py` shares current lease/profile/key checks with the
+unchanged question classifier and additionally checks exact scope/payload/
+source/catalog/column/definition pins before scoped send.
+Unknown usage remains unknown; known input-token overshoot is retained.
+Non-candidates stop intake, while a candidate remains non-executable and does
+not mark the analytical job successful.
+
+Six offline cases cover payload/instruction/schema/type/token substitution
+and third-call denial before side effects. Twelve PostgreSQL cases cover actual
+HTTP mock transport, separate wire/ledger scopes, sealed keys, version2
+candidates, no replay, rejection/clarification, rate limits, malformed output,
+token overshoot, source revocation after key resolution, in-flight cancellation and deferred issuance/
+key/checkpoint audit failure. Actual integration acceptance is pending.
+No default network factory, worker/API registration or source SQL is enabled.
+Local backend: **759 passed,399 PostgreSQL skips**, Ruff check/format, strict
+mypy **139 application files**, OpenAPI generation and diff checks passed.
+The actual PostgreSQL/HTTP mock and question-only classifier regression cases
+still require CI acceptance.
+
 ## Exact scoped intake context: accepted
 
 `services/metric_intake_context.py` binds one protected owned question to the

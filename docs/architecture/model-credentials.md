@@ -102,6 +102,40 @@ accounting and graph/checkpoint integration. Do not send the broader
 `IntakeInput.context_json` under this consent scope. No provider, key resolution,
 worker/API or default graph dispatch is activated by this builder.
 
+## Bounded durable metric graph
+
+`MetricIntakeRunner` builds the protected exact context internally and runs the
+existing LangGraph through a durable structured-provider adapter. It accepts
+only the two canonical classification/extraction request schemas, fixed
+instructions, exact frozen input and output-token limits. The first call uses
+question-only issuance/key resolution; the second explicitly uses the exact
+metric consent and combined-scope key. Each reservation, issued marker and
+one-time key resolution commits before the injected provider can send.
+
+The extraction wire payload is the consent-only projection, not the broader
+graph input JSON. Clock/timezone stay local; model instructions explicitly ask
+for a relative period enum. Shared dispatch authorization checks current
+owner/request/lease/profile/key registrar, exact effect/resolution scope,
+unobserved status and, for extraction, exact current source/catalog/columns/
+definition/digest/vocabulary. Monotonic elapsed time subtracts transaction
+and audit-commit delay from the database window.
+
+The adapter never retries. Provider failures, timeout and cancellation preserve
+unknown accounting when usage is absent; reported usage commits before graph
+checkpointing. The runner requires exact agreement between graph and durable
+ledger totals. Input-token overshoot becomes a failed encrypted checkpoint
+rather than an analytical candidate. Deferred audit failure cannot release
+an issuance/key/checkpoint receipt. Authority or unexpected persistence errors
+propagate; they can leave a conservative issued/unobserved record, not fabricated
+zero billing or a success-shaped fallback.
+
+Non-candidate checkpoints atomically stop intake. Candidates contain only
+approved semantic references and frozen calendar windows, remain non-executable,
+and leave the job running for independent query/execution gates. The immutable
+request metric consent preserves their exact source/version/digest binding.
+The factory must not send during construction/context entry. No default
+network factory, live worker/API registration or source query runner is added.
+
 ## Explicit limitations
 
 The accepted tests use synthetic keys and HTTP mock transport, not authorized

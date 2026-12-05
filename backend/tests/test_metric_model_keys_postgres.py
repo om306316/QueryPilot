@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
 
 
 @asynccontextmanager
-async def metric_keys(*, metric_issue=True, newer_metric=False):
+async def metric_keys(*, metric_issue=True, newer_metric=False, issued=True):
     async with (
         metrics() as (
             fixture,
@@ -50,7 +50,7 @@ async def metric_keys(*, metric_issue=True, newer_metric=False):
         _, resolver, jobs, _, accounting, _, lease, attempt, key, settings = await keys(
             fixture,
             inputs,
-            issued=not metric_issue,
+            issued=issued and not metric_issue,
         )
         async with inputs.reads.begin() as session:
             reader = await session.scalar(text("SELECT current_user"))
@@ -97,7 +97,7 @@ async def metric_keys(*, metric_issue=True, newer_metric=False):
             metric.key,
             expected_metric_version_id=metric.id,
         )
-        if metric_issue:
+        if metric_issue and issued:
             await ModelEffectLedger(inputs.writes).mark_metric_issued(
                 fixture.identity(),
                 lease,

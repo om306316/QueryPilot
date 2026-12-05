@@ -140,6 +140,9 @@ now adds exact scope/current-authority resolution without changing the original
 default. The [scoped input builder](model-credentials.md#exact-scoped-intake-context)
 now supplies only the protected question and one approved monetary vocabulary
 projection; reference clock/timezone remain local. Exact payload/key/effect
-agreement and a current-authority bounded dispatcher remain required before activation.
+agreement and current-authority bounded dispatch are composed by the internal
+[metric graph runner](model-credentials.md#bounded-durable-metric-graph).
+Its provider is explicitly injected; no default live worker/API activation or
+source execution is enabled.
 There is no runtime graph dispatch, schema inventory consent, source query or
 automatic retry introduced by this marker.
