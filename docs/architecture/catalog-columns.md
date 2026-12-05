@@ -143,3 +143,8 @@ passed at `e7181c84f77dfea91108d0f19a7c207a94ab1b38`: all 510 backend/AI cases,
 including eleven new PostgreSQL policy cases, 32 frontend cases, migration/drift,
 Redis/worker, actual source TLS, Compose and Chromium. No analytical execution
 or new connected-source workflow was tested or enabled.
+
+The separately gated metadata API and `/catalog` read surface passed in
+[run 47472642816](https://github.com/om306316/QueryPilot/actions/runs/47472642816):
+1042 backend/AI cases, 37 frontend cases, and the connected default-disabled
+Compose screen. Enabled browser-to-metadata delivery remains a separate gate.

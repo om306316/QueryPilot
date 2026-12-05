@@ -1477,7 +1477,7 @@ reserve is preserved and metering may lag. Private visibility and main
 `0101047b3f516c4a525c9c9efb64d3b1c8ad317d` were reverified.
 No billing, visibility, main, PR or live vendor/source call changed.
 
-## Batched default-disabled catalog delivery: acceptance pending
+## Batched default-disabled catalog delivery: verified
 
 The new `api/v1/catalogs.py` and `schemas/catalogs.py` expose authenticated,
 grant-filtered stored metadata and explicit `catalog.read` column-policy
@@ -1518,3 +1518,13 @@ visibility change; this session verified the repository is public. Historical
 private-minute accounting is no longer the standard public-runner constraint.
 No paid runners/resources, customer source/model calls, main changes or PR are
 authorized by that visibility change.
+
+Corrected [run 47472642816](https://github.com/om306316/QueryPilot/actions/runs/47472642816)
+passed every job at `40213554cd1979a9174ed88dc8560cea9cb5c041`: **1042
+backend/AI cases**, **37 frontend cases** and **two connected Chromium cases**,
+including the default-disabled catalog screen, migrations/drift, source TLS,
+Redis worker, dependency audits and Docker/Compose. The enabled metadata API
+was tested over actual PostgreSQL with cookie/CSRF/policy handling; enabled
+browser delivery is not yet claimed. `gh run watch` encountered transient TLS
+handshake timeouts; direct completed-run/job reads confirmed these results,
+not the failed watch call. The existing auth guard remains intact.
