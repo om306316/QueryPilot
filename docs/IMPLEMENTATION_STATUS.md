@@ -1574,7 +1574,7 @@ counts were not independently retrieved in this session; no count is invented.
 Repeated GitHub TLS timeouts prevented the local run read, so acceptance is
 explicitly attributed to the coordinator's verified result.
 
-## Protected question submission: acceptance pending
+## Protected question submission: verified
 
 `api/v1/questions.py` wraps the existing owner-scoped encrypted `QuestionWriter`
 with live cookie/CSRF authorization and typed `stored_only` receipts.
@@ -1608,3 +1608,14 @@ guard bug: the table bind mapping had been inserted into SQL text rather than
 passed to `connection.scalar`. The guard failed closed instead of allowing a
 reader role; parameter placement is corrected without weakening the privilege
 check. Actual corrected integration acceptance remains pending.
+
+Corrected [run 47482030142](https://github.com/om306316/QueryPilot/actions/runs/47482030142)
+passed every job at `bda010343e62cb533b89215b13eca99c5b7f8786`: **1054
+backend/AI cases**, **42 frontend cases**, two default/gated authentication
+Chromium cases and one enabled catalog/protected-input Chromium case.
+Actual PostgreSQL validated the shared runtime-role binding, encrypted
+question submission and separate reader, and Compose exercised enabled
+storage-only input without a model or query. Migrations/drift, TLS, Redis worker,
+dependency audits, generated contracts and Docker acceptance passed.
+Main remains `0101047b3f516c4a525c9c9efb64d3b1c8ad317d`.
+No source/model dispatch, paid provisioning or PR is introduced.

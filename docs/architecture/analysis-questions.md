@@ -99,6 +99,12 @@ manual submission consumes another immutable slot. Idempotent HTTP submission,
 history/readback, clarification continuation and analytical delivery are not
 implemented by this route.
 
+The default-disabled HTTP/UI and enabled synthetic storage-only Chromium path
+passed in [run 47482030142](https://github.com/om306316/QueryPilot/actions/runs/47482030142)
+at `bda010343e62cb533b89215b13eca99c5b7f8786`, including actual PostgreSQL
+writer-role denial and separate authorized reader. This is input-storage
+acceptance, not analytical execution.
+
 ## Explicit limitations
 
 The initial immutable store permits **100 lifetime questions per membership**,
