@@ -92,3 +92,25 @@ execution capability, an SQL grammar check or current permission proof**.
 recompute the current plan and re-admit against trusted metadata before any
 source operation. Expiry is authenticated here, not checked against a live
 database clock. No API/worker/credential resolver is registered.
+
+## Immutable owned SQL staging
+
+`MetricPlanWriter` derives the plan from the owned protected candidate, rather
+than accepting caller SQL or a fabricated payload. Migration25 stores one
+encrypted envelope per live job with tenant/owner RLS and statement-level
+immutability, exact source/catalog/metric/approval/query policy observations
+and an authenticated expiry clipped to the captured lease/job and30 seconds.
+Native INSERT guards independently check current lease/request/actor,
+candidate/source/approved metric/catalog/credential/grant/column policy pins.
+Historical model consent identifies the source but supplies no query permission;
+model egress expiry is not source query expiry.
+
+Writer metadata checks precede wrap and the row/audit commit precedes receipt
+release. `MetricPlanReader` independently authorizes current owner/lease/expiry
+and pins before unwrap, commits the read audit, recomputes the current candidate
+plan and compares exact SQL/parameters/observations, then rechecks live pins
+before returning. Ciphertext SELECT is not granted to the wrap-only writer.
+Staging does not complete the job, sign an executable capability, record a
+query effect, authorize a source call or satisfy source-enforced row isolation.
+Expired/stale rows are retained as immutable evidence, not silently refreshed
+or replayed. No default analytical API/worker dispatch is enabled.

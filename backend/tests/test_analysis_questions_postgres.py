@@ -398,7 +398,7 @@ def test_database_ownership_and_envelope_constraints(changed: dict, constraint: 
         "DELETE FROM analysis_questions WHERE false",
         "TRUNCATE analysis_questions, analysis_requests, analysis_jobs, "
         "model_attempts, model_attempt_observations, intake_checkpoints, model_question_consents, "
-        "model_issued_effects, model_key_resolutions, metric_model_consents",
+        "model_issued_effects, model_key_resolutions, metric_model_consents, metric_plan_records",
     ],
 )
 def test_immutable_statement_guards_are_reached_with_test_only_privileges(statement: str) -> None:
@@ -419,7 +419,7 @@ def test_immutable_statement_guards_are_reached_with_test_only_privileges(statem
                         "GRANT TRUNCATE ON analysis_requests, analysis_jobs, "
                         "model_attempts, model_attempt_observations, intake_checkpoints, "
                         "model_question_consents, model_issued_effects, model_key_resolutions, "
-                        "metric_model_consents "
+                        "metric_model_consents, metric_plan_records "
                         f"TO {fixture.quoted_role}"
                     )
                 )

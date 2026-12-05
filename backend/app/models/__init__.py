@@ -5,6 +5,7 @@ from backend.app.models.analysis_requests import AnalysisRequest
 from backend.app.models.api_keys import APIKey
 from backend.app.models.column_policy import SourceColumnPolicy
 from backend.app.models.metric_model_consent import MetricModelConsent
+from backend.app.models.metric_plan_records import MetricPlanRecord
 from backend.app.models.model_attempts import ModelAttempt, ModelAttemptObservation
 from backend.app.models.model_credentials import ModelCredential, ModelKeyResolution
 from backend.app.models.model_effects import ModelIssuedEffect
@@ -21,6 +22,7 @@ from backend.app.models.system import Base, OutboxEvent, SystemJob
 from backend.app.models.tenancy import AuditEvent, Membership, Organization, User
 
 __all__ = [
+    "MetricPlanRecord",
     "MetricModelConsent",
     "MetricApproval",
     "MetricVersion",

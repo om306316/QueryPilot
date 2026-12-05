@@ -19,6 +19,32 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Immutable protected SQL staging: integration pending
+
+Migration25 and `models/metric_plan_records.py` add one protected plan per job:
+forced tenant/owner RLS, immutable UPDATE/DELETE/TRUNCATE guards, owner/lease/
+source/catalog/version foreign keys and bounded envelopes. Native INSERT
+guards require the current owned running lease/request, exact candidate/source/
+metric approval, current catalog/credentials/query grants/column policy and
+fresh expiry clipped to the lease/job and at most30 seconds.
+`services/metric_plan_records.py` builds SQL internally from the owned candidate;
+callers cannot submit SQL. It checks current pins before wrapping and commits
+the audit with the row before returning a receipt. The separate reader checks
+owner/lease/expiry/source pins before unwrap, commits the read audit, compares
+the complete payload with independently recomputed current SQL, and checks
+source/lease again before release. Wrap-role ciphertext SELECT remains denied.
+
+Sixteen PostgreSQL cases cover current encrypted roundtrips, blinded writer,
+duplicate staging, actual owner/tenant RLS, cancellation/captured expiry/query
+revocation before unwrap, post-comparison revocation, native immutability/raw
+insert lease/metadata guards and deferred store/read audit failure. Dependent
+TRUNCATE-test lists include the new child table without weakening assertions.
+No source credential/client, executable approval/effect, SQL dispatch or default
+API/worker registration is introduced. Plans remain `requires_execution_gates`.
+Actual integration acceptance is pending.
+Local backend: **814 passed,433 PostgreSQL skips**, Ruff check/format, strict
+mypy **145 application files**, OpenAPI generation and diff checks passed.
+
 ## Protected exact metric plan contracts: accepted
 
 `services/metric_plan_payloads.py` defines a bounded, frozen, versioned internal

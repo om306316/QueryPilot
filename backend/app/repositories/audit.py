@@ -10,6 +10,7 @@ from backend.app.security.analysis_outcomes import OutcomeAction
 from backend.app.security.analysis_questions import QuestionAction
 from backend.app.security.authorization import Permission, TenantAccess, require_permission
 from backend.app.security.key_policy import KeyAction
+from backend.app.security.metric_plan_records import MetricPlanAction
 from backend.app.security.model_attempts import ModelAttemptAction
 from backend.app.security.model_credentials import ModelCredentialAction
 from backend.app.security.model_effects import ModelEffectAction
@@ -33,7 +34,8 @@ class AuditRepository:
         | ModelAttemptAction
         | ModelPolicyAction
         | ModelEffectAction
-        | ModelCredentialAction,
+        | ModelCredentialAction
+        | MetricPlanAction,
         outcome: Literal["allowed", "denied"],
         resource_id: UUID | None = None,
     ) -> UUID:
