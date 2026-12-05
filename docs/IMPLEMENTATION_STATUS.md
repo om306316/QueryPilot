@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Immutable protected SQL staging: integration pending
+## Immutable protected SQL staging: accepted
 
 Migration25 and `models/metric_plan_records.py` add one protected plan per job:
 forced tenant/owner RLS, immutable UPDATE/DELETE/TRUNCATE guards, owner/lease/
@@ -41,7 +41,14 @@ insert lease/metadata guards and deferred store/read audit failure. Dependent
 TRUNCATE-test lists include the new child table without weakening assertions.
 No source credential/client, executable approval/effect, SQL dispatch or default
 API/worker registration is introduced. Plans remain `requires_execution_gates`.
-Actual integration acceptance is pending.
+Actual [Actions 47536661328](https://github.com/om306316/QueryPilot/actions/runs/47536661328)
+passed every job at `3c45f80bd3510b7805f4869be928f2b40ac5a2dd`:
+**1247 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This accepts actual migration/drift and protected current SQL staging/owner
+RLS/native guards/audit rollback, plus unchanged TLS, Redis worker, Compose,
+contracts and browser gates. No live model/customer-source call occurred.
+Next: source-enforced row-scope verification and separate query effect/
+approval/execution/result gates; no default analytical dispatch is enabled.
 Local backend: **814 passed,433 PostgreSQL skips**, Ruff check/format, strict
 mypy **145 application files**, OpenAPI generation and diff checks passed.
 
