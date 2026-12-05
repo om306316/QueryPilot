@@ -19,7 +19,7 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
-## Protected result contracts and immutable query reservations: integration pending
+## Protected result contracts and immutable query reservations: accepted
 
 `services/source_result_payloads.py` validates the complete typed result shape,
 canonical scalar encoding, exact SQL digest, admitted row cap and bounded
@@ -47,7 +47,15 @@ cases cover exact full-size bounds, all cryptographic pins, bundle splicing,
 shape/estimate validation, invalid indices before unwrap, current authority,
 owner RLS, clipped distinct statement slots, native revocation checks,
 post-resolution revocation, exact mapped SQL and audit rollback.
-Actual migration/integration acceptance is pending. Estimates, review approvals,
+Actual [Actions 47543336424](https://github.com/om306316/QueryPilot/actions/runs/47543336424)
+passed all jobs at `6b6c31a380626af18b88000b74d69cc57138fade`:
+**1364 backend/AI cases,47 frontend cases and three connected Chromium cases**.
+This accepts actual immutable owner-scoped reservations, current mapping/plan/
+native source pins, re-admission, audit rollback and FK-dependent guards,
+plus result codec cases, migrations/drift, TLS, Redis worker, Compose and browser
+gates. Local backend: **885 passed,479 PostgreSQL skips**, Ruff check/format,
+strict mypy **154 application files**, OpenAPI generation and diff checks pass.
+Estimates, review approvals,
 issued/observed effects, source credential dispatch, durable protected results,
 reconciliation/finalization and default analytical registration remain incomplete.
 No model/customer-source calls or live registration are enabled.
