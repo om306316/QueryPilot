@@ -11,6 +11,7 @@ from ai_engine.analytics.calendar import (
     CompleteMonthWindow,
     complete_calendar_months,
 )
+from ai_engine.intake.contracts import IntentCandidate, MetricReference
 from ai_engine.sql.admission import AuthorizedRelation, Binding, SQLAdmission, admit_postgres
 from backend.app.connectors.postgres_catalog import RelationName
 from backend.app.repositories.audit import AuditRepository
@@ -33,6 +34,26 @@ from backend.app.services.source_grants import (
 class MetricPlanningRejected(ValueError):
     def __init__(self) -> None:
         super().__init__("Metric planning selection or output shape is unsupported.")
+
+
+def selected_metric(
+    definition: MetricDraft,
+    dimensions: tuple[str, ...] | None,
+) -> MetricDraft:
+    if dimensions is None:
+        return definition
+    available = {dimension.name: dimension for dimension in definition.dimensions}
+    if (
+        type(dimensions) is not tuple
+        or any(type(name) is not str or name not in available for name in dimensions)
+        or len(set(dimensions)) != len(dimensions)
+    ):
+        raise MetricPlanningRejected()
+    return definition.model_copy(
+        update={
+            "dimensions": tuple(available[name] for name in dimensions),
+        }
+    )
 
 
 @dataclass(frozen=True)
@@ -179,6 +200,58 @@ class MetricPlanningService:
         timezone: str,
         months: int = 2,
         max_rows: int = 1000,
+        dimensions: tuple[str, ...] | None = None,
+    ) -> MetricQueryPlan:
+        return await self._plan(
+            identity,
+            source_id,
+            key,
+            expected_metric_version_id=expected_metric_version_id,
+            reference_clock=reference_clock,
+            timezone=timezone,
+            months=months,
+            max_rows=max_rows,
+            dimensions=dimensions,
+        )
+
+    async def plan_candidate(
+        self,
+        identity: VerifiedIdentity,
+        source_id: UUID,
+        key: str,
+        *,
+        expected_metric_version_id: UUID,
+        candidate: IntentCandidate,
+        max_rows: int = 1000,
+    ) -> MetricQueryPlan:
+        if len(candidate.calendar.months) not in (1, 2, 6):
+            raise MetricPlanningRejected()
+        return await self._plan(
+            identity,
+            source_id,
+            key,
+            expected_metric_version_id=expected_metric_version_id,
+            reference_clock=candidate.calendar.reference_clock_utc,
+            timezone=candidate.calendar.timezone,
+            months=len(candidate.calendar.months),
+            max_rows=max_rows,
+            dimensions=candidate.dimensions,
+            candidate=candidate,
+        )
+
+    async def _plan(
+        self,
+        identity: VerifiedIdentity,
+        source_id: UUID,
+        key: str,
+        *,
+        expected_metric_version_id: UUID,
+        reference_clock: datetime,
+        timezone: str,
+        months: int,
+        max_rows: int,
+        dimensions: tuple[str, ...] | None,
+        candidate: IntentCandidate | None = None,
     ) -> MetricQueryPlan:
         if type(months) is not int or not 1 <= months <= 6:
             raise MetricPlanningRejected()
@@ -198,6 +271,14 @@ class MetricPlanningService:
             metric = await load_approved_metric(session, access, source_id, key, catalog, metadata)
             if metric.version.id != expected_metric_version_id:
                 raise SourceConflict()
+            if candidate is not None and (
+                candidate.metrics != (MetricReference(id=key, revision=metric.version.revision),)
+                or not isinstance(metric.definition.formula, SumFormula)
+                or candidate.currency != metric.definition.formula.currency
+                or candidate.calendar != calendar
+            ):
+                raise MetricPlanningRejected()
+            definition = selected_metric(metric.definition, dimensions)
             access, query_fence = await authorize_source_in_transaction(
                 session,
                 identity,
@@ -212,8 +293,7 @@ class MetricPlanningService:
             )
             if query_catalog.id != metric.version.catalog_version_id:
                 raise SourceUnavailable()
-            require_visible_metric(metric.definition, query_metadata)
-            definition = metric.definition
+            require_visible_metric(definition, query_metadata)
             relation = next(
                 item
                 for item in query_metadata.relations

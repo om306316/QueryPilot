@@ -19,6 +19,29 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Durable candidate to selected SQL planning: integration pending
+
+`services/candidate_metric_plans.py` routes the encrypted owned candidate through
+current independent `query.execute` authorization using its immutable request
+source/key/version observation. It checks the live request/lease before decrypt
+and again before release; model egress consent never substitutes for query
+permission. `MetricPlanningService.plan_candidate` verifies exact metric
+reference/revision/currency and recomputed frozen windows. Explicit dimension
+tuples compile only requested approved dimensions; empty means a total rather
+than grouping by every available dimension. Default `None` preserves legacy
+all-dimension plans, and unused dimensions need not be query-visible.
+No execution artifact, source credential/client or query dispatch is enabled.
+
+Five offline cases cover totals and exact dimension selection. Ten PostgreSQL
+cases cover encrypted candidate/source/calendar binding, selected-column query
+grants, independent model/query authority, owner/cancellation denial before
+decrypt, post-decrypt query revocation, revision/currency/window tampering and
+deferred planning audit rollback. A separate actual synthetic read-only query
+checks the cross-region total with unused-region permission absent.
+Actual integration acceptance is pending.
+Local backend: **764 passed,410 PostgreSQL skips**, Ruff check/format, strict
+mypy **140 application files**, OpenAPI generation and diff checks passed.
+
 ## Bounded durable scoped graph: accepted
 
 `services/metric_intake.py` connects the existing bounded LangGraph to exact

@@ -13,6 +13,7 @@ from backend.app.services.metric_plans import (
     MetricPlanningRejected,
     MetricPlanningService,
     compile_metric_month,
+    selected_metric,
 )
 from backend.tests.test_semantic_metrics import catalog, definition
 
@@ -57,6 +58,26 @@ def test_metric_ast_compilation_binds_money_status_and_frozen_half_open_months()
     for private in ("USD", "captured", "2026-03-01"):
         assert private not in admitted.sql
     assert "captured" not in repr(admitted)
+
+
+def test_explicit_empty_dimensions_never_group_or_require_unrequested_columns() -> None:
+    selected = selected_metric(definition(), ())
+    admitted = compile_metric_month(
+        selected,
+        window().months[0],
+        relation(columns=frozenset({"id", "event_time", "amount", "currency", "status"})),
+    )
+    tree = parse_one(admitted.sql, read="postgres")
+    assert tree.args.get("group") is None
+    assert "region" not in admitted.resolved_columns
+    assert len(tree.expressions) == 1
+    assert selected_metric(definition(), None) == definition()
+
+
+@pytest.mark.parametrize("dimensions", [("region", "region"), ("hidden",), ("Region",), ["region"]])
+def test_dimension_selection_never_guesses_repeats_or_widens_approved_names(dimensions) -> None:
+    with pytest.raises(MetricPlanningRejected):
+        selected_metric(definition(), dimensions)
 
 
 def test_metric_filter_injection_is_only_a_binding_and_count_is_not_monetary_sum() -> None:

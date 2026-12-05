@@ -84,7 +84,7 @@ actual reader page. It does not claim a metric-management UI.
 set of SQLGlot ASTs. In one organization-locked transaction it loads the current
 `catalog.read` projection and approved metric, checks the caller's expected exact
 metric-version UUID, then independently authorizes `query.execute` and its
-current selected-column policy. All formula, grain, date, dimension and filter
+current selected-column policy. All formula, grain, date, selected dimension and filter
 references must remain visible in that query projection. A missing, narrowed,
 revoked or grant-revision-stale policy rejects; catalog-only access is not query
 authority. Approval is pinned to the current catalog; changed catalogs never
@@ -110,7 +110,7 @@ bindings are omitted from object representations.
 
 This is **not an execution artifact or authorization token**. Both the plan and
 its admissions retain `requires_execution_gates`. There is no planning HTTP
-endpoint, persisted SQL artifact, question-to-plan dispatch, source connection,
+endpoint, persisted SQL artifact, default worker dispatch, source connection,
 credential decryption or model call. A future runner must reauthorize current
 identity/source/columns/catalog, verify source-enforced row isolation and read-only
 privileges, apply EXPLAIN/risk/artifact approval, enforce deadlines/resource
@@ -127,6 +127,30 @@ currency/status/month-boundary results with independent expected rows. This is
 reference correctness evidence, not acceptance of a production source runner.
 Actual integration acceptance is recorded in the implementation tracker.
 
+## Selected dimensions and durable candidates
+
+An explicit dimension tuple selects exact approved friendly names only.
+Duplicates, unknown names and non-tuple inputs reject; names are never guessed
+or case-folded. An empty tuple means an overall aggregate, not grouping by all
+available dimensions. The default `None` preserves original all-dimension
+planning. Current `query.execute` projection must cover the selected formula,
+grain, date, filters and dimensions, not unused dimensions.
+
+`MetricPlanningService.plan_candidate` additionally requires the exact current
+metric reference/revision, explicit SUM currency and canonical frozen calendar.
+Only one, two or six complete months are supported. It recomputes and compares
+the full UTC window rather than accepting supplied labels/boundaries.
+
+`CandidateMetricPlanner` reads the protected owned checkpoint under a live
+captured lease, derives the source/key/version from the immutable request metric
+consent, and routes the candidate through current independent query authority.
+The historical consent identifies the source; expired/revoked model policy
+cannot grant or substitute for query permission, and model-profile revocation
+does not revoke independently current query permission. Missing/revoked query
+grants still reject. The lease/request is checked again before plan release.
+No model/key/provider call, SQL artifact or source execution is introduced.
+The plan remains `requires_execution_gates`.
+
 ## Remaining limitations
 
 Actual [Actions 47497797200](https://github.com/om306316/QueryPilot/actions/runs/47497797200)
@@ -136,7 +160,7 @@ This includes actual PostgreSQL quotas/history/approval/current-policy cases,
 the new migration and a cookie-backed draft/approval/reader flow on synthetic
 stored metadata. It is not a live connector/model or analytical execution result.
 
-There is no runtime execution delivery, metric-bearing model consent, semantic
+There is no runtime source execution delivery, full-schema model consent, semantic
 retrieval ranking, joins/ratios, synonyms, direct approval revocation, production
 retention or metric-management UI yet. Catalog observations do not prove a live source has
 remained unchanged since discovery. Those are release/runner boundaries, not
