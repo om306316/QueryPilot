@@ -32,4 +32,15 @@ test("real authenticated catalog reads expose only explicitly selected stored co
   await expect(page.getByRole("heading", { name: "commerce.orders" })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   expect(await page.evaluate(() => Object.keys(localStorage).some((key) => /catalog|metadata|token/i.test(key)))).toBe(false);
+  await page.getByRole("link", { name: "Protected input", exact: true }).click();
+  await page.getByLabel("Protected question").fill("Synthetic browser question, storage only.");
+  const submission = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/questions") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Store encrypted input" }).click();
+  const stored = await submission;
+  expect(stored.status()).toBe(201);
+  const receipt: unknown = await stored.json();
+  expect(JSON.stringify(receipt)).not.toMatch(/Synthetic browser question|ciphertext|wrapped_key/);
+  await expect(page.getByLabel("Protected question")).toHaveValue("");
+  await expect(page.getByRole("status")).toContainText("Input stored only");
 });

@@ -528,6 +528,22 @@
         "title": "Envelope[PlatformData]",
         "type": "object"
       },
+      "Envelope_QuestionReceiptData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuestionReceiptData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[QuestionReceiptData]",
+        "type": "object"
+      },
       "Envelope_SourceData_": {
         "properties": {
           "data": {
@@ -1036,6 +1052,11 @@
             "title": "Name",
             "type": "string"
           },
+          "question_submission_available": {
+            "default": false,
+            "title": "Question Submission Available",
+            "type": "boolean"
+          },
           "source_registration_available": {
             "default": false,
             "title": "Source Registration Available",
@@ -1118,6 +1139,54 @@
           "credentials"
         ],
         "title": "PostgresSourceRegistration",
+        "type": "object"
+      },
+      "QuestionPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "version": {
+            "const": "question-v1",
+            "default": "question-v1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "QuestionPayload",
+        "type": "object"
+      },
+      "QuestionReceiptData": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "const": "stored_only",
+            "default": "stored_only",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "title": "QuestionReceiptData",
         "type": "object"
       },
       "RegistrationInput": {
@@ -3850,6 +3919,107 @@
         "summary": "Platform",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/questions": {
+      "post": {
+        "operationId": "submit_api_v1_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_QuestionReceiptData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "protected-questions"
         ]
       }
     },

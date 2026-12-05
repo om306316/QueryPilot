@@ -2,9 +2,9 @@
 
 This is a storage prerequisite for durable analysis jobs, not an analytical
 endpoint or execution capability. It stores only a user's own question, never
-source metadata, model responses or query results. No HTTP route, runtime key
-configuration, API-role grant, worker, model dispatch or source connection is
-enabled.
+source metadata, model responses or query results. A separately default-disabled
+development submission route and UI now wrap this store; no worker, model
+dispatch or source connection is enabled.
 
 ## Input and encryption
 
@@ -58,6 +58,46 @@ Tests use different restricted PostgreSQL roles for write-only envelope storage
 and reading. The writer has INSERT and SELECT of metadata/slots, not SELECT of
 ciphertext, wrapping keys or nonces. These are test grants only; runtime
 application roles receive no question-table privileges from this migration.
+
+## Default-disabled development submission
+
+`POST /api/v1/questions` requires a live cookie identity and Origin/CSRF/rate-limit
+checks. It accepts only `QuestionPayload`; source IDs, model configuration and
+execution requests are not accepted. It returns HTTP 201 with question UUID,
+creation time and exact `stored_only` state after envelope/audit commit. It does
+not register an analysis request, enqueue a job or dispatch a provider. API-key
+identities are denied. Invalid input returns 422, capacity 409, and encryption
+failure 503; no question or envelope appears in responses.
+
+`QUERYPILOT_QUESTION_SUBMISSION_ENABLED=true` requires development/test local
+authentication and separately injected `QUERYPILOT_QUESTION_WRAPPING_KEY`
+(base64-encoded 32-byte material). Production activation rejects. Keep the key
+outside the repository/database and stable for the lifetime of stored records;
+the fixed development key ID is `development-question-v1`. No default key or
+decryptor is constructed. The API process holds wrapping material, so this is
+not a production KMS/process-isolation boundary. Startup rejects privileged
+owner roles and runtime roles with SELECT on question-envelope fields.
+
+After restricted local authentication provisioning, explicitly grant:
+
+```sql
+GRANT INSERT ON analysis_questions TO querypilot_api;
+GRANT SELECT (id, organization_id, creator_membership_id, slot, created_at)
+  ON analysis_questions TO querypilot_api;
+```
+
+Existing identity/organization-lock/audit grants still apply. Never grant
+ciphertext SELECT to the submission role. Compose leaves the feature off and
+passes the key without a fallback; migrations/smoke workers do not receive it.
+
+The `/questions` page requires actual runtime availability and a signed-in
+identity. Text clears at submission, bypasses query/mutation/browser storage,
+and never appears in receipt UI. Unmount/identity changes abort outstanding
+requests. Failures and malformed success receipts remain failures; there is no
+automatic retry. A lost response may have committed storage, and duplicate
+manual submission consumes another immutable slot. Idempotent HTTP submission,
+history/readback, clarification continuation and analytical delivery are not
+implemented by this route.
 
 ## Explicit limitations
 

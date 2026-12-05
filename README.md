@@ -62,6 +62,10 @@ proceeds incrementally with verification gates, not repeated approval gates.
   connection, execute SQL or call a model. Its
   [activation and grants](docs/architecture/catalog-columns.md#development-metadata-delivery)
   require a metadata-only runtime role and an existing published catalog.
+- The default-disabled `/questions` page stores encrypted synthetic input and
+  shows only a storage receipt. It does not queue analysis or dispatch a model.
+  [Activation and storage limits](docs/architecture/analysis-questions.md#default-disabled-development-submission)
+  require an explicit external wrapping key and a write-only question role.
 - Internal hostname-verified, IP-pinned TLS transport,
   [bounded PostgreSQL metadata discovery](docs/architecture/postgres-catalog.md),
   [canonical documents](docs/architecture/catalog-document.md),

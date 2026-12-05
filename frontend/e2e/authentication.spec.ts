@@ -9,6 +9,9 @@ test("catalog delivery stays disabled in the default Compose runtime", async ({ 
   await expect(page.getByRole("heading", { name: "Catalog metadata delivery is disabled" })).toBeVisible();
   await expect(page.getByLabel("Catalog source UUID")).toHaveCount(0);
   expect(catalogRequests).toEqual([]);
+  await page.goto("/questions");
+  await expect(page.getByRole("heading", { name: "Protected question submission is disabled" })).toBeVisible();
+  await expect(page.getByLabel("Protected question")).toHaveCount(0);
 });
 
 test("real organization registration, cookie session, refresh, logout and login", async ({ page, context, baseURL }) => {

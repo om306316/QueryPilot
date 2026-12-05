@@ -161,17 +161,23 @@ jobs:
           QUERYPILOT_LOCAL_AUTH_ENABLED: "true"
           QUERYPILOT_AUTH_ORIGIN: http://localhost:8080
           QUERYPILOT_CATALOG_METADATA_ENABLED: "true"
+          QUERYPILOT_QUESTION_SUBMISSION_ENABLED: "true"
         run: |
           docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U querypilot -d querypilot <<'SQL'
           GRANT SELECT ON source_catalog_heads, schema_versions TO querypilot_browser;
           GRANT SELECT, INSERT ON source_column_policies TO querypilot_browser;
           GRANT UPDATE (enabled, revision, eligibility_revision, catalog_version_id, policy_payload)
             ON source_column_policies TO querypilot_browser;
+          GRANT INSERT ON analysis_questions TO querypilot_browser;
+          GRANT SELECT (id, organization_id, creator_membership_id, slot, created_at)
+            ON analysis_questions TO querypilot_browser;
           SQL
           fixture="$(docker compose run --rm --volume "$PWD/infrastructure:/app/infrastructure:ro" -e QUERYPILOT_ENVIRONMENT=test migrate python -m infrastructure.scripts.seed_catalog_browser --confirm-disposable-database)"
           echo "QUERYPILOT_TEST_CATALOG_EMAIL=$(echo "$fixture" | jq -er .email)" >> "$GITHUB_ENV"
           echo "QUERYPILOT_TEST_CATALOG_ORGANIZATION=$(echo "$fixture" | jq -er .organization_id)" >> "$GITHUB_ENV"
           echo "QUERYPILOT_TEST_CATALOG_SOURCE=$(echo "$fixture" | jq -er .source_id)" >> "$GITHUB_ENV"
+          export QUERYPILOT_QUESTION_WRAPPING_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$QUERYPILOT_QUESTION_WRAPPING_KEY"
           docker compose up --wait --wait-timeout 120 backend
           docker compose restart frontend
           docker compose up --no-deps --wait --wait-timeout 60 frontend

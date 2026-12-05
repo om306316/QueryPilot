@@ -1,3 +1,5 @@
+from typing import Literal
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -22,7 +24,11 @@ async def require_restricted_auth_role(engine: AsyncEngine) -> None:
         raise RuntimeError("Authentication requires a non-owner, non-privileged database role")
 
 
-async def require_metadata_only_catalog_role(engine: AsyncEngine) -> None:
+async def _require_no_ciphertext_reader(
+    engine: AsyncEngine,
+    table: Literal["public.credential_versions", "public.analysis_questions"],
+    message: str,
+) -> None:
     await require_restricted_auth_role(engine)
     async with engine.connect() as connection:
         secret_access = await connection.scalar(
@@ -33,11 +39,28 @@ async def require_metadata_only_catalog_role(engine: AsyncEngine) -> None:
                         'key_id', 'wrapped_key', 'nonce', 'ciphertext', 'envelope_version'
                     ]) AS secret(column_name)
                     WHERE has_column_privilege(
-                        current_user, 'public.credential_versions', secret.column_name, 'SELECT'
-                    )
+                        current_user, :table, secret.column_name, 'SELECT'
+                    ),
+                    {"table": table},
                 )
                 """
             )
         )
     if secret_access is not False:
-        raise RuntimeError("Catalog metadata delivery cannot use a source ciphertext reader")
+        raise RuntimeError(message)
+
+
+async def require_metadata_only_catalog_role(engine: AsyncEngine) -> None:
+    await _require_no_ciphertext_reader(
+        engine,
+        "public.credential_versions",
+        "Catalog metadata delivery cannot use a source ciphertext reader",
+    )
+
+
+async def require_question_writer_role(engine: AsyncEngine) -> None:
+    await _require_no_ciphertext_reader(
+        engine,
+        "public.analysis_questions",
+        "Question submission cannot use a question ciphertext reader",
+    )

@@ -13,6 +13,8 @@ async def platform(request: Request) -> Envelope[PlatformData]:
             authentication_available=getattr(request.app.state, "auth", None) is not None,
             source_registration_available=getattr(request.app.state, "sources", None) is not None,
             catalog_metadata_available=getattr(request.app.state, "catalogs", None) is not None,
+            question_submission_available=getattr(request.app.state, "question_writer", None)
+            is not None,
         ),
         meta=Meta(request_id=request.state.request_id),
     )

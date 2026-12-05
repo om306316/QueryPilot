@@ -20,6 +20,7 @@ from backend.app.api.v1.auth import router as auth_router
 from backend.app.api.v1.catalogs import router as catalogs_router
 from backend.app.api.v1.organizations import router as organizations_router
 from backend.app.api.v1.platform import router
+from backend.app.api.v1.questions import router as questions_router
 from backend.app.api.v1.sources import router as sources_router
 from backend.app.connectors.credentials import CredentialEncryptor, DevelopmentKeyManager
 from backend.app.core.config import Settings, get_settings
@@ -33,12 +34,15 @@ from backend.app.schemas.common import (
     HealthData,
     Meta,
 )
+from backend.app.security.analysis_questions import QuestionEncryptor
 from backend.app.security.local_auth import LocalAuthService
 from backend.app.security.rate_limits import RedisRateLimiter
 from backend.app.security.runtime_role import (
     require_metadata_only_catalog_role,
+    require_question_writer_role,
     require_restricted_auth_role,
 )
+from backend.app.services.analysis_questions import QuestionWriter
 from backend.app.services.column_policy import ColumnPolicyService
 from backend.app.services.health import HealthService
 from backend.app.services.source_credentials import SourceCredentialService
@@ -89,6 +93,24 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
                 if config.catalog_metadata_enabled:
                     await require_metadata_only_catalog_role(engine)
                     app.state.catalogs = ColumnPolicyService(sessions)
+                if config.question_submission_enabled:
+                    await require_question_writer_role(engine)
+                    if config.question_wrapping_key is None:
+                        raise RuntimeError("Question wrapping key is unavailable")
+                    question_keys = DevelopmentKeyManager(
+                        {
+                            "development-question-v1": SecretBytes(
+                                base64.b64decode(
+                                    config.question_wrapping_key.get_secret_value(), validate=True
+                                )
+                            )
+                        },
+                        "development-question-v1",
+                        environment=config.environment,
+                    )
+                    app.state.question_writer = QuestionWriter(
+                        sessions, QuestionEncryptor(CredentialEncryptor(question_keys))
+                    )
                 if config.source_registration_enabled:
                     if config.source_wrapping_key is None:
                         raise RuntimeError("Source wrapping key is unavailable")
@@ -136,6 +158,7 @@ def create_app(settings: Settings | None = None, readiness: Readiness | None = N
     app.include_router(api_keys_router)
     app.include_router(sources_router)
     app.include_router(catalogs_router)
+    app.include_router(questions_router)
 
     @app.get("/health/live", response_model=Envelope[HealthData], tags=["health"])
     async def live(request: Request) -> Envelope[HealthData]:

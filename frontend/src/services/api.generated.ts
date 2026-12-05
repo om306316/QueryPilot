@@ -398,6 +398,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_v1_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -633,6 +650,11 @@ export interface components {
             data: components["schemas"]["PlatformData"];
             meta: components["schemas"]["Meta"];
         };
+        /** Envelope[QuestionReceiptData] */
+        Envelope_QuestionReceiptData_: {
+            data: components["schemas"]["QuestionReceiptData"];
+            meta: components["schemas"]["Meta"];
+        };
         /** Envelope[SourceData] */
         Envelope_SourceData_: {
             data: components["schemas"]["SourceData"];
@@ -862,6 +884,11 @@ export interface components {
              */
             name: "QueryPilot";
             /**
+             * Question Submission Available
+             * @default false
+             */
+            question_submission_available: boolean;
+            /**
              * Source Registration Available
              * @default false
              */
@@ -896,6 +923,36 @@ export interface components {
              * @default 5432
              */
             port: number;
+        };
+        /** QuestionPayload */
+        QuestionPayload: {
+            /** Question */
+            question: string;
+            /**
+             * Version
+             * @default question-v1
+             * @constant
+             */
+            version: "question-v1";
+        };
+        /** QuestionReceiptData */
+        QuestionReceiptData: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * State
+             * @default stored_only
+             * @constant
+             */
+            state: "stored_only";
         };
         /** RegistrationInput */
         RegistrationInput: {
@@ -3134,6 +3191,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_PlatformData_"];
+                };
+            };
+        };
+    };
+    submit_api_v1_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_QuestionReceiptData_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

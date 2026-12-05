@@ -25,23 +25,23 @@ class Settings(BaseSettings):
     auth_origin: str | None = None
     source_registration_enabled: bool = False
     catalog_metadata_enabled: bool = False
+    question_submission_enabled: bool = False
+    question_wrapping_key: SecretStr | None = None
     source_wrapping_key: SecretStr | None = None
     source_allowed_endpoints: list[tuple[str, StrictInt]] = Field(
         default_factory=list, max_length=100
     )
 
-    @field_validator("source_wrapping_key")
+    @field_validator("source_wrapping_key", "question_wrapping_key")
     @classmethod
     def validate_source_key(cls, value: SecretStr | None) -> SecretStr | None:
         if value is not None:
             try:
                 decoded = base64.b64decode(value.get_secret_value(), validate=True)
             except (ValueError, binascii.Error):
-                raise ValueError(
-                    "Source wrapping key must be base64-encoded 256-bit material"
-                ) from None
+                raise ValueError("Wrapping key must be base64-encoded 256-bit material") from None
             if len(decoded) != 32:
-                raise ValueError("Source wrapping key must be base64-encoded 256-bit material")
+                raise ValueError("Wrapping key must be base64-encoded 256-bit material")
         return value
 
     @field_validator("source_allowed_endpoints")
@@ -97,6 +97,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        if self.question_submission_enabled and (
+            self.environment == "production"
+            or not self.local_auth_enabled
+            or self.question_wrapping_key is None
+        ):
+            raise ValueError(
+                "Question submission requires development authentication and an explicit key"
+            )
         if self.catalog_metadata_enabled and (
             self.environment == "production" or not self.local_auth_enabled
         ):

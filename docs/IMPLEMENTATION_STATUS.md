@@ -1573,3 +1573,31 @@ cleanup and enabled browser-to-API filtered metadata path. Exact final case
 counts were not independently retrieved in this session; no count is invented.
 Repeated GitHub TLS timeouts prevented the local run read, so acceptance is
 explicitly attributed to the coordinator's verified result.
+
+## Protected question submission: acceptance pending
+
+`api/v1/questions.py` wraps the existing owner-scoped encrypted `QuestionWriter`
+with live cookie/CSRF authorization and typed `stored_only` receipts.
+Configuration/startup, Compose and platform contracts add a separate default-off
+development gate and external key; the shared runtime ciphertext privilege guard
+now covers both source and question roles. No request/job/provider/source
+execution is registered. The `/questions` React page clears submitted text,
+bypasses all query/mutation/browser caches and renders only receipts, with
+explicit uncertain-response warnings and no automatic retry.
+
+Six offline configuration/default-off cases and two real PostgreSQL HTTP/role
+cases cover safe activation, disabled delivery, strict input, true encrypted
+storage/readback through the separate test reader, CSRF, key denial, safe
+capacity/encryption errors and privileged/ciphertext startup denial. Five UI
+cases cover gating, cleared text/caches, failures and invalid success state.
+The full local backend gate passes **715 cases / 339 PostgreSQL skips**, Ruff,
+strict mypy **127 files** and OpenAPI generation. Frontend generated contracts,
+typecheck/lint, **42 tests** and production build pass. The first parallel UI
+run timed out across unrelated existing screens on the shared host; one-worker
+execution passed without changing assertions or timeouts. Browser test inventory
+and standard-runner workflow YAML parse pass. Actual cloud acceptance remains
+pending. See [scope and provisioning](architecture/analysis-questions.md#default-disabled-development-submission).
+The existing synthetic Compose browser stages now check disabled question
+delivery first, then explicit question-writer grants and an ephemeral masked
+test key for real stored-only submission. This grants no question ciphertext
+read, model/source permission or production activation.
