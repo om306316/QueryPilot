@@ -153,6 +153,17 @@ async def require_postgres_reader(connection: psycopg.AsyncConnection[TupleRow])
         raise SourceCatalogRejected("reader")
 
 
+async def configure_postgres_reader(connection: psycopg.AsyncConnection[TupleRow]) -> None:
+    if connection.info.transaction_status != TransactionStatus.INTRANS:
+        raise SourceCatalogRejected("reader")
+    await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+    await connection.execute("SET LOCAL search_path = pg_catalog")
+    await connection.execute("SET LOCAL statement_timeout = '5s'")
+    await connection.execute("SET LOCAL lock_timeout = '1s'")
+    await connection.execute("SET LOCAL idle_in_transaction_session_timeout = '5s'")
+    await require_postgres_reader(connection)
+
+
 async def require_postgres_relation(
     connection: psycopg.AsyncConnection[TupleRow], name: RelationName
 ) -> int:
@@ -174,12 +185,7 @@ async def discover_postgres_catalog(
         raise SourceCatalogRejected("server")
     try:
         async with asyncio.timeout(10), connection.transaction():
-            await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            await connection.execute("SET LOCAL search_path = pg_catalog")
-            await connection.execute("SET LOCAL statement_timeout = '5s'")
-            await connection.execute("SET LOCAL lock_timeout = '1s'")
-            await connection.execute("SET LOCAL idle_in_transaction_session_timeout = '5s'")
-            await require_postgres_reader(connection)
+            await configure_postgres_reader(connection)
             relations: list[DiscoveredRelation] = []
             by_oid: dict[int, tuple[RelationName, dict[int, str]]] = {}
             total_columns = 0

@@ -19,6 +19,16 @@ def connection() -> MagicMock:
     result.info.transaction_status = TransactionStatus.IDLE
     result.info.server_version = 170009
     result.execute = AsyncMock()
+
+    def enter():
+        result.info.transaction_status = TransactionStatus.INTRANS
+
+    def exit_transaction(*_):
+        result.info.transaction_status = TransactionStatus.IDLE
+        return False
+
+    result.transaction.return_value.__aenter__.side_effect = enter
+    result.transaction.return_value.__aexit__.side_effect = exit_transaction
     return result
 
 

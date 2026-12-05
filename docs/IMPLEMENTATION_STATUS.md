@@ -19,6 +19,31 @@ Implemented only when its required outcome is persistent and verified; distingui
 Partially implemented and Mocked explicitly if either applies. A fake provider in
 tests never counts as a working live provider.
 
+## Native fixed-tenant source RLS boundary: integration pending
+
+`connectors/postgres_row_scope.py` holds a bounded read-only transaction and
+relation lock while verifying PostgreSQL17 source-enforced RLS. An explicit
+trusted operator selection supplies the exact source relation/reader/policy/
+UUID tenant column/value. Shared reader/relation controls reject privileged,
+switched/member/write/owner/inherited source posture; RLS must be enabled,
+forced and active with a non-null built-in UUID column and exactly one applicable
+reader-only permissive SELECT policy. Its server-canonical expression must be
+the exact fixed UUID equality, not arbitrary SQL, public/broader/session-dependent
+policies or guessed application WHERE filters. The lock remains held while the
+caller is inside the context; observations are not reusable authority.
+
+Eleven offline cases reject invalid selections and broadened expressions.
+Eight PostgreSQL cases check actual cross-tenant row filtering without a WHERE
+clause, read-only controls, disabled/unforced RLS, public/broad/session/other
+tenant policies and wrong reader identity. Shared reader transaction setup is
+used by catalog/estimate/RLS code; the catalog mock now models real BEGIN/exit
+transaction state. No operator tenant-mapping attestation/registration, source
+credential resolver, analytical query/approval/effect/result or default API/
+worker is added. Customer/source calls remain disabled.
+Actual integration acceptance is pending.
+Local backend: **825 passed,441 PostgreSQL skips**, Ruff check/format, strict
+mypy **146 application files**, OpenAPI generation and diff checks passed.
+
 ## Immutable protected SQL staging: accepted
 
 Migration25 and `models/metric_plan_records.py` add one protected plan per job:

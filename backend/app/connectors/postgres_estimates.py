@@ -16,7 +16,7 @@ from ai_engine.sql.explain import (
 from backend.app.connectors.postgres_catalog import (
     RelationName,
     SourceCatalogRejected,
-    require_postgres_reader,
+    configure_postgres_reader,
     require_postgres_relation,
     validate_catalog_selection,
 )
@@ -52,12 +52,7 @@ async def estimate_postgres_query(
         raise SourceCatalogRejected("server")
     try:
         async with asyncio.timeout(10), connection.transaction():
-            await connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            await connection.execute("SET LOCAL search_path = pg_catalog")
-            await connection.execute("SET LOCAL statement_timeout = '5s'")
-            await connection.execute("SET LOCAL lock_timeout = '1s'")
-            await connection.execute("SET LOCAL idle_in_transaction_session_timeout = '5s'")
-            await require_postgres_reader(connection)
+            await configure_postgres_reader(connection)
             await connection.execute(
                 sql.SQL("LOCK TABLE {}.{} IN ACCESS SHARE MODE").format(
                     sql.Identifier(name.schema), sql.Identifier(name.table)

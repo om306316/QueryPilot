@@ -114,3 +114,26 @@ Staging does not complete the job, sign an executable capability, record a
 query effect, authorize a source call or satisfy source-enforced row isolation.
 Expired/stale rows are retained as immutable evidence, not silently refreshed
 or replayed. No default analytical API/worker dispatch is enabled.
+
+## Conservative source-enforced RLS transaction
+
+`postgres_row_scoped_transaction` implements one deliberately narrow source
+shape: a nonprivileged direct login reader, SELECT-only noninherited PostgreSQL17
+base table, forced and active RLS, non-null built-in UUID tenant column, and one
+reader-only SELECT policy whose canonical predicate is exact fixed UUID equality.
+Trusted operator configuration must explicitly provide the relation, reader,
+policy, column and source tenant value. It rejects public/applicable extra
+policies, session-dependent predicates, arbitrary functions/operators and
+different tenant values rather than inferring an application's row filter.
+
+Shared reader setup fixes repeatable-read/read-only, search path, lock/statement/
+idle deadlines and role constraints. The relation lock and RLS observation
+remain inside the ten-second context while caller SQL runs; the driver
+connection is owned/closed by the caller. Observation outside that context is
+historical metadata, not a signed/executable capability.
+This validates the selected database predicate, **not the business mapping from
+the QueryPilot organization to that source UUID**, source connection identity,
+current control-plane plan/grants, cost approval or query/result budgets.
+Those independent gates must be bound before live execution. No production
+selection can originate from an arbitrary API/model payload, and this context
+is not registered in the default API/worker.
